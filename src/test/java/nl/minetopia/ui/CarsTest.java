@@ -1,0 +1,223 @@
+package nl.minetopia.ui;
+
+import java.util.*;
+import nl.minetopia.Gear;
+import nl.minetopia.MinetopiaPlugin;
+import nl.minetopia.model.Motor;
+import org.bukkit.*;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.*;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.*;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.*;
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.bukkit.persistence.PersistentDataType.*;
+
+class CarsTest {
+   private final MinetopiaPlugin plugin=mock(MinetopiaPlugin.class);
+   public interface Seat extends ArmorStand { Mount getHandle(); }
+   public static class Mount {
+      Location at;
+      Mount(Location start){at=start.clone();}
+      public void setPos(double x,double y,double z){at.setX(x);at.setY(y);at.setZ(z);}
+   }
+   private final Seat seat=mock(Seat.class);
+   private final Player player=mock(Player.class);
+   private final PlayerInventory inventory=mock(PlayerInventory.class);
+   private final PersistentDataContainer data=mock(PersistentDataContainer.class);
+   private final UUID owner=UUID.randomUUID();
+   private final Motor motor=new Motor(Motor.Model.RAM,UUID.randomUUID(),0,0);
+   private final Cars cars=new Cars(plugin);
+
+   @BeforeEach void reload() {
+      var world=mock(World.class);
+      var spot=new Location(world,40,65,40);
+      when(seat.getWorld()).thenReturn(world);
+      when(seat.getUniqueId()).thenReturn(UUID.randomUUID());
+      when(seat.isValid()).thenReturn(true);
+      when(seat.getLocation()).thenReturn(spot);
+      when(seat.getPersistentDataContainer()).thenReturn(data);
+      when(data.get(Gear.key("vehicle"),STRING)).thenReturn(motor.encode());
+      when(data.get(Gear.key("vehicle-owner"),STRING)).thenReturn(owner.toString());
+      when(world.getEntitiesByClass(ArmorStand.class)).thenReturn(List.of(seat));
+      try(var api=mockStatic(Bukkit.class)) {
+         api.when(Bukkit::getWorlds).thenReturn(List.of(world));
+         cars.load();
+      }
+      when(plugin.active(world)).thenReturn(true);
+      when(plugin.getConfig()).thenReturn(new YamlConfiguration());
+      when(player.getUniqueId()).thenReturn(owner);
+      when(player.getWorld()).thenReturn(world);
+      when(player.getLocation()).thenReturn(spot.clone().add(2,0,0));
+      when(player.isOnline()).thenReturn(true);
+      when(player.getInventory()).thenReturn(inventory);
+   }
+
+   private void hold(String id) {
+      ItemStack item=mock(ItemStack.class);
+      ItemMeta meta=mock(ItemMeta.class);
+      PersistentDataContainer tags=mock(PersistentDataContainer.class);
+      when(item.hasItemMeta()).thenReturn(true);
+      when(item.getItemMeta()).thenReturn(meta);
+      when(item.getAmount()).thenReturn(1);
+      when(meta.getPersistentDataContainer()).thenReturn(tags);
+      when(tags.getOrDefault(Gear.key("gear"),STRING,"")).thenReturn(id);
+      when(tags.getOrDefault(Gear.key("gasoline"),LONG,0L)).thenReturn(5*Motor.LITRE);
+      when(inventory.getItemInMainHand()).thenReturn(item);
+      when(inventory.getItem(0)).thenReturn(item);
+   }
+   private void click() {
+      var e=new PlayerInteractEntityEvent(player,seat,EquipmentSlot.HAND);
+      cars.use(e);
+      assertTrue(e.isCancelled());
+   }
+   @Test void driveThroughMountedTickLoop() throws Exception {
+      var world=seat.getWorld();
+      var mount=new Mount(seat.getLocation());
+      mount.at.setZ(40.9);
+      when(seat.getHandle()).thenReturn(mount);
+      when(seat.getLocation()).thenAnswer(call->mount.at.clone());
+      when(plugin.plots()).thenReturn(mock(nl.minetopia.plot.Plots.class));
+      var border=mock(WorldBorder.class);
+      when(border.isInside(any())).thenReturn(true);
+      when(world.getWorldBorder()).thenReturn(border);
+      when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);
+      when(world.getMaxHeight()).thenReturn(320);
+      var air=mock(org.bukkit.block.Block.class);
+      var road=mock(org.bukkit.block.Block.class);
+      var curb=mock(org.bukkit.block.Block.class);
+      when(air.isPassable()).thenReturn(true);
+      when(road.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(20,64,20,60,65,60));
+      when(curb.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(20,65,41,60,66,60));
+      when(world.getBlockAt(anyInt(),anyInt(),anyInt())).thenAnswer(call->{
+         int y=call.getArgument(1),z=call.getArgument(2);
+         return y==64?road:y==65&&z>=41?curb:air;
+      });
+      var cfg=new YamlConfiguration();
+      try(var stream=getClass().getResourceAsStream("/config.yml")){
+         cfg.load(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8));
+      }
+      when(plugin.getConfig()).thenReturn(cfg);
+      hold("gasoline");click();
+      for(int i=0;i<5;i++)cars.tick();
+      when(inventory.getItemInMainHand()).thenReturn(null);
+      when(seat.addPassenger(player)).thenReturn(true);
+      click();verify(seat).addPassenger(player);
+      when(player.getVehicle()).thenReturn(seat);
+      cars.shift(new org.bukkit.event.player.PlayerSwapHandItemsEvent(player,null,null));
+      try(var api=mockStatic(Bukkit.class)){
+         api.when(()->Bukkit.getPlayer(owner)).thenReturn(player);
+         for(int i=0;i<13;i++)cars.tick();
+      }
+      assertTrue(mount.at.getZ()>41.8);
+      assertEquals(66,mount.at.getY());
+      verify(seat,times(1)).eject(); // restore only
+      var capture=org.mockito.ArgumentCaptor.forClass(String.class);
+      verify(data,atLeast(2)).set(eq(Gear.key("vehicle")),eq(STRING),capture.capture());
+      assertTrue(Motor.decode(capture.getValue()).fuel()<5*Motor.LITRE);
+      verify(world).playSound(any(Location.class),eq("minetopia:engine.start"),any(SoundCategory.class),floatThat(v->v>0 && v<.09f),anyFloat());
+      verify(world).playSound(any(Location.class),eq("minetopia:engine.run"),any(SoundCategory.class),floatThat(v->v>0 && v<.1f),anyFloat());
+   }
+   @Test void rollingAxlesTurnWithBodyWhileDriverStaysCentered(){
+      for(var model:Motor.Model.values())for(int yaw:new int[]{0,48,90,180,-90}){
+         var at=new Location(seat.getWorld(),20,40,20,yaw,0);
+         var next=at.clone().add(Road.x(yaw)*model.radius,1,Road.z(yaw)*model.radius);
+         assertEquals(1,Cars.wheelStep(model,at,next),1e-5);
+         assertEquals(-1,Cars.wheelStep(model,next,at),1e-5);
+         assertEquals(0,Cars.wheelStep(model,at,at),1e-5);
+         for(int i=0;i<3;i++){
+            var pose=Cars.pose(model,i,yaw,.205,1);
+            var pos=pose.getTranslation();
+            var along=pos.x*Road.x(yaw)+pos.z*Road.z(yaw);
+            assertEquals(i==0?0:i==1?model.front:-model.rear,along,1e-5);
+            assertEquals(0,pos.x*Road.z(yaw)-pos.z*Road.x(yaw),1e-5);
+            assertEquals(i==0?0:model.radius*model.scaleY/2.4,pos.y+.205,1e-5);
+            assertEquals(i==0?0:1,pose.getRightRotation().angle(),1e-5);
+         }
+      }
+   }
+   @Test void eachMeshRidesTheDriversStandWithoutRepeatedMounts(){
+      for(int i=0;i<3;i++){
+         var d=mock(ItemDisplay.class);
+         when(seat.addPassenger(d)).thenReturn(true);
+         assertTrue(Cars.mount(seat,d));
+         when(d.getVehicle()).thenReturn(seat);
+         assertTrue(Cars.mount(seat,d));
+         verify(seat,times(1)).addPassenger(d);
+         verify(d,never()).teleport(any(Location.class));
+      }
+   }
+   @Test void trunkSurvivesTransferAndRestart(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp)throws Exception{
+      when(plugin.getDataFolder()).thenReturn(temp.toFile());
+      var unsafe=mock(UnsafeValues.class);
+      var factory=mock(ItemFactory.class);
+      when(unsafe.getDataVersion()).thenReturn(3953);
+      when(unsafe.getMaterial("APPLE",3953)).thenReturn(Material.APPLE);
+      when(factory.equals(null,null)).thenReturn(true);
+      try(var api=mockStatic(Bukkit.class)){
+         api.when(Bukkit::getUnsafe).thenReturn(unsafe);
+         api.when(Bukkit::getItemFactory).thenReturn(factory);
+         for(var model:Motor.Model.values()){
+            var m=new Motor(model,UUID.randomUUID(),0,0);
+            var items=cars.trunks.read(m);
+            assertEquals(switch(model){case COMPACT->9;case CORVETTE->18;case MUSTANG->27;case RAM->54;},items.length);
+            items[items.length-1]=new ItemStack(Material.APPLE,13);
+            cars.trunks.save(m,items);
+            var trunks=new Trunks(plugin);
+            var saved=trunks.read(Motor.decode(m.encode()));
+            assertEquals(13,saved[items.length-1].getAmount());
+            assertEquals(Material.APPLE,saved[items.length-1].getType());
+            assertNull(trunks.read(new Motor(model,UUID.randomUUID(),0,0))[items.length-1]);
+         }
+      }
+   }
+   @Test void corruptTrunkDoesNotReset(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp)throws Exception{
+      when(plugin.getDataFolder()).thenReturn(temp.toFile());
+      var path=cars.trunks.file(motor);
+      java.nio.file.Files.createDirectories(path.getParent());
+      java.nio.file.Files.writeString(path,"model: compact");
+      assertThrows(java.io.IOException.class,()->cars.trunks.read(motor));
+      assertEquals("model: compact",java.nio.file.Files.readString(path));
+   }
+   @Test void smokeFollowsEachRearOutletAsCarsTurn(){
+      var w=seat.getWorld();
+      for(var model:Motor.Model.values())for(int yaw:new int[]{0,90,180,270,43}){
+         var at=new Location(w,10,65,10,yaw,0);
+         var pipes=Cars.exhaust(at,model);
+         assertEquals(model==Motor.Model.COMPACT?1:2,pipes.size());
+         for(var pos:pipes){
+            double along=(pos.getX()-10)*Road.x(yaw)+(pos.getZ()-10)*Road.z(yaw);
+            assertEquals(-model.length*.5-.08,along,1e-6);
+            assertTrue(pos.getY()>65 && pos.getY()<65.4);
+         }
+      }
+   }
+   @Test void ownerRefuelsOnceEvenWithDuplicateClick() {
+      hold("gasoline");
+      click();
+      click();
+      verify(data).set(Gear.key("vehicle"),STRING,motor.fill(5*Motor.LITRE,plugin.getConfig()).state().encode());
+      verify(inventory).setItem(0,null);
+   }
+   @Test void ownerFitsEngineAfterReload() {
+      hold("v8");
+      click();
+      verify(data).set(Gear.key("vehicle"),STRING,motor.fit(Motor.Part.V8,true,plugin.getConfig()).encode());
+      verify(inventory).setItem(0,null);
+   }
+   @Test void lockedCarRejectsStrangers() {
+      when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+      hold("gasoline");
+      click();
+      verify(data,never()).set(eq(Gear.key("vehicle")),eq(STRING),anyString());
+      verify(inventory,never()).setItem(anyInt(),any());
+   }
+   @Test void emptyTankPreventsBoarding() {
+      click();
+      verify(plugin).tell(eq(player),contains("Empty tank"));
+      verify(seat,never()).addPassenger(player);
+   }
+}

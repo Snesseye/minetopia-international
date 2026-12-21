@@ -1,0 +1,139 @@
+# Restart after editing. No required plugins or database server.
+fitness:
+  # 40 starts at vanilla walking speed; 250 reaches 0.30.
+  start: 40.0
+  maximum: 250.0
+  jump-one-percent: 60
+  jump-two-percent: 92
+  minimum-speed: 0.18
+  maximum-speed: 0.30
+  points-per-meter: 0.002
+  sprint-multiplier: 1.5
+  ladder-multiplier: 2.0
+  jump-points: 0.015
+  fruit-points: 0.12
+  fruit-cooldown-seconds: 30
+  healthy-foods: [APPLE, MELON_SLICE, SWEET_BERRIES, GLOW_BERRIES, CHORUS_FRUIT]
+bank:
+  # Cash is marked with plugin item data. Ordinary blocks are never money.
+  denominations:
+    IRON_BLOCK: 100
+    GOLD_BLOCK: 500
+    DIAMOND_BLOCK: 2500
+    EMERALD_BLOCK: 10000
+  maximum-balance: 1000000000000
+  # Optional: expose the internal bank to Vault consumers. Will not replace
+  # an existing economy such as Essentials. Never silently imports balances.
+  register-vault-provider: true
+plots:
+  maximum-indexed-chunks: 4096
+  # Market price for a 10 x 10 plot is based on average wealth.
+  standard-share-percent: 35
+  minimum-price: 100
+  maximum-price: 1000000000
+  opening-cash: 0
+  maximum-owners: 64
+  maximum-members: 256
+scoreboard:
+  local-temperature: true
+  pack-icons: true
+  footer: play.example.net
+  enabled: true
+  refresh-ticks: 20
+  # false yields to an existing sidebar from another plugin.
+  take-over-existing: true
+chat:
+  enabled: true
+  # 0 = entire current city world; positive = local conversation radius.
+  radius: 0
+storage:
+  autosave-seconds: 60
+
+clock:
+  # SYSTEM follows the server's local zone. Or set e.g. Europe/Amsterdam.
+  timezone: SYSTEM
+  sync-world-time: true
+  actionbar: true
+protection:
+  public-controls: true
+  regrowth-seconds: 60
+payments:
+  radius: 10
+  expiry-seconds: 60
+  request-cooldown-seconds: 5
+hydration:
+  cooldown-seconds: 300
+  grace-seconds: 600
+  loss-per-minute: 0.1
+  drink-points: 0.25
+
+# Power uses Minecraft damage points. Power, capacity and durability apply on issue.
+guns:
+  enabled: true
+  pistol-power: 5.0
+  pistol-capacity: 12
+  pistol-durability: 250
+  pistol-delay-ms: 450
+  carbine-power: 7.0
+  carbine-capacity: 24
+  carbine-durability: 500
+  carbine-delay-ms: 300
+  projectile-speed: 3.0
+  ammo-bundle: 24
+services:
+  trash-art: true
+  npc-look-distance: 10
+  trashcans: true
+  suitcases: true
+  suitcase-name: Suitcase
+  level-name: Level check
+  mayor-name: Mayor
+  npc-distance: 6
+  # Level unlocks use condition, balance, titles and property ownership.
+  maximum-level: 100
+
+# Display names for newly issued items. The overlay matches model IDs independently.
+items:
+  pistol: M1 Pistol
+  carbine: C2 Carbine
+  ammo: Cartridges
+  kit: Service kit
+  pass: Bank pass
+  wand: City planner
+  cuffs: Handcuffs
+
+# Cars can be placed in registered city worlds. Speeds are blocks per second.
+cars:
+  enabled: true
+  mustang-speed: 16.0
+  corvette-speed: 18.0
+  ram-speed: 13.0
+  compact-speed: 11.0
+  tank-litres: 40
+  extra-tank-litres: 20
+  starting-litres: 0
+  blocks-per-litre: 250
+  acceleration: 5.0
+  braking: 10.0
+  steering-degrees: 85.0
+  engine-multiplier: 1.35
+  gearbox-multiplier: 1.20
+  brake-multiplier: 1.60
+  efficiency-multiplier: 1.30
+  spoiler-multiplier: 1.15
+  exhaust-particles: true
+  engine-sound: true
+  engine-volume: 0.65
+  owner-lock: true
+  model-yaw-offset: 0
+
+boards:
+  max-download-mb: 6
+  glowing-frames: true
+
+police:
+  enabled: true
+  permission-required: true
+  follow-distance: 1.65
+  # Zero keeps the escort active until release.
+  maximum-seconds: 0

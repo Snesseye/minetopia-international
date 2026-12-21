@@ -1,0 +1,200 @@
+# Minetopia 1.6.0
+
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.6.0) or find both files in [release](release/).
+
+This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
+
+**Use the matching 1.6.0 client overlay and server JAR together.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+
+## Install on a test copy first
+
+1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.6.0.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.6.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
+5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
+
+To roll back after players have used the upgrade, stop the server and restore the matching backup together. Restoring an older bank file by itself can duplicate cash.
+
+## Install the Java 1.21–26.4 overlay
+
+Place `Minetopia-1.6.0-Overlay-1.21-26.4.zip` in the client's `resourcepacks` folder. Leave it zipped and enable it above your usual texture pack. Disable the older Minetopia overlays if you previously enabled them. The complete download is a bundle. Only the overlay ZIP belongs in the resource-packs menu and the plugin JAR belongs in the server's plugins directory.
+
+The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62171. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick and paper. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward the pack uses Minetopia namespaced item definitions without overriding vanilla item models. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
+
+Minecraft's Java 1.21, 26.2 and 26.4 client parsers accepted the pack metadata and model files. This is a client resource-pack compatibility range. The server plugin still targets Spigot 1.21 and Java 21. Mixed-version protocol translation, server runtime compatibility on 26.x and in-game appearance were not tested.
+
+The eight original models and the new gasoline can use a small shared palette. The four vehicle bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the disposal tray, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
+
+## Staff controls
+
+| Menu | What staff can do |
+| --- | --- |
+| Cities | Register or disable a loaded city, select its color and assign a mayor. |
+| Properties | Get a wand, import a WorldEdit selection, create an assigned or vacant plot, edit market settings, inspect keys, change owners and members, expand or delete. |
+| Citizens | Set bank balances and condition, issue currency and manage titles. |
+| Service NPCs | Place a mayor or a level guide at your feet, or remove the nearest service NPC within five blocks. |
+| Item cabinet | Get the plot wand, ATM, payment terminal, bank pass, water, dropper, suitcase, handcuffs, both guns, cartridges, service kits and every configured cash denomination. Cash issuance needs confirmation. |
+| Image boards | Get the selector brick, review the steps and change the frame glow and download settings. |
+| Vehicle garage | Issue individual cars, 5 L, 10 L or 20 L cans and all six tuning parts. Open Driving settings to adjust the defaults. |
+| Settings | Edit the sidebar, clock, chat, condition, hydration, public controls, plot limits, bank, payments, autosave, gun stats, services, car settings and custom item names. |
+| Public building | Temporarily edit public streets. This turns off at logout. Private plots still require access. |
+
+Click a setting to toggle it or enter its new value in the chat prompt. Use `cancel` to exit. Text prompts expire after a minute. Vault registration changes require a restart. Changing the material or value of a cash denomination invalidates previously issued blocks of that denomination. Exchange them before making that change.
+
+## Handcuffs and escorts
+
+Get **Handcuffs** from **/mt config → Item cabinet**. Grant officers **minetopia.police**. Staff with **minetopia.staff** can use them as well. **Settings → Police** lets you disable the feature, allow anyone carrying the item, change the follow distance or set an automatic release time in seconds. Zero leaves the escort active until release.
+
+1. In a city, hold the cuffs in your main hand and punch another player. The hit deals no damage. The player sees “You're handcuffed” and receives blindness. This requires a melee event allowed by the server's PvP rules.
+2. Walk to the station. The player follows your recorded route, including turns. The default leash is 1.65 blocks. If the escort gets stuck, the plugin tries a previously occupied, clear spot along the route.
+3. At the cell, punch or right-click the player with the cuffs to release them. Sneak and right-click with the cuffs to release your escort without aiming. Staff can also release someone else's escort with cuffs.
+4. Only one person can be escorted at a time by each officer. Escorts are on foot. Disconnecting, dying, changing worlds, long teleports, entering a vehicle or losing police access ends the escort. No jail timer is imposed. Use the cell's normal access controls after release.
+
+## Vacant properties
+
+Use **Properties → Create** and enter only a plot ID, or use **/plot create shop1** after selecting the corners. **/plot create shop1 vert** spans the world height. **/plot create shop1 Alex vert** still assigns a player. Removing the last owner is allowed. A property with members but no owners stays reserved until staff remove the remaining keys.
+
+A plot with no owners and no members remains protected. Stand inside it or on its selected floor and run **/plotinfo**. Review the lot size, price and available funds. Click **Buy plot** and **Confirm purchase** to pay with your bank balance. This is a city sale and the payment leaves circulation. The buyer becomes the sole owner. If the price changes, a new review is required. A second buyer cannot buy the same lot.
+
+**Properties → Market settings** controls the following defaults.
+
+| Setting | Default | Effect |
+| --- | ---: | --- |
+| Standard share percent | 35 | Starting percentage of average wealth for a 10 × 10 × 5 lot before the supply adjustment |
+| Minimum price | $100 | Lowest listing price |
+| Maximum price | $1,000,000,000 | Highest listing price |
+| Opening cash | $0 | Estimate of physical money already circulating when upgrading to 1.5.0 |
+
+Prices use the total bank balances of all saved and live profiles, plus estimated cash in circulation, divided by the number of profiles. The estimate tracks minting and withdrawals, subtracts deposits and accounts for marked notes discarded in the Minetopia trash. Cash destroyed by the world or external plugins can cause drift. When upgrading, enter only the estimated pre-upgrade physical cash in **Opening cash**. The plugin already counts bank balances. A fresh server can leave this at zero.
+
+The model weighs footprint more heavily than height. A full-height claim adds at most 36% over the same land with five blocks of height. More occupied properties and fewer vacant listings per player raise the local price. These are in-game estimates. After a storage error, preserve **property-sale.yml** and repair storage before restarting. The recovery record contains the final balance and owner.
+
+## Image boards for shops
+
+1. Build a solid vertical wall with air in front in a registered city. With **minetopia.staff**, use **/mt config → Image boards** and take the **Board selector** brick.
+2. Hold it in your main hand. Right-click the outward side of one corner block, then the opposite corner on the same flat face. Either diagonal works. For one frame click the same spot twice. Sneak-click a wall to reset the first corner.
+3. When prompted, paste a public direct HTTPS image URL in chat within 60 seconds. Use a short URL that fits Minecraft chat. Use the actual image, as gallery pages and redirects are rejected. Keep passwords and private tokens out of links. Stay within 12 blocks of the board while it loads.
+4. The plugin fits the whole picture inside the rectangle with dark margins if needed. A 3 × 2 board displays 384 × 256 map pixels. Matching this ratio avoids borders. Minecraft's map palette can change colors and small text. Use PNG, JPEG, WebP or GIF. Animated files use the first frame. Source files are limited to 6 MB by default, 16 megapixels and 8192 pixels per side. You can adjust the download size in Settings → Boards. There is no configured frame count or wall dimension limit. The server still needs memory, map IDs and disk space for every frame. Large boards use batches of up to 12 frames per tick. Stay online in the same city world until you see the saved message.
+5. Sneak and right-click a frame as staff to replace the image or remove the board. Replacement reuses the map IDs. Removal keeps the wall. Other players can view the board without the overlay.
+
+The plugin saves the map pixels, position and map IDs in **plugins/Minetopia/boards**. Changes at the remote address do not auto-refresh. Back up this folder with the world and its map data. Keep fixed item frames out of cleanup rules. The plugin downloads on a worker thread and checks the resolved destination addresses. A server firewall can further restrict outbound HTTPS.
+
+## Cars and gasoline
+
+Staff can open **/mt config → Vehicle garage** to issue cars and supplies. There are four single-driver models. The compact is 3.46 blocks long, the Corvette 4.36, the Mustang 4.48 and the Ram pickup 4.85. Top speeds default to 11, 18, 16 and 13 blocks per second respectively.
+
+1. Hold a car item in your main hand and right-click the top of a flat road in a registered city. The car faces your direction. Leave room around it, clear of walls, other cars and plots you cannot access.
+2. New cars start empty. Right-click a parked car with a gasoline can. The 40 L tank accepts only what fits. A partially used can shows its remaining litres and a completely used can disappears. A litre normally covers 250 blocks. Idling costs no fuel.
+3. Right-click with an empty hand to take the driver's seat. Press **W** to accelerate and **S** to brake and reverse. Steer with **A/D**, brake with **Space** and park by pressing **Shift**. Try **F5** for a better view. Speed and remaining litres appear beside the clock. An empty tank stops the car.
+4. On older servers without the player input API, use the swap-hand key (**F** by default) to cycle through drive, brake, reverse and brake. Steer by looking in the desired direction. The message on boarding identifies the available controls.
+5. Right-click a parked car with a part to install it. Sneak and right-click to open the garage, inspect the range and performance, install or remove parts, refuel or select **Pack car**. Leave an empty inventory slot for a returned part or car.
+
+### Trunks
+
+Sneak and right-click a parked car, then choose **Trunk**. The car owner or staff can open it. Click a stack to move it, or right-click to move one item. Only one person can open a given trunk at a time. Moving away, packing the car or starting a drive closes it. You cannot put a car directly into a trunk.
+
+| Vehicle | Storage slots |
+| --- | ---: |
+| City compact | 9 |
+| Corvette | 18 |
+| Mustang | 27 |
+| Ram pickup | 54 |
+
+Contents follow the car ID through packing, tuning, restarts and transfers. **Empty the trunk before selling if you want to keep your items.** Back up **plugins/Minetopia/trunks** with your world and plugin data. Cars placed before this update start with empty storage.
+
+### Tuning and driving
+
+| Part | Default effect |
+| --- | --- |
+| V8 engine | 35% more acceleration |
+| Sport transmission | 20% higher top speed |
+| Performance brakes | 60% more braking force |
+| Fuel injection | 30% more range per litre |
+| Auxiliary tank | 20 L extra capacity. Use any fuel above the base capacity before removing it. |
+| Rear spoiler | Visible wing and 15% faster steering |
+
+The driver, chassis and both axles travel on the same seat while driving. The wheels turn with distance and change direction in reverse. Each car has a single centered steering wheel. On servers with WASD support, **F** also starts cruise mode. Look to steer. Further presses brake, reverse and return to WASD. The driving system samples the ground under the car for carpet, slabs and single-block rises. Two-block walls, fences, other cars, unloaded chunks and plots without access can stop movement. Abrupt steep stairs may exceed the clearance of the wheelbase. On older server mappings the plugin falls back to native vehicle physics, which may handle steps differently.
+
+Exhaust smoke comes from the modeled tailpipes, with one outlet on the compact and two on the other cars. It increases while driving and stops on parking. Toggle **Settings → Cars → Exhaust particles**. Nearby players hear the engine start, idle, rev and stop. **Settings → Cars → Engine sound** toggles audio. **Engine volume** accepts 0 to 1. The engine plays at 16% of its previous volume setting, including on upgraded servers. The client uses its Friendly Creatures sound slider. The pitch changes with model, speed and the V8 upgrade.
+
+The player who places the car owns it. By default only that player and staff can drive or manage it. Disabling **Owner lock** allows other drivers. Management stays restricted. Packing keeps the car ID, trunk, fuel and parts together. Hand the packed car to another player to transfer it when they place it.
+
+Edit **Settings → Cars** or the **cars** section of the YAML file. Starting litres apply only to new cars. Parked cars save in the world on invisible armor stands. Exclude these from entity cleanup tools. If a custom model faces backwards, try a model yaw offset of 180 degrees and move or replace the car.
+
+## Daily play
+
+- **HUD** — Seven colored bitmap icons use U+E580 through U+E586. Disable **Settings → Scoreboard → Pack icons** to use simple characters. Labels use the current city's color and values are white. Temperature starts at 4 plus 20 times the local Minecraft temperature in °C. A weighted 7 × 7 sample of nearby surfaces adjusts it for sand, snow, ice, water and heat sources. Daylight, sky exposure and storms also affect it. Disable **Settings → Scoreboard → Local temperature** to keep just the base reading. Spigot can show its default score numbers on the right. The plugin hides them where Paper's number formatting API is available.
+- **Clock** — The action bar refreshes every second with `Date: DD-MM-YYYY     Time: HH:MM`. Daylight also follows the configured time. Disable world sync if a different plugin manages the sun. Other action bar writers can temporarily replace the clock.
+- **Public spaces** — Players can use trapdoors, gates, buttons, plates, levers, personal storage and supported workstations. Public building denials are silent. Private storage and plot devices such as trapdoors require keys. Minetopia ATMs and terminals are public in cities, including inside shops on plots. Other protection plugins can still deny access.
+- **Plants** — Short grass, tall grass and leaves in public areas return after 60 seconds by default. They give no drops. Dirt and grass terrain blocks stay protected. Placing a block cancels regrowth even if the player later removes it. The plugin checks occupancy and plot status again before restoring and saves pending jobs on normal shutdown.
+- **Jump boost** — Survival and adventure players gain Jump Boost I at 60% condition and II at 92%. With the default maximum of 250 these are 150 and 230 points. Change both percentages under **Settings → Fitness**. Other active jump effects take priority.
+- **Hydration** — Players may drink plain water once every five minutes. Water adds 0.25 condition and resets the timer. After 10 minutes of active city play without water, survival and adventure players get a reminder and lose 0.1 condition per additional minute. Thirst never damages health. Offline time does not add thirst.
+
+## Cash and cards
+
+Right-click **red sandstone stairs** to open an ATM. Use marked cash for deposits and withdrawals. Collect a bank pass there or use any lime dye. Punch the air, a block or an entity with it in the main hand to check your own balance. The account follows the player holding the dye.
+
+1. The seller right-clicks **purpur stairs**. Visible customers within 10 blocks of the terminal appear as heads. The list refreshes twice a second.
+2. Choose a customer. Green adds and red subtracts. Pane counts are dollars and solid block counts are hundreds. Shift-click applies ten times the amount. Review the total and click **Request**.
+3. The customer checks the seller and amount, then clicks **Confirm** or **Decline** in chat. They can also type `/payment confirm` or `/payment decline`. The clickable buttons include the request ID. The customer must carry lime dye to pay.
+4. The transfer moves whole dollars from the customer's ATM balance to the seller's. The seller must remain within six blocks of the terminal and the customer within the configured radius. Leaving range, disconnecting, removing the terminal or waiting 60 seconds cancels the request.
+
+If a storage error occurs during a transfer, stop trading and check the server log. Preserve `transfer.yml` and the `transactions` folder. Fix storage and restart to recover pending operations.
+
+## Guns and ammunition
+
+The pistol and carbine are both tagged unbreakable iron hoes. Use them in a registered city with world PvP enabled. Normal iron hoes, snowballs and iron nuggets keep their usual behavior.
+
+| Default | Pistol | Carbine |
+| --- | ---: | ---: |
+| Damage points before modifiers | 5 | 7 |
+| Magazine | 12 | 24 |
+| Durability | 250 | 500 |
+| Delay between shots | 450 ms | 300 ms |
+
+Right-click to fire. A hidden tagged snowball handles the hit. The displayed bullet follows its velocity, including pitch and drop. The shooter sees cyan Ammo and Durability labels with white values. Sneak and right-click with cartridges in your inventory to reload. A gun at zero durability stays in your hand. Sneak and right-click with a service kit to repair it. A fully loaded gun can also be serviced before reaching zero.
+
+Power, capacity, maximum durability and item names are stamped on newly issued items. Delays, projectile speed and the enable switch are read during play. Changes from **Settings** save into `plugins/Minetopia/config.yml`. Restart after editing that file by hand.
+
+## NPCs, suitcases and trash
+
+The mayor wears a navy suit and the level clerk wears a teal uniform. They use local 64 × 64 skins on player-shaped display models with separate heads and persistent interaction targets. They do not appear in the online player list. Right-click or punch to open the service. They face the closest visible non-spectator by default.
+
+Staff can open **NPC settings** using the comparator on either service screen. Rename the worker, switch uniforms, change the service or toggle following. Turning following off faces the NPC toward your current position. Change the default 10-block range in **Settings → Services → NPC look distance**. Keep display and interaction entities out of cleanup tools.
+
+- **Level check** — Right-click or punch the NPC. Your starting level is calculated from the original condition, bank, property and title formula on first use in a city. Claim further earned levels one at a time for free. Claimed levels persist when you spend money or your condition drops.
+- **Mayor** — Right-click or punch to review your home city. Choose **Register here** to register in the NPC's city. The city staff role and the interactive NPC are separate.
+- **Suitcase** — Hold the custom brown shulker box in the main hand and right-click. Click a stack to transfer it directly between inventories or right-click for one. The 27 slots are stored in the item. Close the menu and drop the case to pass all contents to the next holder. Nested shulker boxes and bundles are blocked. A lost, destroyed or discarded case takes its contents with it.
+- **Trash can** — Right-click a dropper to open **Trash**. **Settings → Services → Trash art** controls the tiled disposal graphic. Click the upper tray with an item on your cursor or shift-click an inventory stack to delete it immediately. Deletion is permanent, including any contents of a discarded suitcase. This is a separate disposal interface. It does not expose the real dropper inventory or automatically erase incoming hopper items.
+
+## Verification
+
+Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 75 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
+
+To rebuild the overlay, use Node 24, FFmpeg with libvorbis and Python 3. Run **npm install --prefix pack --no-save pngjs@7**, **node pack/preview.mjs**, **node pack/garage-preview.mjs**, **node pack/hand-preview.mjs** and **python pack/package.py** in order from the project root. The optional vehicle import script accepts the original archive. Converted models are included. Preview images use a separate renderer.
+
+### Multiplayer checks before rollout
+
+- Compare the bank pass, compact car, suitcase and cuffs in both hands. The included resting-hand projection uses a 70-degree camera. Check your own field of view, bobbing and shaders.
+- Test the police permission with two accounts, a corner, steps, manual release and logout. Verify the escort ends without leaving blindness.
+- Have two buyers inspect the same vacant plot, then confirm one sale. Check the owner, balance and access after restart. Try changing the price before confirming.
+- Walk between snow, sand and a normal street. Change condition across both thresholds and check that boosts fall when condition drops.
+- With a second player watching the Corvette, check that the driver stays behind the wheel at full throttle, braking and reversing. Verify both axles stop at rest and remain in their wheel arches through turns.
+- Deposit a named item in the last slot of each trunk. Pack, trade, place and restart. Check that the new owner can retrieve the item just once.
+- Test a WebP on a 40 × 4 wall that crosses chunks. Check each end after restart. Replace the image, then remove the board and reload the chunks.
+- Compare car bodies and wheels with shaders on and off. Check the center of the cockpit, ignition, idle, driving, pitch and shutdown. Drive across a carpet, a lower slab and a one-block rise.
+- Check every scoreboard icon, disposal tray, bullet direction and both workers. Test turning the workers toward different players. Change a uniform and freeze one worker before restarting.
+- Fill a 3 × 2 wall with a public PNG. Walk away, return and restart without the source image online. Test replacement, a failed link and removal.
+
+- Try a public trapdoor, a private trapdoor, a locked chest, personal inventory, the ATM and the terminal with your actual protection plugins.
+- Break two public plants. Have staff place and remove a block in one spot. Only the untouched spot should regrow.
+- Start with a customer balance of $100 and seller balance of $0. Decline a $25 request, then approve a fresh one. Verify $75 and $25 on both the ATM and pass after restarting.
+- Cross the terminal radius and confirm the head disappears. Verify expired or previously clicked requests cannot charge again.
+- Drink water twice and check the cooldown. Confirm the date, local temperature and city colors after changing worlds.
+- Test the two gun models, reloading and zero durability in an enabled PvP world. Confirm your other region plugins still apply their intended PvP rules.
+- Transfer a filled suitcase between players, relog and reopen it. Test trash disposal with expendable items.
+- Spawn both NPCs, register a home, claim a level and confirm both workers and the claimed level survive a restart.
+- Place each model and check seat height, heading and visibility from both cameras. Check steering, braking, reverse, a slab ramp, a wall and a private plot with and without a key.
+- Fill a standard tank with 20 L, 10 L, 5 L and another 10 L. Expect 40 L in the car and 5 L left in the final can. Fit a tank and add the last 5 L. Check that removing the tank is blocked while over 40 L.
+- Fit a spoiler and engine, drive between chunks, park, restart the test server and verify the fuel, upgrades and owner. Have a second player try to drive, then transfer the car by packing and handing it over.

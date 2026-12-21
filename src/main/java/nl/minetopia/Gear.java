@@ -1,0 +1,60 @@
+package nl.minetopia;
+
+import java.util.UUID;
+import org.bukkit.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+
+public final class Gear {
+   public static final String[] MODELS = {"pistol","carbine","ammo","bullet","suitcase","pass","wand","kit",
+      "gasoline","mustang","corvette","ram","compact","v8","transmission","brakes","injection","tank","spoiler",
+      "mustang_sport","corvette_sport","ram_sport","compact_sport","mayor_body","mayor_head","level_body","level_head"};
+   private static final String[] DRIVE = {
+      "drive_mustang", "drive_mustang_sport", "axle_mustang_front", "axle_mustang_rear",
+      "drive_corvette", "drive_corvette_sport", "axle_corvette_front", "axle_corvette_rear",
+      "drive_ram", "drive_ram_sport", "axle_ram_front", "axle_ram_rear",
+      "drive_compact", "drive_compact_sport", "axle_compact_front", "axle_compact_rear"};
+   private static final NamespacedKey KIND = key("gear");
+   public static NamespacedKey key(String id) { return new NamespacedKey("minetopia",id); }
+   private Gear() {}
+
+   public static ItemStack model(ItemStack stack, String id) {
+      ItemMeta meta = stack.getItemMeta();
+      int index = java.util.Arrays.asList(MODELS).indexOf(id);
+      if(id.matches("trash_([0-9]|1[0-9]|2[0-6])"))index=MODELS.length+Integer.parseInt(id.substring(6));
+      if(id.equals("cuffs"))index=MODELS.length+27;
+      if(index<0){
+         int part=java.util.Arrays.asList(DRIVE).indexOf(id);
+         if(part>=0)index=MODELS.length+28+part;
+      }
+      if (index < 0) throw new IllegalArgumentException("Unknown item model");
+      meta.setCustomModelData(62101 + index);
+      meta.getPersistentDataContainer().set(KIND,PersistentDataType.STRING,id);
+      // 1.21.4+ supports an isolated item definition, so no vanilla definitions need replacing.
+      try {
+         String server = Bukkit.getBukkitVersion().split("-")[0];
+         if (!server.matches("1[.]21([.][123])?")) {
+            ItemMeta.class.getMethod("setItemModel",NamespacedKey.class).invoke(meta,key(id));
+         }
+      } catch (ReflectiveOperationException ignored) {
+         // Older Spigot versions use the model data fallback.
+      }
+      stack.setItemMeta(meta);
+      return stack;
+   }
+
+   public static String kind(ItemStack stack) {
+      if (stack == null || !stack.hasItemMeta()) return "";
+      return stack.getItemMeta().getPersistentDataContainer().getOrDefault(KIND,PersistentDataType.STRING,"");
+   }
+
+   public static void unique(ItemMeta meta) {
+      meta.getPersistentDataContainer().set(key("serial"),PersistentDataType.STRING,UUID.randomUUID().toString());
+   }
+
+   public static String serial(ItemStack item) {
+      if (item == null || !item.hasItemMeta()) return "";
+      return item.getItemMeta().getPersistentDataContainer().getOrDefault(key("serial"),PersistentDataType.STRING,"");
+   }
+}

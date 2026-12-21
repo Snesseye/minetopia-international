@@ -1,0 +1,37 @@
+name: Minetopia
+version: 1.6.0
+main: nl.minetopia.MinetopiaPlugin
+api-version: '1.21'
+description: City living, protected properties and a personal economy.
+author: Minetopia
+softdepend: [WorldEdit, FastAsyncWorldEdit, WorldGuard, Vault, Essentials, EssentialsChat, EssentialsSpawn]
+commands:
+  payment:
+    description: Review a bank pass request
+    usage: /payment confirm|decline [request-id]
+  city:
+    description: Create cities and choose your home city
+    usage: /city help
+  plot:
+    description: Manage properties and house keys
+    usage: /plot help
+  plotwand:
+    description: Receive the plot selection wand
+    permission: minetopia.staff
+  plotinfo:
+    description: View owners and members or buy a vacant plot
+  prefix:
+    description: Choose or manage professional titles
+  minetopia:
+    aliases: [mt]
+    description: Minetopia help and administration
+permissions:
+  minetopia.staff:
+    description: Manage cities, plots, prefixes and cash
+    default: op
+  minetopia.police:
+    description: Use official handcuffs in city worlds
+    default: op
+  minetopia.bypass:
+    description: Bypass Minetopia city and plot access checks
+    default: false

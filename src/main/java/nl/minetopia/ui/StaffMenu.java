@@ -1,0 +1,402 @@
+package nl.minetopia.ui;
+
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
+import nl.minetopia.*;
+import nl.minetopia.model.City;
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.player.*;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.PotionMeta;
+import org.bukkit.potion.PotionType;
+import static nl.minetopia.ui.Style.*;
+import static org.bukkit.Material.*;
+
+public final class StaffMenu implements Listener {
+   private final MinetopiaPlugin plugin;
+   private final Commands commands;
+   private final Menus ui;
+   private final Map<UUID,Consumer<String>> prompts = new ConcurrentHashMap<>();
+   private final Set<UUID> builders = new HashSet<>();
+   private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police"};
+   private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS};
+
+   public StaffMenu(MinetopiaPlugin plugin, Commands commands) {
+      this.plugin = plugin;
+      this.commands = commands;
+      this.ui = plugin.menus();
+   }
+
+   public boolean building(Player p) {
+      return builders.contains(p.getUniqueId()) && p.hasPermission("minetopia.staff");
+   }
+
+   private Menus.Screen page(Player p, String title, Runnable back) {
+      if (!p.hasPermission("minetopia.staff")) throw new IllegalArgumentException("Staff only.");
+      prompts.remove(p.getUniqueId());
+      var s = ui.screen(p,54,"&8Minetopia  /  &3" + title,null);
+      s.staff = true;
+      for (int i : new int[]{0,1,7,8,45,46,52,53}) s.getInventory().setItem(i,item(ui.pane(p)," "));
+      s.getInventory().setItem(4,item(NETHER_STAR,"&b&l" + title,"&7Staff  •  &f" + p.getWorld().getName()));
+      if (back != null) add(s,45,ARROW,"Back","Return to the previous menu",back);
+      add(s,49,BARRIER,"Close","Return to the game",p::closeInventory);
+      return s;
+   }
+
+   private void add(Menus.Screen s,int slot,Material icon,String name,String hint,Runnable action) {
+      ui.button(s,slot,item(icon,"&f&l"+name,"&7"+hint),c -> action.run());
+   }
+
+   public void home(Player p) {
+      var s = page(p,"Control panel",null);
+      add(s,11,BEACON,"Cities","Register worlds, change colors and mayors",() -> worlds(p,0));
+      add(s,13,MAP,"Properties","Selections, plots and house keys",() -> properties(p));
+      add(s,15,PLAYER_HEAD,"Citizens","Balances, condition, cash and titles",() -> citizens(p));
+      add(s,20,MINECART,"Vehicle garage","Cars, performance parts and gasoline",()->garage(p));
+      add(s,24,PAINTING,"Image boards","Select two corners • Paste a direct HTTPS image",()->boards(p));
+      add(s,22,PLAYER_HEAD,"Service NPCs","Place or remove a mayor or level guide",() -> npcs(p));
+      add(s,29,BLAZE_ROD,"Item cabinet","Get tools, devices and currency",() -> cabinet(p));
+      add(s,31,COMPARATOR,"Settings","Edit server preferences",() -> settings(p));
+      add(s,33,building(p)?LIME_CONCRETE:GRAY_CONCRETE,"Public building " + (building(p) ? "ON" : "OFF"),
+         "Toggle street edits until logout. Plots keep their keys.",() -> {
+            if (!builders.remove(p.getUniqueId())) builders.add(p.getUniqueId());
+            home(p);
+         });
+      ui.show(p,s);
+   }
+
+   void ask(Player p,String prompt,Consumer<String> next) {
+      p.closeInventory();
+      prompts.put(p.getUniqueId(),next);
+      plugin.tell(p,"&b" + prompt + " &7• Type in chat or enter &fcancel&7. Expires in 60s.");
+      Bukkit.getScheduler().runTaskLater(plugin,() -> {
+         if (prompts.remove(p.getUniqueId(),next) && p.isOnline()) plugin.tell(p,"&7Input expired.");
+      },1200);
+   }
+
+   @EventHandler(priority=EventPriority.LOWEST)
+   public void input(AsyncPlayerChatEvent e) {
+      Player p = e.getPlayer();
+      Consumer<String> next = prompts.remove(p.getUniqueId());
+      if (next == null) return;
+      e.setCancelled(true);
+      String text = e.getMessage().strip();
+      Bukkit.getScheduler().runTask(plugin,() -> {
+         if (!p.isOnline() || !p.hasPermission("minetopia.staff")) return;
+         try {
+            if (text.isEmpty() || text.equalsIgnoreCase("cancel")) home(p);
+            else next.accept(text);
+         } catch (IllegalArgumentException ex) {
+            plugin.tell(p,"&c" + ex.getMessage());
+            home(p);
+         } catch (RuntimeException ex) { plugin.report(p,ex); }
+      });
+   }
+
+   @EventHandler
+   public void leave(PlayerQuitEvent e) {
+      prompts.remove(e.getPlayer().getUniqueId());
+      builders.remove(e.getPlayer().getUniqueId());
+   }
+
+   private void confirm(Player p,String title,String detail,Runnable action,Runnable back) {
+      var s = page(p,"Review",back);
+      s.getInventory().setItem(13,item(PAPER,"&e"+title,"&f"+detail));
+      add(s,29,RED_CONCRETE,"Cancel","Keep current settings",back);
+      add(s,33,LIME_CONCRETE,"Confirm","Apply this change",() -> {action.run(); back.run();});
+      ui.show(p,s);
+   }
+
+   private void worlds(Player p,int page) {
+      var s = page(p,"Cities",() -> home(p));
+      List<World> all = Bukkit.getWorlds();
+      for(int i=0;i<28 && page*28+i<all.size();i++) {
+         World w = all.get(page*28+i);
+         City city = plugin.store().cities.get(w.getUID());
+         String name = w.getName();
+         add(s,10+i+2*(i/7),city == null ? GRASS_BLOCK : BEACON,name, city == null ? "Register this world" : plugin.cityColor(city)+city.name(),() -> {
+            if (city == null) ask(p,"Enter a city name for " + name, value ->
+               confirm(p,"Protect " + name,value,() -> commands.manage(p,"city","add",name,value),() -> worlds(p,page)));
+            else city(p,w);
+         });
+      }
+      if (page>0) add(s,47,ARROW,"Previous","Worlds",() -> worlds(p,page-1));
+      if ((page+1)*28<all.size()) add(s,51,ARROW,"Next","Worlds",() -> worlds(p,page+1));
+      ui.show(p,s);
+   }
+
+   private void city(Player p,World world) {
+      var s = page(p,"City settings",() -> worlds(p,0));
+      String name = world.getName();
+      City city = plugin.store().cities.get(world.getUID());
+      if (city == null) { worlds(p,0); return; }
+      add(s,11,PLAYER_HEAD,"Mayor",city.mayor()==null ? "Assign a mayor" : plugin.playerName(city.mayor()),() ->
+         ask(p,"New mayor's player name",value -> { commands.manage(p,"city","mayor",name,value); city(p,world); }));
+      add(s,13,BEACON,city.name(),"Choose a city color below",() -> city(p,world));
+      add(s,15,REDSTONE_BLOCK,"Disable city","Stops protection in this world",() ->
+         confirm(p,"Disable " + city.name(),"Plots will be inactive",() -> commands.manage(p,"city","remove",name,"confirm"),() -> worlds(p,0)));
+      Material[] dyes = {BLACK_DYE,BLUE_DYE,GREEN_DYE,CYAN_DYE,RED_DYE,PURPLE_DYE,ORANGE_DYE,LIGHT_GRAY_DYE,
+         GRAY_DYE,LAPIS_LAZULI,LIME_DYE,LIGHT_BLUE_DYE,RED_TULIP,PINK_DYE,YELLOW_DYE,WHITE_DYE};
+      int i=0;
+      for (ChatColor color : ChatColor.values()) if (color.isColor()) {
+         add(s,27+i+(i>=8 ? 1:0),dyes[i],color+color.name(),"Set label and chat color",() -> {
+            commands.manage(p,"city","color",name,color.name()); city(p,world);
+         });
+         i++;
+      }
+      ui.show(p,s);
+   }
+
+   private void properties(Player p) {
+      var s = page(p,"Properties",() -> home(p));
+      add(s,10,BLAZE_ROD,"Plot wand","Select opposite corners",() -> give(p,plugin.wand()));
+      add(s,12,WOODEN_AXE,"Import","Use your WorldEdit selection",() -> commands.manage(p,"plot","import"));
+      add(s,14,GRASS_BLOCK,"Create","Only the plot ID is required",() ->
+         ask(p,"Use shop1 for a vacant plot, or shop1 Alex vert",text -> {
+            String[] parts = text.split("\\s+");
+            if (parts.length>3) throw new IllegalArgumentException("Enter ID, optional owner and optional vert.");
+            if(parts.length==1)commands.manage(p,"plot","create",parts[0]);
+            else if (parts.length==2) commands.manage(p,"plot","create",parts[0],parts[1]);
+            else commands.manage(p,"plot","create",parts[0],parts[1],parts[2]);
+            properties(p);
+         }));
+      add(s,28,EMERALD,"Market settings","Supply, standard price and price limits",()->group(p,"plots"));
+      add(s,16,MAP,"Inspect","See owners and key holders here",() -> {
+         var plot = plugin.plots().standing(p);
+         if (plot == null) throw new IllegalArgumentException("Stand inside a property.");
+         ui.plot(p,plot,0,0);
+      });
+      int i=0;
+      for (String role : List.of("member","owner")) for (String action : List.of("add","remove")) {
+         String title = label(action)+" "+role;
+         add(s,19+i++*2,action.equals("add")?TRIPWIRE_HOOK:IRON_DOOR,title,"Player name and optional plot ID",() ->
+            ask(p,"Player name and optional plot ID",text -> {
+               String[] parts = text.split("\\s+");
+               if (parts.length>2) throw new IllegalArgumentException("Enter player and optional plot ID.");
+               var here = plugin.plots().standing(p);
+               String id = parts.length==2 ? parts[1] : here == null ? "" : here.id;
+               if (id.isEmpty()) throw new IllegalArgumentException("Enter a plot ID or stand inside a plot.");
+               confirm(p,title,parts[0]+" • "+id,() -> commands.manage(p,"plot",role,action,parts[0],id),() -> properties(p));
+            }));
+      }
+      for (String action : List.of("expand","delete")) {
+         boolean expand = action.equals("expand");
+         add(s,expand?30:32,expand?SCAFFOLDING:TNT,label(action),expand?"Extend to full height":"Remove a property",() ->
+            ask(p,"Plot ID",id -> confirm(p,label(action)+" plot",id,() ->
+               commands.manage(p,"plot",action,id,expand?"vert":"confirm"),() -> properties(p))));
+      }
+      ui.show(p,s);
+   }
+
+   private void citizens(Player p) {
+      var s = page(p,"Citizens",() -> home(p));
+      String[] actions = {"balance","fitness","mint","grant","revoke"};
+      String[] hints = {"Set balance • player amount","Set condition • player 0–"+(int)plugin.maximumFitness()+"","Issue cash • player material count",
+         "Grant title • player title","Remove title • player title"};
+      Material[] icons = {GOLD_INGOT,APPLE,EMERALD_BLOCK,NAME_TAG,SHEARS};
+      for (int i=0;i<actions.length;i++) {
+         String action = actions[i], hint = hints[i];
+         add(s,new int[]{11,13,15,30,32}[i],icons[i],label(action),hint,() ->
+            ask(p,hint,text -> {
+               String[] fields = text.split("\\s+",action.equals("mint")?3:2);
+               if (fields.length<2) throw new IllegalArgumentException(hint);
+               confirm(p,label(action),text,() -> {
+                  if (action.equals("mint")) {
+                     if (fields.length!=3) throw new IllegalArgumentException(hint);
+                     commands.manage(p,"mt",action,fields[0],fields[1],fields[2]);
+                  } else commands.manage(p,action.equals("grant") || action.equals("revoke") ? "prefix":"mt",action,fields[0],fields[1]);
+               },() -> citizens(p));
+            }));
+      }
+      ui.show(p,s);
+   }
+
+   private void give(Player p,ItemStack stack) {
+      if (p.getInventory().firstEmpty()<0 || !p.getInventory().addItem(stack.clone()).isEmpty()) throw new IllegalArgumentException("Free an inventory slot first.");
+      plugin.tell(p,"&aAdded to inventory.");
+   }
+
+   private void boards(Player p){
+      var s=page(p,"Image boards",()->home(p));
+      ui.button(s,20,plugin.boards().tool(),click->give(p,plugin.boards().tool()));
+      s.getInventory().setItem(22,item(PAINTING,"&fCreate a board","&71  Build a solid wall in a city.",
+         "&72  Right-click two opposite corners.","&73  Paste a direct HTTPS image in chat.","","&bSneak-click a board to edit it."));
+      add(s,24,COMPARATOR,"Settings","Download size and frame glow",()->group(p,"boards"));
+      ui.show(p,s);
+   }
+   public void posterPrompt(Player p,int width,int height,Consumer<String> publish){
+      ask(p,width+" × "+height+" frames • Paste a direct HTTPS link to a PNG, JPEG, WebP or GIF",publish);
+   }
+   public void posterMenu(Player p,int width,int height,Consumer<String> publish,Runnable remove){
+      var s=page(p,"Image board",()->boards(p));
+      add(s,20,MAP,"Replace image",width+" × "+height+" frames",()->posterPrompt(p,width,height,publish));
+      add(s,24,RED_CONCRETE,"Remove board","Leave the wall intact",()->confirm(p,"Remove image and frames?",width+" × "+height,remove,()->boards(p)));
+      ui.show(p,s);
+   }
+
+   private void npcs(Player p) {
+      var s=page(p,"Service NPCs",()->home(p));
+      add(s,20,EXPERIENCE_BOTTLE,"Level check","Spawn at your feet",()->plugin.citizens().spawn(p,"level"));
+      add(s,22,WRITABLE_BOOK,"Mayor","Spawn at your feet",()->plugin.citizens().spawn(p,"mayor"));
+      add(s,24,BARRIER,"Remove nearest NPC","Within five blocks",()->{
+         var npc=plugin.citizens().closest(p);
+         confirm(p,"Remove nearest NPC",npc.getCustomName()+" • "+npc.getLocation().getBlockX()+", "+npc.getLocation().getBlockZ(),
+            ()->plugin.citizens().remove(p,npc),()->npcs(p));
+      });
+      ui.show(p,s);
+   }
+
+   private void garage(Player p) {
+      var s=page(p,"Vehicle garage",()->home(p));
+      var cars=plugin.cars();
+      int slot=10;
+      for (var model : nl.minetopia.model.Motor.Model.values()) {
+         ui.button(s,slot,cars.newCar(model),c -> give(p,cars.newCar(model)));
+         slot+=2;
+      }
+      slot=19;
+      for (var part : nl.minetopia.model.Motor.Part.values())
+         ui.button(s,slot++,cars.part(part),c -> give(p,cars.part(part)));
+      slot=29;
+      for (int litres : new int[]{5,10,20}) {
+         ui.button(s,slot,cars.gasoline(litres*1000000L),c -> give(p,cars.gasoline(litres*1000000L)));
+         slot+=2;
+      }
+      add(s,40,COMPARATOR,"Driving settings","Fuel, handling and performance",()->group(p,"cars"));
+      ui.show(p,s);
+   }
+
+   private void cabinet(Player p) {
+      var s = page(p,"Item cabinet",() -> home(p));
+      ItemStack water = new ItemStack(POTION);
+      PotionMeta meta = (PotionMeta)water.getItemMeta();
+      meta.setBasePotionType(PotionType.WATER);
+      water.setItemMeta(meta);
+      ui.button(s,10,plugin.wand(),c -> give(p,plugin.wand()));
+      add(s,12,RED_SANDSTONE_STAIRS,"ATM","Place to open bank accounts",() -> give(p,new ItemStack(RED_SANDSTONE_STAIRS)));
+      add(s,14,PURPUR_STAIRS,"Card terminal","Place to request payment",() -> give(p,new ItemStack(PURPUR_STAIRS)));
+      ui.button(s,16,plugin.payments().pass(),c -> give(p,plugin.payments().pass()));
+      add(s,22,POTION,"Water bottle","Restores hydration",() -> give(p,water));
+      ui.button(s,47,plugin.cuffs().item(),click->give(p,plugin.cuffs().item()));
+      add(s,48,BRICKS,"Board selector","Click two wall corners",()->give(p,plugin.boards().tool()));
+      add(s,50,MINECART,"Vehicle garage","Cars, tuning and fuel",()->garage(p));
+      add(s,20,DROPPER,"Trash can","Place for permanent item disposal",()->give(p,new ItemStack(DROPPER)));
+      var suitcase=plugin.luggage().suitcase();
+      ui.button(s,24,suitcase,c->give(p,plugin.luggage().suitcase()));
+      ui.button(s,37,plugin.guns().issue("pistol"),c->give(p,plugin.guns().issue("pistol")));
+      ui.button(s,39,plugin.guns().issue("carbine"),c->give(p,plugin.guns().issue("carbine")));
+      ui.button(s,41,plugin.guns().ammo(),c->give(p,plugin.guns().ammo()));
+      ui.button(s,43,plugin.guns().kit(),c->give(p,plugin.guns().kit()));
+      int slot=28;
+      for (var entry : plugin.cash().values().entrySet()) {
+         Material material = entry.getKey();
+         ui.button(s,slot++,item(material,"&a"+money(entry.getValue()),"&7Mint one • Shift for 64"),click -> {
+            String count = click.isShiftClick()?"64":"1";
+            confirm(p,"Issue marked cash",count + " × " + money(entry.getValue()),() ->
+               commands.manage(p,"mt","mint",p.getName(),material.name(),count),() -> cabinet(p));
+         });
+      }
+      ui.show(p,s);
+   }
+
+   private static String label(String key) {
+      return Character.toUpperCase(key.charAt(0))+key.substring(1).replace('-',' ');
+   }
+
+   private void settings(Player p) {
+      var s = page(p,"Settings",() -> home(p));
+      for(int i=0;i<GROUPS.length;i++) {
+         String group = GROUPS[i];
+         add(s,11+i%5+i/5*9,ICONS[i],label(group),"View and edit preferences",() -> group(p,group));
+      }
+      ui.show(p,s);
+   }
+
+   private void group(Player p,String group) {
+      var s = page(p,label(group),() -> settings(p));
+      var cfg = plugin.getConfig();
+      int i=0;
+      for (String key : cfg.getDefaults().getConfigurationSection(group).getKeys(false)) {
+         String path = group+"."+key;
+         Object value = cfg.get(path);
+         int slot = 10 + i + 2*(i/7);
+         i++;
+         if (key.equals("denominations")) {
+            int moneySlot = 28;
+            for (var en : plugin.cash().values().entrySet()) {
+               String cashPath = path+"."+en.getKey().name();
+               ui.button(s,moneySlot++,item(en.getKey(),"&a"+money(en.getValue()),"&7Left click to edit • Right click to remove",
+                     "&eChanging a value invalidates old notes."),click -> {
+                  if (!click.isRightClick()) edit(p,group,cashPath,en.getValue());
+                  else confirm(p,"Remove "+en.getKey().name(),"Old notes will no longer be accepted",
+                     () -> plugin.changeSetting(cashPath,null),() -> group(p,group));
+               });
+            }
+            if (plugin.cash().values().size()<7)
+               add(s,slot,GOLD_NUGGET,"New denomination","Add a block and whole dollar value",() ->
+                  ask(p,"Enter a block and value, e.g. COPPER_BLOCK 20",text -> {
+                     String[] parts = text.split("\\s+");
+                     Material m = Material.matchMaterial(parts[0]);
+                     if (parts.length!=2 || m==null || !m.isItem() || !m.isBlock() || plugin.cash().values().containsKey(m))
+                        throw new IllegalArgumentException("Use an unused block and a positive value.");
+                     long price=Long.parseLong(parts[1]);
+                     confirm(p,"Add "+m.name(),money(price),() -> plugin.changeSetting(path+"."+m.name(),price),() -> group(p,group));
+                  }));
+            continue;
+         }
+         boolean toggle = value instanceof Boolean;
+         String hint = toggle ? "Click to toggle" : "Click to edit";
+         if (key.equals("maximum")) hint = "41–10000 • Existing scores are retained";
+         if(key.equals("opening-cash"))hint="Cash already in circulation at upgrade";
+         if(key.equals("standard-share-percent"))hint="Standard lot as % of average wealth";
+         if(key.equals("maximum-seconds"))hint="0 keeps escorts active until release";
+         if(key.startsWith("jump-"))hint="Percentage of maximum condition";
+         if (key.equals("timezone")) hint = "SYSTEM or e.g. Europe/Amsterdam";
+         if (key.equals("register-vault-provider")) hint = "Toggle • restart required";
+         if (key.equals("healthy-foods")) hint = "Comma-separated foods";
+         ItemStack icon = item(toggle ? (Boolean.TRUE.equals(value)?LIME_DYE:GRAY_DYE) : PAPER,
+            "&f&l"+label(key),"&b"+value,"&7"+hint);
+         ui.button(s,slot,icon,click -> {
+            if (!Objects.equals(value,cfg.get(path))) { group(p,group); return; }
+            if (toggle) {
+               plugin.changeSetting(path,!((Boolean)value));
+               group(p,group);
+            } else edit(p,group,path,value);
+         });
+      }
+      ui.show(p,s);
+   }
+
+   private void edit(Player p,String group,String path,Object old) {
+      ask(p,path+" &7(currently "+old+")",text -> {
+         Object next = parse(path,old,text);
+         confirm(p,path,old+" → "+next,() -> {
+            if (!String.valueOf(plugin.getConfig().get(path)).equals(String.valueOf(old))) throw new IllegalArgumentException("Setting changed. Reopen this menu.");
+            plugin.changeSetting(path,next);
+            plugin.getLogger().info("CONFIG "+p.getName()+" "+path+" = "+next);
+         },() -> group(p,group));
+      });
+   }
+
+   static Object parse(String path,Object old,String text) {
+      if (old instanceof List<?>) {
+         var names = Arrays.stream(text.toUpperCase(Locale.ROOT).split(",")).map(String::strip).distinct().toList();
+         if (names.isEmpty() || names.stream().anyMatch(name -> Material.getMaterial(name)==null || !Material.getMaterial(name).isEdible()))
+            throw new IllegalArgumentException("Choose edible material names separated by commas.");
+         return names;
+      }
+      if (old instanceof Number) {
+         if (old instanceof Double || path.endsWith("-power") || path.endsWith("-speed") || path.equals("chat.radius") || path.startsWith("fitness.") && !path.endsWith("seconds")
+               || path.equals("hydration.loss-per-minute") || path.equals("hydration.drink-points")) {
+            double value = Double.parseDouble(text);
+            if (!Double.isFinite(value) || value<0) throw new IllegalArgumentException("Enter a nonnegative number.");
+            return value;
+         }
+         return Long.parseLong(text);
+      }
+      return text;
+   }
+}

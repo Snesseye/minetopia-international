@@ -1,0 +1,522 @@
+// Minetopia original cuboid models. X points toward the muzzle, Y up, Z across.
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const {PNG}=createRequire(import.meta.url)(process.env.PNGJS || 'pngjs');
+function vehicleMaterial(bytes) {
+  // 26.x splits item quads by UV opacity. Use one blended pass for body,
+  // glass and wheels so shader packs do not drop the cutout layer.
+  const texture=PNG.sync.read(bytes);
+  for(let i=3;i<texture.data.length;i+=4) if(texture.data[i]===255)texture.data[i]=254;
+  return PNG.sync.write(texture);
+}
+import path from 'node:path';
+import {deflateSync, crc32} from 'node:zlib';
+import {fileURLToPath} from 'node:url';
+process.chdir(path.dirname(fileURLToPath(import.meta.url)));
+export function png(width,height,rgba) {
+  function num(v){let n=Buffer.alloc(4);n.writeUInt32BE(v);return n}
+  function section(tag,values){
+    const body=Buffer.concat([Buffer.from(tag),values]);
+    return Buffer.concat([num(values.length),body,num(crc32(body))])
+  }
+  const lines=Buffer.alloc((width*4+1)*height);
+  for(let y=0;y<height;y++) lines.set(rgba.subarray(y*width*4,(y+1)*width*4),1+y*(width*4+1));
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a','hex'),
+    section('IHDR',Buffer.concat([num(width),num(height),Buffer.from([8,6,0,0,0])])),
+    section('IDAT',deflateSync(lines,{level:9})),section('IEND',Buffer.alloc(0))])
+}
+export const swatches={
+  ink:'121318', carbon:'232428', graphite:'35363a', steel:'515257', edge:'777980', silver:'adbcc1', ivory:'f5e1bc', snow:'ecf5f2',
+  shadow:'2f1e16', leather:'4e2e1a', saddle:'6a4025', cognac:'885233', stitch:'d39b66', bronze:'8b542f', brass:'d4963c', gold:'ffd97b',
+  verdant:'184b4a',teal:'167779', mint:'4ddfc1', green:'498827',lime:'96d64a', leaf:'cefb76',orange:'ff783a',ruby:'c44632',
+  copper:'bd5c30',glow:'ffab59', navy:'192c45',denim:'2c4668',blue:'4375a9',sky:'80c6e8',plum:'65396b',pink:'cc7291'
+};
+const names=Object.keys(swatches);
+export const atlas=Buffer.alloc(128*128*4);
+let seed=3814;
+for(let y=0;y<128;y++) for(let x=0;x<128;x++){
+  const tile=(y>>4)*8+(x>>4), color=swatches[names[tile]]||'ffffff';
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  let noise=(seed>>>28)-8;
+  if(tile>=8&&tile<=12) noise+=((y%4==0)?-6:1);
+  if(tile<6 && x%8===0)noise+=3;
+  const i=(128*y+x)*4;
+  for(let k=0;k<3;k++)atlas[i+k]=Math.min(255,Math.max(0,parseInt(color.slice(2*k,2*k+2),16)+noise));
+  atlas[i+3]=255;
+}
+const images=png(128,128,atlas);
+export const models={};
+let parts=[];
+function box(c,x,y,z,w,h,d,angle=0,ox=x+w/2,oy=y+h/2){
+  let j=names.indexOf(c); if(j<0) throw Error(c);
+  let u=(j%8)*2,v=Math.floor(j/8)*2;
+  const faces={};
+  for(let f of ['north','south','east','west','up','down']) faces[f]={uv:[u+.125,v+.125,u+1.875,v+1.875],texture:'#skin'};
+  const b={from:[x,y,z],to:[x+w,y+h,z+d],faces};
+  if(angle) b.rotation={origin:[ox,oy,8],axis:'z',angle};
+  parts.push(b);
+}
+function core(c,x,y,w,h,d,...rot){box(c,x,y,8-d/2,w,h,d,...rot)}
+function sides(c,x,y,w,h,span,thick=.16,...rot){
+  for(const z of [8-span/2-thick,8+span/2])box(c,x,y,z,w,h,thick,...rot);
+}
+function display(rotation,translation,scale){return {rotation,translation,scale:[scale,scale,scale]}}
+function finish(id,scale=1,hold=.75,offset=0){
+  const gun=id==='carbine'||id==='pistol';
+  const displayModes={
+    gui:display(id==='pistol'?[10,-12,-5]:id==='carbine'?[8,-13,22]:id==='suitcase'?[21,-35,0]:id==='pass'?[10,-15,12]:[24,-30,0],[0,offset,0],scale),
+    ground:display([0,0,0],[0,3,0],id==='bullet'?.52:.47),
+    fixed:display([0,180,0],[0,0,0],scale),
+    head:display([0,0,0],[0,12,0],.6)
+  };
+  for(let hand of ['righthand','lefthand']){
+    const s=hand==='righthand'?1:-1;
+    displayModes['firstperson_'+hand]=gun?display([0,(id==='pistol'?90:96)*s,id==='pistol'?0:-3],id==='pistol'?[-1,3.8,-1.7]:[-.9,3,-4.8],hold)
+       :display([0,24*s,0],[1,1,-1],hold);
+    displayModes['thirdperson_'+hand]=gun?display([id==='pistol'?70:67,90*s,0],id==='pistol'?[0,3.8,2]:[0,4.5,3],hold*.89)
+       :id==='suitcase'?display([71,90*s,0],[.5,-3.6,-2.1],.63):display([0,70*s,0],[0,2,1],hold);
+  }
+  if(gun) {
+    // Smaller grip depth and a shallower receiver give the slim side-on silhouettes of the references.
+    const zScale = id==='pistol'?.79:.81;
+    const yScale = id==='pistol'?.93:.88;
+    for(const element of parts) {
+      for (const point of [element.from,element.to,element.rotation?.origin])if (point) {
+        point[2]=8+(point[2]-8)*zScale;
+        point[1]=8+(point[1]-8)*yScale;
+      }
+    }
+  }
+  models[id]={gui_light:'side',textures:{particle:'minetopia:item/palette',skin:'minetopia:item/palette'},display:displayModes,elements:parts};
+  parts=[];
+}
+// Compact sidearm. Layered slide, recessed grip and contrasting sight.
+core('ink',2.45,8.35,11.3,1.3,2.38);
+core('graphite',1.8,9.52,12.4,2.32,2.74);
+core('steel',2.1,11.8,11.8,.34,2.26);
+core('carbon',14.15,10.05,.48,1.44,1.6);
+core('ink',14.6,10.28,.08,1.02,1.08);
+core('ink',2.2,12.1,1,.54,1.68);
+core('orange',13.05,12.1,.56,.45,.58);
+core('ink',4.1,2.18,3.2,6.55,2.52,-22.5,5.7,8.6);
+core('carbon',3.74,1.66,3.82,.8,2.94,-22.5,5.7,8.6);
+sides('graphite',4.35,2.65,2.68,5.08,2.5,.18,-22.5,5.7,8.6);
+for(let i=0;i<5;i++)sides('carbon',4.6,3+i*.86,2.07,.26,2.84,.12,-22.5,5.7,8.6);
+sides('mint',5.04,6.5,1.15,.42,3.08,.06,-22.5,5.7,8.6);
+for(let i=0;i<4;i++) sides('ink',2.51+i*.65,9.85,.29,1.61,2.74,.08,-22.5);
+sides('edge',6.3,11.06,4.35,.27,2.74,.07);
+sides('carbon',11.38,9.79,2.3,.35,2.74,.08);
+core('carbon',6,6.08,4.12,.46,1.15);
+core('carbon',9.65,6.48,.46,2,1.15);
+core('steel',7.72,7.12,.5,1.39,.82,-22.5);
+core('graphite',10.27,8.02,3.5,.37,1.92);
+// Stepped slide, countersunk side details and a textured grip.
+for(let i=0;i<5;i++){
+  core(i===4?'steel':'graphite',2.03,11.67+i*.11,11.89,.12,2.7-i*.23);
+  core('carbon',1.66+.055*i,10+i*.36,.35,.37,2.52-i*.08);
+}
+for (let i=0;i<12;i++) {
+  for(let j=0;j<7;j++) sides((i+j)%2?'graphite':'steel',4.75+j*.265,2.94+i*.277,.135,.117,3.07,.043,-22.5,5.7,8.6);
+}
+sides('ink',7.72,10.03,3.42,1.31,2.91,.05);
+sides('steel',7.95,10.17,2.93,1.02,3.01,.04);
+sides('edge',7.95,10.99,2.93,.19,3.09,.025);
+sides('graphite',10.07,8.57,3.58,.39,2.38,.05);
+for(let i=0;i<6;i++)sides('ink',11.5+i*.35,10.01,.14,1.23,2.76,.05,-22.5);
+for(let [x,y] of [[4.5,8.77],[6.68,8.87],[8.95,8.83]]){
+  sides('graphite',x,y,.39,.39,2.4,.1);
+  sides('silver',x+.11,y+.11,.17,.17,2.6,.035);
+}
+for(let i=0;i<4;i++) core('carbon',9.32+i*.12,6.19+i*.12,.43,.53,1.12);
+for(let i=0;i<4;i++) core('carbon',7.21+i*.13,6.94+i*.14,.45,.2,.77);
+sides('steel',4.55,9.33,2.13,.37,2.91,.08);
+sides('ink',4.79,9.39,1.68,.22,3.07,.04);
+core('steel',1.66,11.87,1.76,.47,1.72);
+core('ink',1.68,12.33,1.19,.24,1.18);
+finish('pistol',1.03,.8,.55);
+// City carbine with a stepped stock, amber fore-end and raised optic.
+core('carbon',-5.3,8.6,7.4,2,2.65);
+core('graphite',-5.4,6.48,2.2,4.58,2.84);
+core('ink',-6,6.05,.84,5.43,3.1);
+core('steel',-3.6,7.51,3.38,1.4,2.4,22.5);
+sides('steel',-4.9,9.13,3.74,.43,2.66);
+core('ink',.35,8.12,9.42,3.35,3.14);
+core('graphite',.04,10.4,10.47,1.55,3.28);
+core('steel',1.05,12,13.07,.36,2.3);
+for(let i=0;i<12;i++) core('carbon',1.05+i*1.1,12.35,.68,.39,2.35);
+core('ink',4,12.65,4.76,.53,2.42);
+core('graphite',4.62,13.18,3.08,1.68,2.04);
+core('carbon',4.1,12.91,.68,2.24,2.52);
+core('carbon',7.6,12.91,.68,2.24,2.52);
+core('mint',8.28,13.27,.1,1.46,1.74);
+core('carbon',2.4,3.39,2.42,5.15,2.4,-22.5,3.6,8.45);
+sides('steel',2.72,3.9,1.8,3.51,2.4,.15,-22.5,3.6,8.45);
+core('ink',2.2,2.94,2.83,.56,2.77,-22.5,3.6,8.45);
+core('ink',3.5,6.25,3.8,.44,1);
+core('steel',5.25,6.99,.5,1.4,.8,-22.5);
+core('graphite',6.55,2.04,3.04,6.52,2.54,22.5,8,8.43);
+for(let i=0;i<3;i++) sides('carbon',6.94+i*.79,2.41,.4,4.94,2.54,.12,22.5,8,8.43);
+core('ink',6.27,1.59,3.52,.79,2.95,22.5,8,8.43);
+core('graphite',9.5,8.25,6.11,3.6,3.02);
+core('carbon',9.77,8.22,5.58,1.85,3.36);
+for(let i=0;i<5;i++) sides('ink',10+i*1.05,10.42,.61,.89,3.02,.16);
+core('carbon',15.48,8.7,.72,3.1,3.45);
+core('steel',16.2,9.48,4.6,1.27,1.53);
+core('ink',20.17,9.05,2.01,2.05,2.26);
+for(let i=0;i<2;i++) sides('graphite',20.43+.75*i,9.43,.34,1.34,2.26,.11);
+core('carbon',17.24,10.55,.88,2.1,1.25);
+core('orange',17.42,12.58,.5,.5,.5);
+sides('steel',1.37,9.21,4.93,.48,3.14);
+sides('bronze',7.12,9.04,1.65,.71,3.14);
+sides('silver',3.75,10.78,4.05,.42,3.28);
+// Chassis ribbing, inset bolt, rimmed muzzle and beveled optic.
+for(let i=0;i<12;i++){
+  sides('graphite',9.79+i*.46,8.4,.25,1.55,3.36,.09);
+  core('graphite',10+i*.45,7.99,.29,.26,2.1);
+  core('graphite',-6.1,6.3+i*.4,.26,.23,3.13);
+}
+for(let i=0;i<8;i++){
+  sides('ink',2.95,4.23+i*.36,1.39,.14,2.7,.05,-22.5,3.6,8.45);
+  core('carbon',16.28+i*.45,9.33,.16,1.58,1.68);
+}
+for(let i=0;i<6;i++){
+  core('graphite',-5.2+i*.49,6.43+i*.34,.57,1.92-i*.13,2.47);
+  sides('graphite',6.73,2.3+i*.86,2.64,.15,2.78,.05,22.5,8,8.43);
+}
+for(let i=0;i<4;i++){
+  core('carbon',4.19,14.61+i*.25,4.03,.26,2.51-.47*i);
+  core('ink',20.07,10.79+i*.16,2.1,.17,2.23-.44*i);
+  core('ink',20.07,9.31-i*.16,2.1,.17,2.23-.44*i);
+  sides('steel',-.12+i*.26,10.2-i*.13,.47,.45,3.31,.1);
+}
+core('ink',16.71,9.22,.71,1.79,1.84);
+core('ink',19.32,9.22,.39,1.79,1.84);
+core('steel',22.08,9.28,.19,1.69,1.68);
+core('ink',22.26,9.45,.07,1.36,1.37);
+sides('ink',2.08,10.62,5.61,.91,3.31,.1);
+sides('steel',2.18,10.78,4.15,.42,3.51,.1);
+sides('edge',5.93,10.68,.58,.64,3.71,.22);
+sides('ink',1.14,8.63,1.75,1.12,3.14,.11);
+for(let [x,y] of [[1.63,8.88],[3.77,8.74],[6.42,9.47],[8.98,9.04],[14.93,10.59],[-4.53,7.38]]){
+  sides('ink',x,y,.47,.47,3.4,.07);
+  sides('edge',x+.09,y+.09,.29,.29,3.54,.06);
+  sides('graphite',x+.16,y+.16,.15,.15,3.66,.08);
+}
+finish('carbine',.54,.75,-.24);
+// Brass cartridge and the separate flying round.
+for(let [x,z] of [[5,8.7],[10,7.3]]){
+  box('bronze',x-1.95,1.55,z-1.95,3.9,.76,3.9);
+  box('brass',x-1.63,2.3,z-1.63,3.26,.58,3.26);
+  box('gold',x-1.87,2.85,z-1.87,3.74,6.65,3.74);
+  box('brass',x-1.56,9.49,z-1.56,3.12,.82,3.12);
+  box('copper',x-1.37,10.3,z-1.37,2.74,2.42,2.74);
+  box('glow',x-.92,12.7,z-.92,1.84,1.13,1.84);
+  box('copper',x-.46,13.8,z-.46,.92,.72,.92);
+  box('ivory',x-.95,3.25,z+1.87,.45,5.56,.08);
+}
+// Micro-stepped brass edges.
+for(const [x,z] of [[5,8.7],[10,7.3]]) {
+  for (const [y,w,h,c] of [[1.54,3.91,.75,'bronze'],[2.86,3.75,6.61,'brass'],[9.51,3.14,.79,'bronze'],[10.32,2.75,2.37,'copper'],[12.71,1.85,1.11,'glow']]) {
+    for(let i=1;i<=4;i++) {
+      let a=w*(1+i*.047),b=w*(1-i*.14);
+      box(c,x-a/2,y,z-b/2,a,h,b);
+      box(c,x-b/2,y,z-a/2,b,h,a);
+    }
+  }
+}
+finish('ammo',.95,.49);
+core('bronze',3,6,1.52,4,4);
+core('copper',4.5,5.81,5.16,4.38,4.38);
+core('gold',5.24,5.72,.92,4.56,4.56);
+core('glow',9.65,6.34,1.86,3.32,3.32);
+core('brass',11.48,6.95,1.64,2.1,2.1);
+finish('bullet',1,.6);
+// Hand luggage with stitched leather panels, brass feet, clasps, a handle and a tag.
+core('shadow',.65,1.55,14.7,10.69,5.78);
+core('saddle',.34,1.95,15.32,9.86,5.38);
+core('leather',.45,1.57,15.1,10.66,.47);
+sides('saddle',1.05,2,13.9,9.8,5.78,.13);
+sides('cognac',1.48,2.55,13.04,8.74,6.04,.09);
+for(let x of [3.15,11.51]){
+  core('shadow',x,1.34,1.37,11.17,6.53);
+  sides('leather',x+.19,1.64,.99,10.63,6.53,.1);
+  sides('brass',x-.18,8.05,1.74,1.92,6.73,.14);
+  sides('shadow',x+.14,8.36,1.1,1.31,7.01,.07);
+  sides('gold',x+.55,8.36,.3,1.18,7.15,.06);
+  core('bronze',x,.91,1.39,.5,4.2);
+}
+for(let x of [.55,13.92]) for(let y of [1.71,10.51]){
+  sides('bronze',x,y,1.52,1.6,5.99,.22);
+  sides('gold',x+.5,y+.51,.45,.47,6.43,.08);
+}
+for(let i=0;i<6;i++) for(let y of [2.78,10.86]) sides('stitch',4.95+i*1.08,y,.61,.13,6.22,.04);
+core('shadow',5.17,12.52,.9,1.86,1.2);
+core('shadow',9.93,12.52,.9,1.86,1.2);
+core('leather',5.19,14.19,5.61,.91,1.34);
+for(let x of [4.96,9.69]) core('brass',x,12.2,1.34,.71,1.63);
+sides('bronze',6.62,6.21,2.76,1.68,6.22,.1);
+sides('gold',6.9,6.52,2.2,1.06,6.42,.06);
+sides('shadow',7.8,6.55,.4,.65,6.54,.05);
+box('ivory',9.34,7.24,11.16,1.54,2.62,.21,22.5);
+box('denim',9.57,7.83,11.38,1.1,.61,.04,22.5,10.11,8.55);
+// Welt seams, reinforced corners and small rivets.
+for(let x of [1.32,14.47,3.33,4.14,11.7,12.55]) for(let i=0;i<10;i++)
+  sides('stitch',x,3.38+i*.74,.105,.27,(x<2||x>14)?6.08:6.74,.043);
+for(let x of [1.1,14.25])for(let y of [2.26,10.74]) {
+  sides('leather',x-.21,y-.18,1.01,1.06,6.45,.07);
+  sides('brass',x+.01,y+.03,.57,.57,6.59,.05);
+  sides('gold',x+.09,y+.17,.22,.21,6.69,.06);
+}
+for(let i=0;i<4;i++){
+  core('shadow',5.1+i*.17,13.74+i*.16,.98,.44,1.27);
+  core('shadow',9.97-i*.17,13.74+i*.16,.98,.44,1.27);
+}
+for(let y of [2.37,10.98])core('leather',.26,y,15.48,.21,5.64);
+finish('suitcase',.84,.69);
+// Slim bank card.
+core('green',.56,3.28,14.88,9.44,.68);
+sides('lime',.87,3.58,14.26,8.84,.68,.05);
+box('leaf',1,10.44,8.51,13.92,1.78,.05);
+box('gold',2.05,7.37,8.52,3.07,2.1,.09);
+box('bronze',3.48,7.4,8.62,.2,2,.03);
+box('bronze',2.15,8.29,8.62,2.87,.21,.03);
+for(let i=0;i<4;i++) box('verdant',2+i*3.13,5.44,8.49,2.34,.65,.1);
+box('ink',.93,9.65,7.48,14.14,1.77,.12);
+box('ivory',10.55,7.82,8.48,1.63,1.63,.13,45);
+box('verdant',12.22,7.82,8.48,1.63,1.63,.13,45);
+// A small city skyline and a signature strip.
+for(let i=0;i<14;i++){
+  let h=[.6,1.24,2.04,1.46,2.5,2.89,1.48,1.7,.79,1.3,1.78,2.35,.91,.64][i];
+  box(i%2?'green':'verdant',1.04+i*.99,3.62,8.51,.97,h*.57,.08);
+  if(h>1.3)box('leaf',1.28+i*.99,3.99,8.6,.17,.21,.03);
+}
+box('ivory',2.11,7.93,7.47,9.18,1.22,.08);
+for(let i=0;i<5;i++) box('green',2.21+i*.56,11.05,8.61,.22,.59,.08);
+finish('pass',.97,.45);
+core('navy',7,1,2,12.3,2);
+for(let y of [1,3.3,5.6,7.9,10.2,12.5]) core('brass',6.75,y,2.5,.52,2.5);
+core('teal',5.89,11.04,4.22,4.22,3.06,45);
+sides('mint',6.61,11.76,2.78,2.78,3.06,.17,45);
+sides('ivory',7.43,12.58,1.14,1.14,3.4,.08,45);
+finish('wand',.92,.8);
+core('navy',1.25,3.05,13.5,8.1,6.5);
+core('blue',1.05,8.27,13.9,3.14,6.88);
+core('carbon',1.01,7.69,13.98,.65,6.98);
+for(let x of [3.21,11.41]) sides('silver',x,7.03,1.38,2.02,6.98,.15);
+core('graphite',5.4,11.36,1.03,1.64,1.25);
+core('graphite',9.57,11.36,1.03,1.64,1.25);
+core('steel',5.42,12.96,5.17,.9,1.36);
+sides('orange',7.49,4.28,1.02,2.49,6.5,.2,45);
+sides('orange',7.49,4.28,1.02,2.49,6.5,.2,-45);
+finish('kit',.91,.7);
+// Portable gasoline can with a recessed handle, steel safety cap and pressed ribs.
+core('shadow',2.52,1.15,10.96,.68,6.45);
+core('ruby',2.66,1.8,10.68,9.82,6.14);
+core('ruby',3.89,11.51,9.4,.85,5.91);
+core('ruby',5.96,12.28,1.24,2.1,2.23);
+core('ruby',11.92,12.28,1.24,2.1,2.23);
+core('carbon',5.98,14.18,7.18,.88,2.37);
+core('graphite',2.5,11.65,2.7,.92,3.54,22.5);
+core('brass',2.23,12.35,2.79,1.14,3.69,22.5);
+for(let a of [-45,45])sides('copper',7.54,2.37,.91,8.52,6.14,.23,a);
+sides('ivory',6.21,5.07,3.58,3.13,6.61,.12);
+sides('carbon',7.39,5.72,1.22,1.38,6.86,.13,45);
+finish('gasoline',.9,.63);
+for (let id of ['mustang','corvette','ram','compact','v8','transmission','brakes','injection','tank','spoiler',
+                'mustang_sport','corvette_sport','ram_sport','compact_sport']) {
+  models[id]=JSON.parse(fs.readFileSync('garage/'+id+'.json','utf8'));
+}
+// The seat is on the centreline. Move the entire steering assembly, including
+// pivot points, as one rigid group and leave a clear view over the dash.
+const cockpits = {
+  mustang:[[20,21,22], 21, .87, .57, 2.94],
+  ram:[[25,26,27], 26, 1.01, .69, 2.4],
+  compact:[[36,37,77,78], 37, .88, .52, 2.4],
+  corvette:[[8,9], 9, .88, .48, 2.72]
+};
+for(const [car,[indices,rim,h,reach,sy]] of Object.entries(cockpits)) for(const suffix of ['','_sport']) {
+  const m=models[car+suffix], r=m.elements[rim];
+  const center=r.from.map((v,i)=>(v+r.to[i])/2);
+  if(r.rotation) {
+    const [,y,z]=r.rotation.origin, a=r.rotation.angle*Math.PI/180;
+    const dy=center[1]-y,dz=center[2]-z;
+    center[1]=y+dy*Math.cos(a)-dz*Math.sin(a);
+    center[2]=z+dy*Math.sin(a)+dz*Math.cos(a);
+  }
+  const shift=[8,8+16*h/sy,8-16*reach/2.4].map((v,i)=>v-center[i]);
+  for(const i of indices){
+    const e=m.elements[i];
+    for(const point of [e.from,e.to,e.rotation?.origin].filter(Boolean))
+      for(let j=0;j<3;j++)point[j]+=shift[j];
+  }
+  for(const e of m.elements)for(const [direction,face] of Object.entries(e.faces)){
+    delete face.tintindex;
+    const axis=['west','east'].includes(direction)?0:['up','down'].includes(direction)?1:2;
+    if(e.from.some((p,i)=>i!==axis && p===e.to[i])) {delete e.faces[direction];continue;}
+    for(let i=0;i<2;i++)if(face.uv[i]===face.uv[i+2])face.uv[i+2]+=face.uv[i]<16?.001:-.001;
+  }
+  // Give the Ram's spoiler the same material pass as its body.
+  if(car==='ram')m.textures.bar='minetopia:item/garage/trim';
+}
+import {city} from './city.mjs';
+import {sounds} from './engine.mjs';
+const extras=city(models,png,fs);
+// A hinged pair of brushed steel cuffs with a short chain, lock barrels and pins.
+for(const sign of [-1,1]){
+ const cx=8+sign*4.34,cy=7.92;
+ for(let i=0;i<8;i++){
+   const angle=i*45,rad=angle*Math.PI/180, norm=angle%90, rot=norm>45?norm-90:norm;
+   const x=cx+Math.cos(rad)*2.68,y=cy+Math.sin(rad)*2.68;
+   const vertical=angle%180<90, w=vertical?.91:2.5,h=vertical?2.5:.91;
+   core(i<4?'silver':'edge',x-w/2,y-h/2,w,h,.86,rot);
+   box('steel',x-w*.46,y-h*.46,8.43,w*.92,h*.92,.12,rot);
+   box('silver',x-w*.41,y-h*.41,8.55,w*.82,h*.82,.055,rot);
+ }
+ const edge=cx-sign*2.7;
+ core('graphite',edge-.7,6.65,1.4,2.54,1.32);
+ sides('edge',edge-.67,6.78,1.34,2.28,1.32,.1);
+ sides('silver',edge-.58,6.94,1.16,1.94,1.52,.07);
+ sides('ink',edge-.245,8.02,.49,.5,1.66,.08);
+ sides('ink',edge-.135,7.46,.27,.68,1.66,.09);
+ core('steel',cx+sign*2.65-.55,7.31,1.1,1.23,1.12);
+ sides('silver',cx+sign*2.65-.29,7.65,.58,.58,1.12,.08,45);
+}
+for(let i=0;i<3;i++){
+ const x=7.13+i*.83,y=i===1?7.04:7.45;
+ if(i===1){
+   for(let z of [7.6,8.27])box('silver',x-.61,y,z,1.22,.33,.2);
+   for(let t of [-.61,.39])box('steel',x+t,y,7.6,.22,.33,.85);
+ }else{
+   for(let dy of [-.35,.35])core('silver',x-.53,y+dy,1.06,.22,.31);
+   for(let t of [-.57,.35])core('edge',x+t,y-.25,.22,.6,.35);
+ }
+}
+finish('cuffs',.97,.45);
+const poses={
+ // Rotation, translation in model pixels and scale for a resting first-person view.
+ pass:[[-6,-8,-10],[-1.28,3.0,-2.5],.36],
+ suitcase:[[6,32,1],[-1.95,3.6,-3.9],.39],
+ kit:[[14,36,-4],[-1.95,3.6,-2.9],.39],
+ gasoline:[[5,33,-7],[-2,3.4,-3.7],.4],
+ ammo:[[9,22,-12],[-2,3.6,-2.8],.38],
+ wand:[[1,21,-24],[-1.7,3.4,-3.2],.54],
+ cuffs:[[7,6,-13],[-1.7,2.95,-2.2],.445],
+ pistol:[[0,101,-3],[-2.05,4.35,-3.85],.60],
+ carbine:[[0,103,-3],[-2.35,3.85,-6.5],.55]
+};
+const pipes={mustang:[4.48,.56,.235,2.94],ram:[4.85,.82,.35,2.4],corvette:[4.36,.35,.21,2.72],compact:[3.46,.48,.235,2.4]};
+for(const id of Object.keys(models)) {
+ const m=models[id], key=id.replace('_sport','');
+ const car=pipes[key], tool=['v8','transmission','brakes','tank','injection','spoiler'].includes(id);
+ if(!car && !tool && !(id in poses))continue;
+ if(car){
+   const [length,gap,y,sy]=car;
+   m.textures.trim='minetopia:item/garage/trim';
+   for(const side of key==='compact'?[1]:[-1,1]){
+     const cx=8+side*gap*16/2.4,cy=8+y*16/sy,cz=8+(length/2+.033)*16/2.4;
+     const pipe=(w,h,back,front,color)=>{
+       const uv=[color*2+.18,.18,color*2+1.82,1.82],faces={};
+       for(const face of ['north','east','south','west','up','down'])faces[face]={uv,texture:'#trim'};
+       m.elements.push({from:[cx-w,cy-h,cz+back],to:[cx+w,cy+h,cz+front],faces});
+     };
+     pipe(.48,.47,-2.7,0,3);pipe(.54,.51,-.25,.04,5);pipe(.415,.39,.04,.055,0);
+   }
+ }
+ // Minecraft mirrors left-hand rotations/translations automatically.
+ for(const side of ['righthand','lefthand']){
+    const pose=car?[[7,37,5],[-1.5,2.18,-3.4],.193*4.48/car[0]]:
+       tool?[[16,35,-6],[-2,3.56,-3.1],.42]:poses[id];
+    m.display['firstperson_'+side]=display(...pose);
+    let third=car?[[74,55,0],[0,1.15,.85],.17*4.48/car[0]]:
+       tool?[[62,27,0],[0,1,1],.4]:({
+        suitcase:[[78,90,0],[0,-3.65,-1.9],.58],
+        gasoline:[[75,90,0],[0,-2.7,-1.6],.52],
+        pass:[[20,10,0],[0,1,0],.31],
+        cuffs:[[76,15,0],[0,.5,.5],.415],
+        pistol:[[70,90,0],[0,3.1,1.9],.64],
+        carbine:[[67,90,0],[0,4.35,3.1],.62],
+        wand:[[74,0,0],[0,2.2,.7],.57]
+       }[id]||[[55,20,0],[0,1.5,.5],.42]);
+    m.display['thirdperson_'+side]=display(...third);
+    if(side==='lefthand' && ['pistol','carbine'].includes(id)){
+      // The muzzle points down local X, so undo the hand's automatic yaw inversion.
+      for(const context of ['firstperson_','thirdperson_']) {
+         const t=m.display[context+side];
+         t.rotation=[t.rotation[0],t.rotation[1]-180,-t.rotation[2]];
+      }
+    }
+ }
+}
+// The item in your hand retains all four wheels. In the world, each axle has
+// its own local X pivot. Pivots in road units match Motor.Model in the plugin.
+export const axles={
+ mustang: [1.540,1.259,.3049,i=>i>=34 && i<70],
+ corvette:[1.404,1.185,.365, i=>i>=41 && i<81],
+ ram:     [1.671,1.455,.3903,i=>i>=33 && i<73 && i%10!==2], // fixed fenders
+ compact: [1.027,1.247,.3184,i=>i>=88 && i<132] // omit duplicate wheel set
+};
+for(const [car,[front,rear,radius,moving]] of Object.entries(axles)){
+  const base=models[car];
+  for(const suffix of ['','_sport']){
+    const m=models[car+suffix];
+    const elements=m.elements.filter((e,i)=>!moving(i) && !(car==='compact' && i>=132 && i<182));
+    models['drive_'+car+suffix]={...m,elements};
+  }
+  for(const [name,z] of [['front',-front],['rear',rear]]){
+    const elements=[];
+    for(const [i,e] of base.elements.entries()){
+      if(!moving(i))continue;
+      let y=(e.from[1]+e.to[1])/2,depth=(e.from[2]+e.to[2])/2;
+      if(e.rotation?.axis==='x'){
+        const [,cy,cz]=e.rotation.origin,a=e.rotation.angle*Math.PI/180;
+        depth=cz+(depth-cz)*Math.cos(a)+(y-cy)*Math.sin(a);
+      }
+      if((depth-8)*z<=0)continue;
+      const wheel=structuredClone(e);
+      for(const point of [wheel.from,wheel.to,wheel.rotation?.origin].filter(Boolean)){
+        point[1]-=radius/.15;
+        point[2]-=z/.15;
+      }
+      elements.push(wheel);
+    }
+    models['axle_'+car+'_'+name]={...base,elements};
+  }
+}
+const ids=Object.keys(models);
+const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box','lime_dye','blaze_rod','brick',...Array(ids.length-8).fill('paper')];
+{
+  const root='../target/universal/';
+  function put(file,content) {
+    fs.mkdirSync(path.dirname(root+file),{recursive:true});
+    fs.writeFileSync(root+file,Buffer.isBuffer(content)?content:JSON.stringify(content,(_,v)=>typeof v==='number'?Math.round(v*10000)/10000:v));
+  }
+  sounds(put);
+  for(const [path,data] of Object.entries(extras))put(path,data);
+  put('pack.mcmeta',{
+    pack:{description:'Minetopia 1.6.0 • City life + police • Java 1.21–26.4',
+      pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
+    overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
+  });
+  put('assets/minetopia/textures/item/palette.png',vehicleMaterial(images));
+  put('assets/minetopia/textures/item/garage/trim.png',vehicleMaterial(images));
+  for(const file of fs.readdirSync('garage').filter(s=>s.endsWith('.png'))) {
+    const bytes=fs.readFileSync('garage/'+file);
+    put('assets/minetopia/textures/item/garage/'+file,/^(ford_|corvette_|dodge_|eend)/.test(file)?vehicleMaterial(bytes):bytes);
+  }
+  for(const id of ids){
+    put('assets/minetopia/models/item/'+id+'.json',models[id]);
+    put('assets/minetopia/items/'+id+'.json',{model:{type:'minecraft:model',model:'minetopia:item/'+id}});
+  }
+  for(const base of new Set(bases)){
+    const vanilla=base==='brown_shulker_box'?{parent:'minecraft:item/template_shulker_box',textures:{particle:'minecraft:block/brown_shulker_box'}}:
+      {parent:base==='iron_hoe'?'minecraft:item/handheld':'minecraft:item/generated',textures:{layer0:'minecraft:item/'+base}};
+    put('legacy/assets/minetopia/models/item/base_'+base+'.json',vanilla);
+    const overrides=[];
+    for(const [index,b] of bases.entries())if(b===base){
+      overrides.push({predicate:{custom_model_data:62101+index},model:'minetopia:item/'+ids[index]});
+      if(bases[index+1]!==b)overrides.push({predicate:{custom_model_data:62102+index},model:'minetopia:item/base_'+base});
+    }
+    put('legacy/assets/minecraft/models/item/'+base+'.json',{...vanilla,overrides});
+  }
+}
+console.log(ids.map(i=>i+' '+models[i].elements.length).join(', '));
