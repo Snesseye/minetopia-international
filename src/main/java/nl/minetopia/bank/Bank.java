@@ -42,6 +42,25 @@ public final class Bank {
       }catch(RuntimeException ex){player.kickPlayer("Cash issue pending. Reconnect to recover it.");throw ex;}
    }
 
+   public void purchaseFood(Player player,ItemStack meal,long cost) {
+      if(pending(player.getUniqueId()))throw new IllegalArgumentException("Account awaiting recovery.");
+      if(player.getGameMode()!=GameMode.SURVIVAL && player.getGameMode()!=GameMode.ADVENTURE)
+         throw new IllegalArgumentException("Use survival or adventure mode to order food.");
+      var profile=plugin.profile(player);
+      long next=Progression.debit(profile.balance,cost);
+      var after=Cash.copy(player.getInventory().getStorageContents());
+      if(!nl.minetopia.Luggage.transfer(new ItemStack[]{meal},after,0,1))
+         throw new IllegalArgumentException("Make room in your inventory first.");
+      journal.begin(player,next,profile.netCashIssued,after);
+      try{
+         profile.balance=next;
+         plugin.store().saveProfile(profile);
+         player.getInventory().setStorageContents(after);
+         player.saveData();
+         journal.complete(player.getUniqueId());
+      }catch(RuntimeException ex){player.kickPlayer("Order pending. Reconnect to recover your purchase.");throw ex;}
+   }
+
    public void exchange(Player player, Material material, int count, boolean deposit) {
       if (pending(player.getUniqueId())) throw new IllegalArgumentException("Account awaiting recovery.");
       if (!this.plugin.active(player.getWorld())) {

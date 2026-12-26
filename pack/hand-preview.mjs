@@ -4,6 +4,8 @@ import {png,models,atlas} from './models.mjs';
 import {createRequire} from 'node:module';
 const {PNG}=createRequire(import.meta.url)(process.env.PNGJS || 'pngjs');
 const textures={'minetopia:item/palette':{data:atlas,width:128,height:128}};
+textures['minetopia:item/chase']=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/chase.png'));
+textures['minetopia:item/signal']=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/signal.png'));
 for(let f of fs.readdirSync('../target/universal/assets/minetopia/textures/item/garage').filter(s=>s.endsWith('.png'))){
  textures['minetopia:item/garage/'+f.slice(0,-4)]=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/garage/'+f));
 }
@@ -74,7 +76,7 @@ function render(id,index,paint=true,side=1){
   if(paint)console.log(id,side,a);
   if(a[3]>ch/2-6 || Math.max(-a[0],a[1])>ch*.665 || a[2]<-ch/2)throw new Error('Clipped '+id+' '+side+' '+a);
 }
-for(const id in models)if(!/^(trash|drive|axle)_/.test(id) && !id.includes('mayor')&&!id.includes('level')&&id!=='bullet'){
+for(const id in models)if(!/^(trash|drive|axle|tile|ui|food)_/.test(id) && !id.includes('mayor')&&!id.includes('level')&&id!=='bullet'){
   render(id,0,false);render(id,0,false,-1);
 }
 ['pass','compact','cuffs','suitcase'].forEach((id,index)=>render(id,index));

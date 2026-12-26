@@ -51,7 +51,8 @@ public final class Menus implements Listener {
 
    Menus.Screen screen(Player var1, int var2, String var3, Location var4) {
       Menus.Screen var5 = new Menus.Screen(var1, var4);
-      var5.inventory = Bukkit.createInventory(var5, var2, Style.color(var3));
+      var5.theme=MenuArt.theme(var3);
+      var5.inventory = Bukkit.createInventory(var5, var2, MenuArt.title(var3,var2));
       ItemStack var6 = Style.item(Material.GRAY_STAINED_GLASS_PANE, " ");
 
       for (int var7 = 0; var7 < var2; var7++) {
@@ -87,6 +88,7 @@ public final class Menus implements Listener {
    }
 
    void show(Player var1, Menus.Screen var2) {
+      MenuArt.decorate(var2);
       var1.openInventory(var2.inventory);
       var1.playSound(var1.getLocation(), Sound.UI_BUTTON_CLICK, 0.3F, 1.3F);
    }
@@ -486,6 +488,7 @@ public final class Menus implements Listener {
       final Location atm;
       final Map<Integer, Consumer<ClickType>> actions = new HashMap<>();
       private Inventory inventory;
+      int theme;
       boolean staff;
       Runnable live;
 

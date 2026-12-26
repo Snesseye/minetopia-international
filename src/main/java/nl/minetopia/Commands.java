@@ -104,8 +104,14 @@ public final class Commands implements CommandExecutor, TabCompleter {
                this.plugin.tell(p, "&bLeft click &7corner one • &bRight click &7corner two.");
                break;
             }
+            case "trade":
+               this.plugin.trading().answer(this.player(sender),args);
+               break;
             case "payment":
                this.plugin.payments().answer(this.player(sender), args);
+               break;
+            case "plottp":
+               new PlotTravel(plugin).run(cityPlayer(sender),args);
                break;
             case "plotinfo":
                Player p = this.cityPlayer(sender);
@@ -360,7 +366,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
          this.plugin
             .tell(
                p,
-               "&f/plotinfo &7• &f/plot member add|remove <player> &7• &f/plot owner add|remove <player>\n&7Staff: /plotwand, /plot create <id> [owner] [vert], /plot import, /plot delete <id> confirm, /plot expand <id> vert\n&7Staff may append a plot id when changing owners or members."
+               "&f/plottp &7• &f/plotinfo &7• &f/plot member add|remove <player> &7• &f/plot owner add|remove <player>\n&7Staff: /plotwand, /plot create <id> [owner] [vert], /plot import, /plot delete <id> confirm, /plot expand <id> vert\n&7Staff may append a plot id when changing owners or members."
             );
       }
    }
@@ -563,7 +569,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
          this.plugin
             .tell(
                sender,
-               "&b&lMINETOPIA &7• Make this city yours.\n&f/plotinfo &7Property keys • &f/prefix &7Your titles • &f/city register <world> &7Your home\n&7Use red sandstone stairs to access your bank.\n&7Staff: /mt config • /mt mint <player> <material> <1–64>, /mt balance <player> <amount>, /mt fitness <player> <value>"
+               "&b&lMINETOPIA &7• Make this city yours.\n&f/plottp &7Plot directory • &f/plotinfo &7Property keys • &f/prefix &7Your titles • &f/city register <world> &7Your home\n&7Use red sandstone stairs to access your bank.\n&7Staff: /mt config • /mt mint <player> <material> <1–64>, /mt balance <player> <amount>, /mt fitness <player> <value>"
             );
       }
    }
@@ -572,15 +578,24 @@ public final class Commands implements CommandExecutor, TabCompleter {
       List<String> options = new ArrayList<>();
       boolean staff = sender.hasPermission("minetopia.staff");
       String name = command.getName();
-      if (a.length == 1) {
+      if(name.equals("plottp")){
+         if(a.length==1)options.addAll(List.of("list","free","info","go"));
+         if(a.length==1 || a.length==2 && (a[0].equalsIgnoreCase("info") || a[0].equalsIgnoreCase("go")))
+            options.addAll(plugin.store().plots.keySet());
+      } else if (a.length == 1) {
          options.addAll(switch (name) {
             case "city" -> staff ? List.of("add", "color", "mayor", "remove", "register", "list", "help") : List.of("register", "list", "help");
             case "plot" -> staff ? List.of("create", "import", "expand", "delete", "owner", "member", "help") : List.of("owner", "member", "help");
             case "prefix" -> staff ? List.of("grant", "revoke") : List.of();
+            case "trade" -> List.of("accept","decline","cancel");
             case "payment" -> List.of("confirm", "decline");
             case "minetopia" -> staff ? List.of("config", "mint", "balance", "fitness", "help") : List.of("help");
             default -> List.of();
          });
+      } else if(name.equals("trade") && a.length==2 && sender instanceof Player p){
+         options.addAll(plugin.trading().awaiting(p));
+      } else if(name.equals("payment") && a.length==2 && sender instanceof Player p){
+         options.addAll(plugin.payments().awaiting(p));
       } else if (name.equals("city") && a.length == 2) {
          Bukkit.getWorlds().forEach(w -> options.add(w.getName()));
       } else if (name.equals("city") && a.length == 3 && a[0].equalsIgnoreCase("color")) {

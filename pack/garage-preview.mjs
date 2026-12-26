@@ -4,6 +4,8 @@ import {png,models,atlas,axles} from './models.mjs';
 import {createRequire} from 'node:module';
 const {PNG}=createRequire(import.meta.url)(process.env.PNGJS || 'pngjs');
 const textures={'minetopia:item/palette':{data:atlas,width:128,height:128}};
+textures['minetopia:item/chase']=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/chase.png'));
+textures['minetopia:item/signal']=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/signal.png'));
 for(let f of fs.readdirSync('../target/universal/assets/minetopia/textures/item/garage').filter(s=>s.endsWith('.png'))){
  textures['minetopia:item/garage/'+f.slice(0,-4)]=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/garage/'+f));
 }
@@ -67,3 +69,12 @@ render('ram_sport',1090,695,19,126,0,20);
 for(const [i,id] of ['gasoline','v8','transmission','brakes','injection','tank','spoiler'].entries())
   render(id,115+i*208,950,11.8,-42,0,22);
 fs.writeFileSync('../target/Minetopia-Garage.png',png(w,h,buf));
+
+w=1510;h=510;
+buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
+for(let i=0;i<w*h;i++)buf.set([20,32,47,255],i*4);
+render('camera_base',253,252,25,142,0,19);
+render('camera',253,252,25,142,0,19);
+render('computer',777,254,18,153,0,22);
+render('vending',1240,250,13,150,0,13);
+fs.writeFileSync('../target/Minetopia-Security.png',png(w,h,buf));

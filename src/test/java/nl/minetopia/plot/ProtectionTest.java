@@ -43,6 +43,21 @@ class ProtectionTest {
       guard.interact(e);
       return e;
    }
+   @Test void publicWaterBottlesKeepTheLastWaterLevel(){
+      when(block.getType()).thenReturn(Material.WATER_CAULDRON);
+      var e=mock(PlayerInteractEvent.class);var glass=mock(org.bukkit.inventory.ItemStack.class);
+      when(glass.getType()).thenReturn(Material.GLASS_BOTTLE);when(e.getItem()).thenReturn(glass);
+      when(e.getAction()).thenReturn(Action.RIGHT_CLICK_BLOCK);when(e.getPlayer()).thenReturn(player);when(e.getClickedBlock()).thenReturn(block);
+      guard.interact(e);
+      verify(e,never()).setUseInteractedBlock(Result.DENY);
+      var original=mock(org.bukkit.block.data.Levelled.class);
+      when(original.getLevel()).thenReturn(1);
+      when(block.getBlockData()).thenReturn(original);
+      var next=mock(org.bukkit.block.BlockState.class);
+      guard.refill(new CauldronLevelChangeEvent(block,player,CauldronLevelChangeEvent.ChangeReason.BOTTLE_FILL,next));
+      guard.refill(new CauldronLevelChangeEvent(block,player,CauldronLevelChangeEvent.ChangeReason.BUCKET_FILL,next));
+      verify(next,times(1)).setBlockData(original);
+   }
    @Test void regrowthRestoresOriginalButHonorsReplacement() {
       var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);
       try (var bukkit=mockStatic(Bukkit.class)) {

@@ -190,6 +190,9 @@ public final class Protection implements Listener {
       Material type = block.getType();
       Location here = block.getLocation();
       boolean right = event.getAction() == Action.RIGHT_CLICK_BLOCK;
+      if (right && type==Material.WATER_CAULDRON && event.getItem()!=null) {
+         if (event.getItem().getType()==Material.GLASS_BOTTLE && plugin.getConfig().getBoolean("protection.endless-water-bottles",true))return;
+      }
       if (right && (type == Material.RED_SANDSTONE_STAIRS || type == Material.PURPUR_STAIRS || (type == Material.DROPPER && plugin.getConfig().getBoolean("services.trashcans",true)))) {
          // The device handler cancels ordinary use. Never undo another plugin's denial.
          return;
@@ -207,12 +210,22 @@ public final class Protection implements Listener {
       ItemStack item = event.getItem();
       if (right && item != null) {
          Material held = item.getType();
-         boolean personal = held.isEdible() || held == Material.POTION || held == Material.GLASS_BOTTLE || held == Material.MILK_BUCKET
+         boolean personal = nl.minetopia.ui.Wardrobe.piece(item) || held.isEdible() || held == Material.POTION || held == Material.GLASS_BOTTLE || held == Material.MILK_BUCKET
             || held == Material.SHIELD || held == Material.BOW || held == Material.CROSSBOW
             || held == Material.SPYGLASS || held == Material.FISHING_ROD || held == Material.HONEY_BOTTLE;
          boolean buildIntoPlot = held.isBlock() && plugin.plots().allowed(player, block.getRelative(event.getBlockFace()).getLocation());
          if (!personal && !buildIntoPlot) event.setUseItemInHand(Result.DENY);
       }
+   }
+
+   // Vanilla performs the bottle exchange, including offhand and stacked bottles.
+   // Preserve the entire state even when the last level would become an empty cauldron.
+   @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+   public void refill(org.bukkit.event.block.CauldronLevelChangeEvent e) {
+      if(e.getReason()==org.bukkit.event.block.CauldronLevelChangeEvent.ChangeReason.BOTTLE_FILL
+         && e.getEntity() instanceof Player && e.getBlock().getType()==Material.WATER_CAULDRON
+         && plugin.active(e.getBlock().getWorld()) && plugin.getConfig().getBoolean("protection.endless-water-bottles",true))
+         e.getNewState().setBlockData(e.getBlock().getBlockData());
    }
 
    static boolean publicControl(Material type) {

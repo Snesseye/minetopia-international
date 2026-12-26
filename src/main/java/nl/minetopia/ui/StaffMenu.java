@@ -21,8 +21,8 @@ public final class StaffMenu implements Listener {
    private final Menus ui;
    private final Map<UUID,Consumer<String>> prompts = new ConcurrentHashMap<>();
    private final Set<UUID> builders = new HashSet<>();
-   private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police"};
-   private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS};
+   private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police","security","vending","trading"};
+   private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS,OBSERVER,COOKIE,ENDER_CHEST};
 
    public StaffMenu(MinetopiaPlugin plugin, Commands commands) {
       this.plugin = plugin;
@@ -58,6 +58,8 @@ public final class StaffMenu implements Listener {
       add(s,20,MINECART,"Vehicle garage","Cars, performance parts and gasoline",()->garage(p));
       add(s,24,PAINTING,"Image boards","Select two corners • Paste a direct HTTPS image",()->boards(p));
       add(s,22,PLAYER_HEAD,"Service NPCs","Place or remove a mayor or level guide",() -> npcs(p));
+      add(s,39,LEATHER_CHESTPLATE,"Wardrobe","Six seasons • Issue outfits or separates",()->wardrobe(p,0));
+      add(s,41,OBSERVER,"Security","Cameras and access computers",()->devices(p));
       add(s,29,BLAZE_ROD,"Item cabinet","Get tools, devices and currency",() -> cabinet(p));
       add(s,31,COMPARATOR,"Settings","Edit server preferences",() -> settings(p));
       add(s,33,building(p)?LIME_CONCRETE:GRAY_CONCRETE,"Public building " + (building(p) ? "ON" : "OFF"),
@@ -269,6 +271,42 @@ public final class StaffMenu implements Listener {
       ui.show(p,s);
    }
 
+   private void devices(Player p) {
+      var s=page(p,"Security",()->home(p));
+      ui.button(s,20,Security.item(true),click->give(p,Security.item(true)));
+      ui.button(s,24,Security.item(false),click->give(p,Security.item(false)));
+      add(s,31,COMPARATOR,"Settings","Recording time, distance and storage",()->group(p,"security"));
+      ui.show(p,s);
+   }
+
+   private void wardrobe(Player p,int season) {
+      var s=page(p,"Wardrobe  /  "+Wardrobe.SEASONS[season],()->home(p));
+      s.actions.remove(49);
+      for(int i=0;i<Wardrobe.SEASONS.length;i++){
+         int index=i;
+         ui.button(s,2+i,Gear.model(item(PAPER,(i==season?"&a":"&f")+"S0"+(i+1)+"  "+Wardrobe.SEASONS[i],
+            "&7Five looks • Click to browse"),i==season?"ui_check":List.of("ui_heart","ui_time","ui_record","ui_level","ui_city","ui_lock").get(i)),c->wardrobe(p,index));
+      }
+      for(int row=0;row<5;row++){
+         var outfit=Wardrobe.LOOKS.get(season*5+row);
+         int slot=9+9*row;
+         for(int part=0;part<4;part++){
+            int index=part;
+            ui.button(s,slot+2+part,Wardrobe.make(outfit,part),click->give(p,Wardrobe.make(outfit,index)));
+         }
+         ui.button(s,slot+6,item(CHEST,"&aComplete set &8• &f"+outfit.name(),"&7Give all four pieces"),click->{
+            if(Arrays.stream(p.getInventory().getStorageContents()).filter(v->v==null || v.getType()==AIR).count()<4)
+               throw new IllegalArgumentException("Free four slots for the full outfit.");
+            var pieces=new ItemStack[4];
+            for(int j=0;j<4;j++)pieces[j]=Wardrobe.make(outfit,j);
+            p.getInventory().addItem(pieces);
+            plugin.tell(p,"&aIssued &f"+outfit.name()+" &7• All four pieces");
+         });
+      }
+      add(s,53,BARRIER,"Close","Return to the game",p::closeInventory);
+      ui.show(p,s);
+   }
+
    private void cabinet(Player p) {
       var s = page(p,"Item cabinet",() -> home(p));
       ItemStack water = new ItemStack(POTION);
@@ -280,6 +318,9 @@ public final class StaffMenu implements Listener {
       add(s,14,PURPUR_STAIRS,"Card terminal","Place to request payment",() -> give(p,new ItemStack(PURPUR_STAIRS)));
       ui.button(s,16,plugin.payments().pass(),c -> give(p,plugin.payments().pass()));
       add(s,22,POTION,"Water bottle","Restores hydration",() -> give(p,water));
+      ui.button(s,51,Vending.item(),click->give(p,Vending.item()));
+      add(s,46,LEATHER_CHESTPLATE,"Wardrobe","Browse clothing collections",()->wardrobe(p,0));
+      add(s,52,OBSERVER,"Security","Issue cameras and access computers",()->devices(p));
       ui.button(s,47,plugin.cuffs().item(),click->give(p,plugin.cuffs().item()));
       add(s,48,BRICKS,"Board selector","Click two wall corners",()->give(p,plugin.boards().tool()));
       add(s,50,MINECART,"Vehicle garage","Cars, tuning and fuel",()->garage(p));

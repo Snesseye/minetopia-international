@@ -251,7 +251,7 @@ public final class Citizens implements Listener {
       boolean mayor=role(npc).equals("mayor");
       String accent=plugin.cityColor(city);
       Profile profile=plugin.profile(p);
-      var s=ui.screen(p,45,"&8"+city.name()+"  /  "+npc.getCustomName(),null);
+      var s=ui.screen(p,45,(mayor?"City registry":"Level check")+"  /  "+city.name(),null);
       s.live=()->{ if (!valid(p,npc) || mayor!=role(npc).equals("mayor")) p.closeInventory(); };
       var inv=s.getInventory();
       for (int i:new int[]{0,1,7,8,9,17,27,35,36,37,43,44}) inv.setItem(i,item(ui.pane(p)," "));
@@ -278,6 +278,12 @@ public final class Citizens implements Listener {
       } else {
          int current=plugin.level(profile), available=plugin.availableLevel(profile);
          boolean unlocked=current<available;
+         int max=plugin.getConfig().getInt("services.maximum-level",100);
+         for(int step=1;step<=7;step++){
+            boolean reached=step*max<=current*7;
+            inv.setItem(28+step-1,nl.minetopia.Gear.model(item(Material.PAPER,"&fLevel "+current+" / "+max,
+               "&7Milestone  &f"+((step*max+6)/7)),reached?"ui_on":"ui_off"));
+         }
          inv.setItem(20,item(Material.EXPERIENCE_BOTTLE,accent+"&lLevel "+current,
             "&7Earned level  &f"+available,"&7Server maximum  &f"+plugin.getConfig().getInt("services.maximum-level",100)));
          inv.setItem(24,item(Material.BOOK,"&fHow to level up","&7Improve condition, save money,","&7earn titles or own property.","",

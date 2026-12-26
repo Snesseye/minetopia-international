@@ -482,8 +482,131 @@ for(const [car,[front,rear,radius,moving]] of Object.entries(axles)){
     models['axle_'+car+'_'+name]={...base,elements};
   }
 }
+// Sentinel. Local north (-Z) becomes the front of the mounted device.
+const leds=Buffer.alloc(16*32*4);
+for(let i=0;i<512;i++)leds.set(i<256?[255,67,47,255]:[92,16,24,255],i*4);
+extras['assets/minetopia/textures/item/signal.png']=png(16,32,leds);
+extras['assets/minetopia/textures/item/signal.png.mcmeta']={animation:{frames:[0,1],frametime:9,interpolate:true}};
+function lamp(x,y,z,w,h,d){
+  box('ruby',x,y,z,w,h,d);
+  for(const f of Object.values(parts.at(-1).faces)){f.texture='#signal';f.uv=[1,1,7,7];}
+}
+function device(id,scale,hold,yaw){
+  finish(id,scale,hold);
+  const model=models[id];
+  if(id==='camera')model.textures.signal='minetopia:item/signal';
+  model.display.gui=display([22,yaw,0],[0,id==='computer'?1:0,0],scale);
+  for(const hand of ['lefthand','righthand']){
+    model.display['firstperson_'+hand]=display([14,145,3],[-1.42,3.04,-3.6],hold);
+    model.display['thirdperson_'+hand]=display([65,155,0],[0,1,0],hold*.9);
+  }
+}
+// Weather hood, graphite body, IR emitters, layered optical glass and rear vents.
+box('graphite',4.6,4.92,2.7,6.8,6.1,10.8);
+box('silver',4.36,5.25,3,7.28,5.87,9.72);
+box('snow',3.97,11.06,.15,8.06,.55,13.2);
+box('silver',4.03,10.15,.16,.48,.96,13.08);
+box('silver',11.49,10.15,.16,.48,.96,13.08);
+box('steel',4.52,4.79,4.1,6.96,.5,8.84);
+box('carbon',4.51,5.16,2.14,6.98,5.71,1.05);
+box('ink',4.75,5.36,2.06,6.5,5.27,.1);
+for(const [r,z,c] of [[2.34,1.87,'steel'],[2.12,1.66,'ink'],[1.74,1.55,'navy'],[1.41,1.42,'teal'],[1.1,1.3,'navy'],[.76,1.22,'ink']]){
+  for(let angle of [-45,0,45])box(c,8-r,8-.415*r,z,2*r,.83*r,.22,angle,8,8);
+  box(c,8-.415*r,8-r,z,.83*r,2*r,.22);
+
+}
+box('sky',7.08,8.55,1.18,.7,.47,.12);
+box('snow',7.62,8.43,1.14,.28,.28,.11);
+for(let x of [5.2,10.42])for(let i=0;i<4;i++)box('edge',x,6.45+i*.89,1.93,.36,.36,.15);
+lamp(10.13,9.86,1.91,.73,.38,.16);
+for(let x of [4.27,11.625]){
+  box('graphite',x,6.63,6.8,.11,1.78,4.82);
+  box('teal',x-.025,7.9,6.85,.16,.25,4.72);
+  for(let i=0;i<5;i++)box('ink',x-.03,6.85,7+i*.89,.17,.77,.39);
+}
+box('carbon',5,5.6,13.45,6,4.82,.38);
+for(let i=0;i<4;i++)box('edge',5.5,6.1+i*.89,13.8,5,.24,.14);
+device('camera',1.06,.46,143);
+// The map in the fixed frame sits just in front of this recessed screen.
+box('carbon',-.78,-.84,14.68,17.56,17.62,1.32);
+box('navy',0,0,14.61,16,16,.22);
+for(let x of [-.95,16])box('graphite',x,-.96,14.14,.95,17.92,1.79);
+box('steel',-.96,16,14.1,17.92,.96,1.85);
+box('ink',-.97,-1,14.02,17.94,1,1.91);
+for(let j of [0,1,2])box(j===0?'mint':'teal',14.8-j*.65,-.61,13.95,.42,.25,.12);
+box('edge',6.9,-.64,13.95,2.2,.26,.12);
+box('ink',-.6,-2.14,4.8,17.2,.62,11.2);
+box('steel',-.49,-1.56,4.9,16.98,.25,10.9);
+box('graphite',.25,-1.29,5.6,12.68,.22,6.34);
+for(let row=0;row<5;row++)for(let k=0;k<11;k++){
+  if(row===0 && k>2 && k<7)continue;
+  box(row===4 && k===0?'ruby':k===10 && row===1?'mint':row===4?'steel':'carbon',
+     .48+k*1.12,-1.08,5.86+row*1.2,row===0&&k===2?5.43:.94,.37,.98);
+}
+box('navy',13.28,-1.28,5.61,2.87,.11,6.32);
+box('carbon',13.64,-1.17,7.06,2.12,.57,3.55);
+box('edge',14.51,-.61,9.14,.34,.12,.87);
+for(let i=0;i<5;i++)box('teal',.92,13.82-i*.86,14.55,[6,3,8,7,4][i],.31,.08);
+device('computer',.60,.268,156);
+// The fixed base stays against the wall while the camera head pans and tilts.
+box('steel',4.65,1.1,14.95,6.7,6.8,1.05);
+box('graphite',5.12,1.56,14.46,5.76,5.88,.5);
+for(let x of [5.39,10])for(let y of [1.94,6.46])box('silver',x,y,14.33,.55,.55,.17);
+box('carbon',6.76,2.2,6.9,2.48,1.85,7.63);
+box('silver',6.57,3.7,6.57,2.86,1.2,2.86);
+box('steel',7.13,4.86,7.13,1.74,3.23,1.74);
+device('camera_base',.76,.39,145);
+// Night Bite • 16 x 32 x 16 street cabinet with a moving LED chase.
+const chase=Buffer.alloc(16*16*8*4);
+for(let f=0;f<8;f++)for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+ const lit=((x+16-f*2)%16)<4;
+ chase.set(lit?[255,251,198,255]:[248,96,39,255],4*((16*f+y)*16+x));
+}
+extras['assets/minetopia/textures/item/chase.png']=png(16,128,chase);
+extras['assets/minetopia/textures/item/chase.png.mcmeta']={animation:{frametime:2}};
+function strip(x,y,z,w,h){
+ box('orange',x,y,z,w,h,.14);
+ for(const face of Object.values(parts.at(-1).faces)){face.texture='#strip';face.uv=[0,0,16,16];}
+}
+box('carbon',.55,-8,1,14.9,32,14.5);
+box('ruby',.22,-7.3,.62,15.56,30.96,14.9);
+box('ink',.68,-7.26,.4,14.64,30.62,.26);
+box('graphite',1,-7.1,.24,14,9.12,.27);
+box('navy',1.33,2,.29,10.05,16.9,.26);
+box('ruby',1,19.36,.27,14,3.54,.18);
+strip(1.02,22.29,.08,13.96,.47);
+strip(1.02,19.36,.08,13.96,.47);
+for(let i=0;i<5;i++)box(i%2?'ivory':'snow',3+i*2.15,20.31,.04,1.52,1.56,.23,-22.5);
+for(let row=0;row<4;row++){
+ const y=2.44+row*4.06;
+ box('edge',1.36,y,.08,9.82,.33,.2);
+ for(let i=0;i<4;i++){
+   const x=1.77+i*2.38,col=['gold','lime','mint','orange','sky','ruby','pink'][(i+2*row)%7];
+   box(col,x,y+.52,.16,1.71,2.38,.13);
+   box('ivory',x,y+1.35,.07,1.71,.56,.11);
+   box('silver',x+.27,y+2.86,.13,1.14,.28,.14);
+   box('ink',x+.17,y+.39,.05,1.37,.31,.12);
+ }
+}
+for(let x of [11.28,14.79])box('steel',x,2,.1,.28,17,.4);
+box('teal',11.92,14.41,.11,2.55,3.5,.24);
+for(let j=0;j<3;j++)box('mint',12.15,15+j*.82,.04,j===1?1.12:2,.26,.1);
+for(let i=0;i<12;i++)box(i===11?'mint':'silver',11.97+i%3*.84,9.18+Math.floor(i/3)*1.09,.06,.65,.73,.36);
+box('steel',11.93,6.21,.06,2.51,1.47,.34);box('ink',12.11,6.78,0,2.13,.37,.12);
+box('ink',1.73,-5.51,.1,9.97,5.97,.31);box('steel',2,-1.23,.04,9.48,1.37,.17);
+strip(2.12,-4.95,.01,9.22,.25);
+for(let j=0;j<7;j++)box('ink',12.16,-5.88+j*.81,.05,2.1,.44,.27);
+for(let x of [.1,15.77]){
+ box('ivory',x,12.41,2.13,.13,3.31,11.86);
+ for(let j=0;j<6;j++)box('graphite',x,-5.8+j*.8,4,.13,.36,9.34);
+}
+device('vending',.42,.19,158);
+models.vending.textures.strip='minetopia:item/chase';
+models.computer_shell={...models.computer,elements:models.computer.elements.filter((e,i)=>i>1 && i<models.computer.elements.length-5)};
+import {interfaceArt} from './interface.mjs';
+interfaceArt(models,extras,png,display);
 const ids=Object.keys(models);
-const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box','lime_dye','blaze_rod','brick',...Array(ids.length-8).fill('paper')];
+const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box','lime_dye','blaze_rod','brick',...Array(ids.length-14).fill('paper'),...JSON.parse(fs.readFileSync('interface.json')).food];
 {
   const root='../target/universal/';
   function put(file,content) {
@@ -493,7 +616,7 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
   sounds(put);
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.6.0 • City life + police • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.7.0 • Seasons + Sentinel • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });

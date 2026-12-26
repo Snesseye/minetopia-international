@@ -56,6 +56,7 @@ clock:
   actionbar: true
 protection:
   public-controls: true
+  endless-water-bottles: true
   regrowth-seconds: 60
 payments:
   radius: 10
@@ -137,3 +138,28 @@ police:
   follow-distance: 1.65
   # Zero keeps the escort active until release.
   maximum-seconds: 0
+
+# Motion clips run at five samples per second while a camera is loaded.
+security:
+  enabled: true
+  range: 16
+  clip-seconds: 15
+  clips-per-camera: 12
+  cameras-per-owner: 8
+  computers-per-owner: 4
+
+# Whole bank dollars per serving.
+vending:
+  enabled: true
+  apple: 3
+  bread: 4
+  cookie: 2
+  baked-potato: 5
+  cooked-beef: 9
+  golden-carrot: 12
+
+trading:
+  enabled: true
+  radius: 6
+  request-seconds: 30
+  timeout-seconds: 120

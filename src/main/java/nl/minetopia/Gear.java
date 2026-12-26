@@ -15,6 +15,20 @@ public final class Gear {
       "drive_corvette", "drive_corvette_sport", "axle_corvette_front", "axle_corvette_rear",
       "drive_ram", "drive_ram_sport", "axle_ram_front", "axle_ram_rear",
       "drive_compact", "drive_compact_sport", "axle_compact_front", "axle_compact_rear"};
+   private static final String[] SECURITY={"camera","computer","camera_base"};
+   private static final String[] ART={
+      "vending", "computer_shell", "ui_staff", "ui_level", "ui_city", "ui_bank",
+      "ui_terminal", "ui_garage", "ui_wardrobe", "ui_security", "ui_storage", "ui_snacks",
+      "ui_property", "ui_identity", "ui_back", "ui_next", "ui_close", "ui_accept",
+      "ui_plus", "ui_minus", "ui_gear", "ui_lock", "ui_up", "ui_guide",
+      "ui_time", "ui_key", "ui_camera", "ui_play", "ui_pause", "ui_stop",
+      "ui_refresh", "ui_coin", "ui_case", "ui_map", "ui_heart", "ui_record",
+      "ui_image", "ui_check", "ui_user", "ui_card", "ui_basket", "ui_trash",
+      "ui_fuel", "ui_edit", "ui_screen", "ui_tag", "ui_folder", "ui_down",
+      "ui_on", "ui_off", "tile_staff", "tile_level", "tile_city", "tile_bank",
+      "tile_terminal", "tile_garage", "tile_wardrobe", "tile_security", "tile_storage", "tile_snacks",
+      "tile_property", "tile_identity", "food_apple", "food_bread", "food_cookie", "food_baked_potato",
+      "food_cooked_beef", "food_golden_carrot"};
    private static final NamespacedKey KIND = key("gear");
    public static NamespacedKey key(String id) { return new NamespacedKey("minetopia",id); }
    private Gear() {}
@@ -27,6 +41,14 @@ public final class Gear {
       if(index<0){
          int part=java.util.Arrays.asList(DRIVE).indexOf(id);
          if(part>=0)index=MODELS.length+28+part;
+      }
+      if(index<0){
+         int part=java.util.Arrays.asList(SECURITY).indexOf(id);
+         if(part>=0)index=MODELS.length+28+DRIVE.length+part;
+      }
+      if(index<0){
+         int part=java.util.Arrays.asList(ART).indexOf(id);
+         if(part>=0)index=MODELS.length+28+DRIVE.length+SECURITY.length+part;
       }
       if (index < 0) throw new IllegalArgumentException("Unknown item model");
       meta.setCustomModelData(62101 + index);

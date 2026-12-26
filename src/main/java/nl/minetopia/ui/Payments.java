@@ -19,7 +19,7 @@ public final class Payments implements Listener {
    private final Map<UUID,Request> requests = new HashMap<>();
    private final Map<UUID,Long> cooldown = new HashMap<>();
    private final Map<UUID,Long> punches = new HashMap<>();
-   private record Request(UUID merchant, Location terminal, long amount, long expires, String code) {}
+   private record Request(UUID merchant, Location terminal, long amount, long expires, String merchantName, String code) {}
 
    public Payments(MinetopiaPlugin plugin) {
       this.plugin = plugin;
@@ -117,6 +117,7 @@ public final class Payments implements Listener {
             if (current>0) ui.button(screen,45,item(Material.ARROW,"&fPrevious"), c -> people(p,l,current-1));
             if (current<last) ui.button(screen,53,item(Material.ARROW,"&fNext"), c -> people(p,l,current+1));
             ui.button(screen,49,item(Material.BARRIER,"&cClose"), c -> p.closeInventory());
+            MenuArt.decorate(screen);
          }
       };
       screen.live.run();
@@ -126,7 +127,7 @@ public final class Payments implements Listener {
    private void amount(Player p, Location l, UUID id, long value) {
       Player buyer = Bukkit.getPlayer(id);
       if (!valid(p,l) || !nearby(p,buyer,l)) { p.closeInventory(); return; }
-      Menus.Screen s = ui.screen(p,45,"&8" + buyer.getName() + "  /  &5" + money(value),null);
+      Menus.Screen s = ui.screen(p,45,"Terminal / " + buyer.getName() + "  /  &5" + money(value),null);
       s.live = () -> { if (!valid(p,l) || !nearby(p,Bukkit.getPlayer(id),l)) p.closeInventory(); };
       s.getInventory().setItem(4,ui.head(id,"&f" + buyer.getName(),"&7To pay &f" + money(value)));
       long[] steps = {1,5,10,50,100,500,1000};
@@ -145,7 +146,7 @@ public final class Payments implements Listener {
          }
       }
       s.getInventory().setItem(31,item(Material.BOOK,"&fAdjust the total","&aGreen adds &7• &cRed subtracts",
-         "&7Panes are dollars. Solid blocks are hundreds.","&7Shift click for ten times the amount."));
+         "&7Hover for the exact value.","&7Shift click for ten times the amount."));
       ui.button(s,36,item(Material.ARROW,"&fCustomers"), c -> people(p,l,0));
       ui.button(s,38,item(Material.PAPER,"&eReset"), c -> amount(p,l,id,0));
       ui.button(s,42,item(Material.LIME_DYE,"&aRequest " + money(value),"&7The customer must approve first."), c -> request(p,l,id,value));
@@ -161,24 +162,31 @@ public final class Payments implements Listener {
       if (cooldown.getOrDefault(seller.getUniqueId(),0L)>now) throw new IllegalArgumentException("Wait before sending another request.");
       long seconds = plugin.getConfig().getInt("payments.expiry-seconds",60);
       String code = UUID.randomUUID().toString().substring(0,8);
-      requests.put(id,new Request(seller.getUniqueId(),l.clone(),value,now+seconds*1000L,code));
+      requests.put(id,new Request(seller.getUniqueId(),l.clone(),value,now+seconds*1000L,seller.getName(),code));
       cooldown.put(seller.getUniqueId(),now+plugin.getConfig().getInt("payments.request-cooldown-seconds",5)*1000L);
       seller.closeInventory();
       plugin.tell(seller,"&7Requested &f" + money(value) + " &7from &f" + buyer.getName() + "&7.");
       plugin.tell(buyer,"&f" + seller.getName() + " &7requests &f" + money(value) + " &7from your bank. Carry lime dye to pay. &f" + seconds + "s");
-      TextComponent yes = new TextComponent(color("&a[Confirm] /payment confirm " + code));
-      TextComponent no = new TextComponent(color("&c[Decline] /payment decline " + code));
-      yes.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/minetopia:payment confirm " + code));
-      no.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/minetopia:payment decline " + code));
+      TextComponent yes = new TextComponent(color("&a[Confirm] /payment confirm " + seller.getName()));
+      TextComponent no = new TextComponent(color("&c[Decline] /payment decline " + seller.getName()));
+      yes.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/minetopia:payment confirm " + seller.getName()+" "+code));
+      no.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/minetopia:payment decline " + seller.getName()+" "+code));
       buyer.spigot().sendMessage(yes,new TextComponent("   "),no);
+   }
+
+   public List<String> awaiting(Player p){
+      var r=requests.get(p.getUniqueId());
+      return r==null || r.expires<=System.currentTimeMillis()?List.of():List.of(r.merchantName);
    }
 
    public void answer(Player buyer, String[] args) {
       UUID id = buyer.getUniqueId();
       Request r = requests.get(id);
-      if (r == null || (args.length > 1 && !r.code.equalsIgnoreCase(args[1]))) throw new IllegalArgumentException("No matching payment request.");
-      if (args.length == 0 || args.length>2 || !Set.of("confirm","decline").contains(args[0].toLowerCase(Locale.ROOT)))
-         throw new IllegalArgumentException("Use /payment confirm or /payment decline.");
+      if (args.length<2 || args.length>3 || !Set.of("confirm","decline").contains(args[0].toLowerCase(Locale.ROOT)))
+         throw new IllegalArgumentException("Use /payment confirm <player> or /payment decline <player>.");
+      // Clicks also carry a hidden nonce so replaying an old prompt cannot pay a new bill.
+      if (r==null || !r.merchantName.equalsIgnoreCase(args[1]) || args.length==3 && !r.code.equals(args[2]))
+         throw new IllegalArgumentException("No matching payment request.");
       if (args[0].equalsIgnoreCase("decline")) {
          requests.remove(id);
          notifyBoth(id,r,"&7Payment of " + money(r.amount) + " declined.");

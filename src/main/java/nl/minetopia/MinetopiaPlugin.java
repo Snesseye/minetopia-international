@@ -52,6 +52,11 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    private final Map<UUID, MinetopiaPlugin.ChatState> chat = new ConcurrentHashMap<>();
    private nl.minetopia.ui.Cars cars;
    public nl.minetopia.ui.Cars cars() { return cars; }
+   private nl.minetopia.ui.Trading trading;
+   public nl.minetopia.ui.Trading trading(){return trading;}
+   private nl.minetopia.ui.Vending vending;
+   private nl.minetopia.ui.Security security;
+   public nl.minetopia.ui.Security security(){return security;}
    private nl.minetopia.boards.Boards boards;
    public nl.minetopia.boards.Boards boards(){return boards;}
    private Cuffs cuffs;
@@ -106,21 +111,31 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          guns = new Guns(this);
          boards=new nl.minetopia.boards.Boards(this);
          cars = new nl.minetopia.ui.Cars(this);
+         trading = new nl.minetopia.ui.Trading(this);
+         vending = new nl.minetopia.ui.Vending(this);
+         security = new nl.minetopia.ui.Security(this);
          luggage = new Luggage(this);
          citizens = new nl.minetopia.ui.Citizens(this);
          regrowth = new Regrowth(this);
          staffMenu = new StaffMenu(this,commands);
 
-         for (String name : List.of("city", "plot", "plotwand", "plotinfo", "prefix", "minetopia", "payment")) {
+         for (String name : List.of("city", "plot", "plotwand", "plottp", "trade", "plotinfo", "prefix", "minetopia", "payment")) {
             Objects.requireNonNull(this.getCommand(name)).setExecutor(commands);
             this.getCommand(name).setTabCompleter(commands);
          }
 
-         for (Listener listener : List.of(cuffs, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards)) {
+         var pack=new CityPack(this);
+         for (Listener listener : List.of(pack,cuffs, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
             this.getServer().getPluginManager().registerEvents(listener, this);
          }
 
+         for(Player online:Bukkit.getOnlinePlayers())pack.offer(online);
          boards.load();
+         Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(trading::tick), 5L, 5L);
+         vending.load();
+         Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(vending::tick), 5L, 20L);
+         security.load();
+         Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(security::tick), 4L, 1L);
          cars.load();
          Bukkit.getScheduler().runTaskTimer(this, () -> {safeTick(cars::tick); safeTick(guns::tick);safeTick(cuffs::tick);}, 1L, 1L);
          citizens.refreshNames();
@@ -162,10 +177,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.6.0.yml");
+      var backup=file.resolveSibling("config.before-1.7.0.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.6.0.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.7.0.yml.");
    }
 
    private void schedule() {
@@ -204,6 +219,9 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    private void validateConfig() {
       var cfg = getConfig();
       Guns.validate(cfg);
+      nl.minetopia.ui.Security.validate(cfg);
+      nl.minetopia.ui.Vending.validate(cfg);
+      nl.minetopia.ui.Trading.validate(cfg);
       long first=cfg.getLong("fitness.jump-one-percent"),second=cfg.getLong("fitness.jump-two-percent");
       if(first<1 || second<=first || second>100)throw new IllegalArgumentException("Use rising jump thresholds from 1 to 100 percent.");
       if(cfg.getLong("plots.minimum-price")<1 || cfg.getLong("plots.maximum-price")<cfg.getLong("plots.minimum-price")
@@ -279,6 +297,9 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    public void onDisable() {
       Bukkit.getServicesManager().unregisterAll(this);
       if(cuffs!=null)safeTick(cuffs::shutdown);
+      if(trading!=null)safeTick(trading::shutdown);
+      if(vending!=null)safeTick(vending::shutdown);
+      if(security!=null)safeTick(security::shutdown);
       if(boards!=null)safeTick(boards::shutdown);
       if (cars != null) safeTick(cars::shutdown);
       if (guns != null) safeTick(guns::shutdown);
@@ -371,7 +392,9 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    }
 
    public void tell(CommandSender sender, String message) {
-      sender.sendMessage(Style.color("&b&lM &8› &r" + message));
+      String formatted=Style.color("&b&lM &8› &r" + message);
+      if(sender instanceof Player player && message.contains("/") && PlotTravel.clickable(player,formatted))return;
+      sender.sendMessage(formatted);
    }
 
    public void report(CommandSender sender, RuntimeException e) {
@@ -488,6 +511,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
       try {
          this.profile(e.getPlayer());
          this.bank.recover(e.getPlayer());
+         trading.recover(e.getPlayer());
          this.refresh(e.getPlayer());
       } catch (RuntimeException var3) {
          this.report(e.getPlayer(), var3);

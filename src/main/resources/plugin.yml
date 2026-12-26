@@ -1,14 +1,17 @@
 name: Minetopia
-version: 1.6.0
+version: 1.7.0
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
 author: Minetopia
 softdepend: [WorldEdit, FastAsyncWorldEdit, WorldGuard, Vault, Essentials, EssentialsChat, EssentialsSpawn]
 commands:
+  trade:
+    description: Accept, decline or cancel a nearby trade
+    usage: /trade accept|decline <player> or /trade cancel
   payment:
     description: Review a bank pass request
-    usage: /payment confirm|decline [request-id]
+    usage: /payment confirm|decline <player>
   city:
     description: Create cities and choose your home city
     usage: /city help
@@ -18,6 +21,9 @@ commands:
   plotwand:
     description: Receive the plot selection wand
     permission: minetopia.staff
+  plottp:
+    description: Browse city plots, inspect their keys and travel safely
+    usage: /plottp [list|free|info <id>|<id>]
   plotinfo:
     description: View owners and members or buy a vacant plot
   prefix:

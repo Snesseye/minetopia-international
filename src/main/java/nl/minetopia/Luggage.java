@@ -38,7 +38,7 @@ public final class Luggage implements Listener {
          this.slot=slot;
          this.serial=serial;
          this.trash=trash;
-         inventory=Bukkit.createInventory(this,27,Style.color(title));
+         inventory=Bukkit.createInventory(this,27,trash!=null?Style.color(title):nl.minetopia.ui.MenuArt.title(title,27));
       }
       @Override public Inventory getInventory() { return inventory; }
    }

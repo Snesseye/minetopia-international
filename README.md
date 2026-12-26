@@ -1,16 +1,16 @@
-# Minetopia 1.6.0
+# Minetopia 1.7.0
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.6.0) or find both files in [release](release/).
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.7.0) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
 
-**Use the matching 1.6.0 client overlay and server JAR together.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Use the matching 1.7.0 client overlay and server JAR together.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
 
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.6.0.jar` in that directory. Keep the existing data folder and restart.
-3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.6.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.7.0.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.7.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
 
@@ -18,13 +18,44 @@ To roll back after players have used the upgrade, stop the server and restore th
 
 ## Install the Java 1.21–26.4 overlay
 
-Place `Minetopia-1.6.0-Overlay-1.21-26.4.zip` in the client's `resourcepacks` folder. Leave it zipped and enable it above your usual texture pack. Disable the older Minetopia overlays if you previously enabled them. The complete download is a bundle. Only the overlay ZIP belongs in the resource-packs menu and the plugin JAR belongs in the server's plugins directory.
+Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/cd9d452634708263b4851e69ae81d94873ba90c3/Minetopia-1.7.0-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
 
-The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62171. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick and paper. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward the pack uses Minetopia namespaced item definitions without overriding vanilla item models. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
+Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `de737b4e9e001006f70322195dacd37ae4becd51`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
+
+The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62242. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef and golden carrot. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward the pack uses Minetopia namespaced item definitions without overriding vanilla item models. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
 
 Minecraft's Java 1.21, 26.2 and 26.4 client parsers accepted the pack metadata and model files. This is a client resource-pack compatibility range. The server plugin still targets Spigot 1.21 and Java 21. Mixed-version protocol translation, server runtime compatibility on 26.x and in-game appearance were not tested.
 
 The eight original models and the new gasoline can use a small shared palette. The four vehicle bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the disposal tray, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
+
+## Trading with another player
+
+1. In a city, right-click a nearby player without sneaking. Choose **Trade with**. Both players need Survival or Adventure mode.
+2. The recipient clicks **Accept trade** or **Decline** in chat within 30 seconds. They can also use `/trade accept Alex` or `/trade decline Alex` with the sender's name.
+3. Both windows show your own offer on the left and the other player's on the right. Click a stack in your inventory to offer it, or right-click repeatedly to add one item at a time. Click an offered stack to take it back. Each side can offer up to 12 stacks. Leave one side empty for a gift.
+4. Review the items, then each click **Confirm offer**. Any change clears both confirmations and starts a short review delay. Items stay in their original slots until both players confirm and the server checks the items and space on both sides.
+
+Close either window or use `/trade cancel` to cancel. Disconnecting, moving more than six blocks apart or waiting two minutes ends the trade. Staff can adjust these defaults under **Settings → Trading**. Preserve the `trades` directory during recovery. If a save is interrupted, each player finishes their exchange when they reconnect.
+
+## Cameras and access computers
+
+Collect both devices under **/mt config → Security**. Right-click a solid wall on a plot where you can build. Leave one clear block in front. The computer finds cameras placed by the same player in the same city world. Right-click the camera to aim it or toggle motion recording. Right-click the computer, choose the camera by coordinates, then select **Live view** or a dated clip. Watch the physical screen from within six blocks. Right-click again to pause, resume, replay, jump five seconds or stop.
+
+The owner sees a 128 × 128 reconstruction of the captured blocks and visible players, including names, movement and outfit colors. It runs at five frames per second at 20 TPS. It does not record audio, exact skins or client shaders. A loaded camera starts recording when it sees a player within its range and finishes two seconds after the last sighting or when the clip fills. By default, each camera looks up to 16 blocks away and keeps its 12 latest clips of up to 15 seconds each. Owners can have eight cameras and four computers. Change these limits under **Settings → Security**.
+
+Back up `security.yml` and `recordings` with the worlds. Saved clips work after a restart. Live view and new recording require the camera chunk to be loaded. Packing a computer keeps the archive. **Confirming camera removal erases its recordings.**
+
+## Clothing and street food
+
+**/mt config → Wardrobe** offers 30 looks across six seasons, each with a labeled helmet, jacket, leggings and boots. Click a piece or collect the complete outfit with four free slots. Staff can issue items for resale and players can trade them. Devil Red uses the same deep red throughout. Candycane pairs red headwear and leggings with white outerwear and boots. FBI Takeover includes glowing iron boots with +0.02 movement speed while worn. The clothing is unbreakable and supplies no armor bonus.
+
+For a **Night Bite** vending machine, use **/mt config → Item cabinet**. Enable public building for street placement, then right-click a solid floor with two clear blocks above it. Customers right-click the machine, select a flat food icon and confirm the bank charge. Set the six prices in **Settings → Vending**. Staff can sneak and right-click to pack the machine. Do this before uninstalling to remove its two barrier blocks.
+
+Players can fill glass bottles from protected water cauldrons without lowering the water level. Bucket and building rules still apply.
+
+## Plot directory
+
+Use `/plottp` for all plots or `/plottp free` for vacant plots. Click the links to page through results, see owners and members or travel. Use `/plottp info <id> [page]` for details and `/plottp <id>` to travel directly. Use `/plottp go <id>` for a name that conflicts with a subcommand. Visitors to locked properties land outside. Travel requires a safe landing, and is unavailable while mounted or handcuffed.
 
 ## Staff controls
 
@@ -137,7 +168,7 @@ Right-click **red sandstone stairs** to open an ATM. Use marked cash for deposit
 
 1. The seller right-clicks **purpur stairs**. Visible customers within 10 blocks of the terminal appear as heads. The list refreshes twice a second.
 2. Choose a customer. Green adds and red subtracts. Pane counts are dollars and solid block counts are hundreds. Shift-click applies ten times the amount. Review the total and click **Request**.
-3. The customer checks the seller and amount, then clicks **Confirm** or **Decline** in chat. They can also type `/payment confirm` or `/payment decline`. The clickable buttons include the request ID. The customer must carry lime dye to pay.
+3. The customer checks the seller and amount, then clicks **Confirm** or **Decline** in chat. For a request from Ramferius, type `/payment confirm Ramferius` or `/payment decline Ramferius`. Tab completion offers pending names. Old chat buttons cannot approve a replacement request. The customer must carry lime dye to pay.
 4. The transfer moves whole dollars from the customer's ATM balance to the seller's. The seller must remain within six blocks of the terminal and the customer within the configured radius. Leaving range, disconnecting, removing the terminal or waiting 60 seconds cancels the request.
 
 If a storage error occurs during a transfer, stop trading and check the server log. Preserve `transfer.yml` and the `transactions` folder. Fix storage and restart to recover pending operations.
@@ -170,11 +201,17 @@ Staff can open **NPC settings** using the comparator on either service screen. R
 
 ## Verification
 
-Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 75 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
+Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 91 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
 
 To rebuild the overlay, use Node 24, FFmpeg with libvorbis and Python 3. Run **npm install --prefix pack --no-save pngjs@7**, **node pack/preview.mjs**, **node pack/garage-preview.mjs**, **node pack/hand-preview.mjs** and **python pack/package.py** in order from the project root. The optional vehicle import script accepts the original archive. Converted models are included. Preview images use a separate renderer.
 
 ### Multiplayer checks before rollout
+
+- Join with no local overlay, accept the prompt and check the Level Check artwork. Rejoin with resource packs disabled and verify the disconnect.
+- Trade between two accounts. Edit an offer after one confirmation, cancel with Escape, then complete a swap and a gift. Check the recipient inventory when full.
+- Walk across a camera's view, leave the scene, restart and play the clip from its linked computer. Verify another account cannot access the footage.
+- Buy a vending snack and check the bank balance, use the final water level in a cauldron twice, and compare the FBI boots equipped and unequipped.
+- Try both plot directory links as a visitor and an owner. Check an expired payment button after a new request from the same player.
 
 - Compare the bank pass, compact car, suitcase and cuffs in both hands. The included resting-hand projection uses a 70-degree camera. Check your own field of view, bobbing and shaders.
 - Test the police permission with two accounts, a corner, steps, manual release and logout. Verify the escort ends without leaving blindness.

@@ -27,7 +27,7 @@ public final class Trunks implements Listener {
       final Inventory inventory;
       View(Player player,Motor motor,BooleanSupplier nearby){
          this.player=player;this.motor=motor;this.nearby=nearby;
-         inventory=Bukkit.createInventory(this,motor.model().slots,Style.color("&8Trunk  /  &3"+motor.model().title));
+         inventory=Bukkit.createInventory(this,motor.model().slots,MenuArt.title("Trunk  /  "+motor.model().title,motor.model().slots));
       }
       @Override public Inventory getInventory(){return inventory;}
    }

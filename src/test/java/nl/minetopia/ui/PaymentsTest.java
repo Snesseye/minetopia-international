@@ -66,21 +66,31 @@ class PaymentsTest {
    }
    @AfterEach void close(){ server.close(); }
    void send(){ payments.request(seller,terminal,id,47); }
-   void confirm(){ payments.answer(buyer,new String[]{"confirm"}); }
+   void confirm(){ payments.answer(buyer,new String[]{"confirm","sELLeR"}); }
 
    @Test void explicitConsentAndSingleCharge() {
       send();
       verifyNoInteractions(store);
       assertThrows(IllegalArgumentException.class,this::send);
       assertThrows(IllegalArgumentException.class,()->payments.answer(buyer,new String[]{"confirm","invalid-id"}));
-      assertThrows(IllegalArgumentException.class,()->payments.answer(seller,new String[]{"confirm"}));
+      assertThrows(IllegalArgumentException.class,()->payments.answer(seller,new String[]{"confirm","sELLeR"}));
       confirm();
       assertThrows(IllegalArgumentException.class,this::confirm);
       verify(store,times(1)).transfer(from,to,47,1000);
    }
+   @Test void nameCompletionAndStaleClickGuard(){
+      send();
+      assertEquals(java.util.List.of("Seller"),payments.awaiting(buyer));
+      assertThrows(IllegalArgumentException.class,()->payments.answer(buyer,new String[]{"confirm"}));
+      assertThrows(IllegalArgumentException.class,()->payments.answer(buyer,new String[]{"confirm","Sell"}));
+      assertThrows(IllegalArgumentException.class,()->payments.answer(buyer,new String[]{"confirm","Seller","old"}));
+      verifyNoInteractions(store);
+      confirm();
+      assertTrue(payments.awaiting(buyer).isEmpty());
+   }
    @Test void decline() {
       send();
-      payments.answer(buyer,new String[]{"decline"});
+      payments.answer(buyer,new String[]{"decline","Seller"});
       assertThrows(IllegalArgumentException.class,this::confirm);
       verifyNoInteractions(store);
    }
