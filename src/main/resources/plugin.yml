@@ -1,11 +1,14 @@
 name: Minetopia
-version: 1.7.0
+version: 1.7.1
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
 author: Minetopia
 softdepend: [WorldEdit, FastAsyncWorldEdit, WorldGuard, Vault, Essentials, EssentialsChat, EssentialsSpawn]
 commands:
+  cctv:
+    description: Control the current full-screen Sentinel feed
+    usage: /cctv pause|play|back|forward|restart|exit
   trade:
     description: Accept, decline or cancel a nearby trade
     usage: /trade accept|decline <player> or /trade cancel

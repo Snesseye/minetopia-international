@@ -44,7 +44,7 @@ public final class CityClock {
          }
          if (config.getBoolean("clock.actionbar", true)) {
             String bar=display(now,plugin.cityColor(city));
-            for (Player p : world.getPlayers()) p.spigot().sendMessage(ChatMessageType.ACTION_BAR,
+            for (Player p : world.getPlayers()) if(!plugin.security().viewing(p))p.spigot().sendMessage(ChatMessageType.ACTION_BAR,
                TextComponent.fromLegacyText(bar+plugin.cars().dashboard(p)));
          }
       }

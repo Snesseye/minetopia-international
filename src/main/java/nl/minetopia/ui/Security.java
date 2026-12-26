@@ -30,6 +30,10 @@ public final class Security implements Listener {
    private final Menus ui;
    private final Path file;
    private final Footage archive;
+   private final Theater theater;
+   public boolean viewing(Player p){return theater.viewing(p);}
+   public void playback(Player p,String[] args){theater.command(p,args);}
+   public void recover(Player p){theater.recover(p);}
    private final Map<UUID,Device> devices=new LinkedHashMap<>();
    private final Map<UUID,Device> targets=new HashMap<>();
    private final Map<UUID,Long> used=new HashMap<>();
@@ -40,6 +44,7 @@ public final class Security implements Listener {
 
    public Security(MinetopiaPlugin plugin){
       this.plugin=plugin;ui=plugin.menus();
+      theater=new Theater(plugin);
       Path folder=plugin.getDataFolder().toPath();
       file=folder.resolve("security.yml");
       archive=new Footage(folder.resolve("recordings"),msg->plugin.getLogger().warning(msg));
@@ -125,6 +130,7 @@ public final class Security implements Listener {
       catch(IOException e){throw new IllegalStateException("Could not save security devices",e);}
    }
    public void shutdown(){
+      theater.shutdown();
       sessions.clear();
       for(var d:devices.values())clear(d);
       archive.close();
@@ -289,18 +295,17 @@ public final class Security implements Listener {
       String n=stack.getType().name();
       return n.startsWith("DIAMOND")?0x4ddace:n.startsWith("GOLDEN")?0xf9bd29:n.startsWith("NETHERITE")?0x473944:0xc2cccf;
    }
-   private static int sample(World w,int x,int y,int z){
+   private static int sample(World w,int x,int y,int z,Device d,Map<Integer,String> snapshot){
       if(y<w.getMinHeight() || y>=w.getMaxHeight() || !w.isChunkLoaded(x>>4,z>>4))return -1;
       var block=w.getBlockAt(x,y,z);
       var m=block.getType();
+      if(snapshot!=null)snapshot.put(Scene.key(x-d.x,y-d.y,z-d.z),m.isAir()?"minecraft:air":block.getBlockData().getAsString());
       if(m.isAir() || m==Material.GLASS || m==Material.GLASS_PANE || m==Material.LIGHT || m==Material.BARRIER)return -1;
       int rgb=block.getBlockData().getMapColor().asRGB();
       return rgb==0?(m.isOccluding()?0x343646:-1):rgb;
    }
    private void capture(Device d,World w){
-      var at=d.center(w);
-      at.setYaw(d.yaw()+d.pan);at.setPitch(d.tilt);
-      at.add(at.getDirection().multiply(.36));
+      var at=Scene.eye(d,w,d.yaw()+d.pan,d.tilt);
       int range=setting("range");
       boolean live=sessions.values().stream().anyMatch(s->s.camera==d && s.clip==null);
       if(!d.armed && !live){d.last=null;d.refresh=0;return;}
@@ -310,10 +315,11 @@ public final class Security implements Listener {
          d.refresh=0;
       }
       var players=new ArrayList<Lens.Person>();
+      var actors=new ArrayList<Scene.Actor>();
       var seen=new HashSet<UUID>();
       var owner=Bukkit.getPlayer(d.owner);
       for(Player p:w.getPlayers()){
-         if(p.isDead() || p.getGameMode()==GameMode.SPECTATOR || p.isInvisible() || (owner!=null && !owner.canSee(p)))continue;
+         if(p.isDead() || p.getGameMode()==GameMode.SPECTATOR || p.isInvisible() || (owner!=null && !owner.canSee(p) && !theater.masked(owner,p)))continue;
          var a=p.getLocation();
          if(!d.lens.inView(a.getX(),a.getY()+.9,a.getZ()))continue;
          var eye=a.toVector().add(new org.bukkit.util.Vector(0,p.getHeight()*.7,0)).subtract(at.toVector());
@@ -326,20 +332,32 @@ public final class Security implements Listener {
          var inv=p.getInventory();
          players.add(new Lens.Person(p.getName(),a.getX(),a.getY(),a.getZ(),a.getYaw(),Math.max(1.46,p.getHeight()),stride,
             tint(inv.getHelmet(),0x4e301e),tint(inv.getChestplate(),coat),tint(inv.getLeggings(),0x263e70),tint(inv.getBoots(),0x22232c)));
+         var person=players.getLast();
+         actors.add(new Scene.Actor(p.getUniqueId(),p.getName(),a.getX()-d.x,a.getY()-d.y,a.getZ()-d.z,
+               a.getYaw(),a.getPitch(),(float)stride,person.coat(),person.legs(),person.boots()));
       }
       d.previous.keySet().retainAll(seen);
       if(players.isEmpty() && !d.recorder.active() && !live){
          d.last=null;d.refresh=0;return;
       }
-      if(tick>=d.refresh){
+      Scene initial=null;
+      boolean starting=d.armed && !d.recorder.active() && !players.isEmpty();
+      if(tick>=d.refresh || starting){
          long time=w.getTime();
-         d.lens.expose((x,y,z)->sample(w,x,y,z),time>13000 && time<23000?0x26304a:0x8ec9ea);
+         Map<Integer,String> snapshot=starting?new HashMap<>():null;
+         d.lens.expose((x,y,z)->sample(w,x,y,z,d,snapshot),time>13000 && time<23000?0x26304a:0x8ec9ea);
+         if(starting)initial=new Scene(at.getYaw(),at.getPitch(),time,w.hasStorm(),snapshot);
          d.refresh=tick+10;
       }
       d.last=d.lens.photograph(players);
-      if(d.armed)archive.save(d.recorder.sample(d.id,System.currentTimeMillis(),d.last,setting("clip-seconds")),setting("clips-per-camera"));
+      if(d.armed){
+         // Physical ray tests above respect partial blocks. The pixel preview may miss a player behind a slab.
+         var recording=new Lens.Frame(d.last.pixels(),actors.stream().map(Scene.Actor::name).toList());
+         archive.save(d.recorder.sample(d.id,System.currentTimeMillis(),recording,setting("clip-seconds"),initial,actors),setting("clips-per-camera"));
+      }
    }
    public void tick(){
+      theater.tick(d->enabled() && devices.get(d.id)==d && plugin.active(Bukkit.getWorld(d.world)));
       serverTick++;
       tick=serverTick/4;
       for(Device d:devices.values()){
@@ -454,30 +472,39 @@ public final class Security implements Listener {
    private void library(Player p,Device pc,Device camera){
       require(p,pc,camera);stop(p.getUniqueId());
       var s=page(p,pc,camera.label());
-      button(s,3,Material.ENDER_EYE,"&aLive view",camera.coordinates(),()->{
+      ui.button(s,3,Style.item(Material.ENDER_EYE,"&aLive view","&fClick • Full screen","&7Right-click • Computer monitor"),click->{
          require(p,pc,camera);
-         if(camera.parts.isEmpty())throw new IllegalArgumentException("Camera chunk is unloaded. Saved clips are available.");
-         watch(p,new Session(pc,camera,null));
+         if(click.isRightClick() && camera.parts.isEmpty())throw new IllegalArgumentException("Camera unloaded. Left-click for full screen.");
+         play(p,pc,camera,null,click.isRightClick());
       });
       button(s,5,Material.CLOCK,"&bRefresh clips","Latest motion first",()->library(p,pc,camera));
       int slot=9;
       for(var e:archive.list(camera.id)){
          if(slot>=36)break;
          ui.button(s,slot++,Style.item(Material.FILLED_MAP,"&f"+DATE.format(Instant.ofEpochMilli(e.start()).atZone(zone())),
-            "&b"+String.format(Locale.ROOT,"%.1f s",e.length()/(double)FPS),"&7"+e.names(),"","&fPlay on monitor"),click->{
+            "&b"+String.format(Locale.ROOT,"%.1f s",e.length()/(double)FPS),"&7"+e.names(),"",e.spatial()?"&fClick • Full screen":"&fLegacy clip • Computer monitor",
+            e.spatial()?"&7Right-click • Computer monitor":"&7Recorded before 3D playback"),click->{
             require(p,pc,camera);
-            try{watch(p,new Session(pc,camera,archive.read(e)));}
+            Clip clip;
+            try{clip=archive.read(e);}
             catch(Exception ex){throw new IllegalArgumentException("Clip expired or unreadable. Refresh the archive.");}
+            play(p,pc,camera,clip,click.isRightClick());
          });
       }
       if(slot==9)s.getInventory().setItem(22,Style.item(Material.PAPER,"&7No saved motion yet","&7Clips close two seconds after the last sighting."));
-      if(camera.recorder.active())button(s,40,Material.REDSTONE,"&cReplay current recording","Play the clip recorded so far",()->{
+      if(camera.recorder.active())ui.button(s,40,Style.item(Material.REDSTONE,"&cReplay current recording","&fClick • Full screen","&7Right-click • Computer monitor"),click->{
          require(p,pc,camera);
          var clip=camera.recorder.snapshot(camera.id);
-         if(clip==null)library(p,pc,camera);else watch(p,new Session(pc,camera,clip));
+         if(clip==null)library(p,pc,camera);else play(p,pc,camera,clip,click.isRightClick());
       });
       button(s,45,Material.ARROW,"&fCameras","Return to the network",()->select(p,pc));
       ui.show(p,s);
+   }
+   private void play(Player p,Device pc,Device camera,Clip clip,boolean monitor){
+      require(p,pc,camera);
+      if(monitor || clip!=null && clip.scene()==null){watch(p,new Session(pc,camera,clip));return;}
+      stop(p.getUniqueId());
+      theater.start(p,pc,camera,clip,zone());
    }
    private void watch(Player p,Session s){
       require(p,s.pc,s.camera);

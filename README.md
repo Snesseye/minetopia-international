@@ -1,16 +1,16 @@
-# Minetopia 1.7.0
+# Minetopia 1.7.1
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.7.0) or find both files in [release](release/).
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.7.1) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
 
-**Use the matching 1.7.0 client overlay and server JAR together.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Server version 1.7.1 uses the existing 1.7.0 client overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
 
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.7.0.jar` in that directory. Keep the existing data folder and restart.
-3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.7.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.7.1.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.7.1.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
 
@@ -39,11 +39,18 @@ Close either window or use `/trade cancel` to cancel. Disconnecting, moving more
 
 ## Cameras and access computers
 
-Collect both devices under **/mt config → Security**. Right-click a solid wall on a plot where you can build. Leave one clear block in front. The computer finds cameras placed by the same player in the same city world. Right-click the camera to aim it or toggle motion recording. Right-click the computer, choose the camera by coordinates, then select **Live view** or a dated clip. Watch the physical screen from within six blocks. Right-click again to pause, resume, replay, jump five seconds or stop.
+Collect both devices under **/mt config → Security**. Right-click a solid wall on a plot where you can build. Leave one clear block in front. The computer finds cameras placed by the same player in the same city world. Right-click the camera to aim it or toggle motion recording. Right-click the computer and choose the camera by coordinates.
 
-The owner sees a 128 × 128 reconstruction of the captured blocks and visible players, including names, movement and outfit colors. It runs at five frames per second at 20 TPS. It does not record audio, exact skins or client shaders. A loaded camera starts recording when it sees a player within its range and finishes two seconds after the last sighting or when the clip fills. By default, each camera looks up to 16 blocks away and keeps its 12 latest clips of up to 15 seconds each. Owners can have eight cameras and four computers. Change these limits under **Settings → Security**.
+- **Left-click Live view or a new clip** to see a full-screen view from the lens in the real city. This also works for the current recording. The server temporarily moves the viewer into a fixed spectator view. Stay unmounted and release Shift before starting.
+- **Open chat** for clickable playback controls. Use `/cctv` to show the controls again. Pause, play, skip five seconds in either direction or restart. The top bar shows the camera ID, original date, time and progress.
+- **Press Shift** or click **Exit** to return to the computer. You can also use `/cctv exit`. Views close after two minutes or 30 seconds paused. Movement, other commands and inventory access are restricted during viewing. The player’s original location, game mode and flight settings are saved for recovery on reconnect.
+- **Right-click** to watch the 128 × 128 monitor instead. Stay within six blocks and right-click the computer for controls. Clips from 1.7.0 only contain pixels and always open on the monitor.
 
-Back up `security.yml` and `recordings` with the worlds. Saved clips work after a restart. Live view and new recording require the camera chunk to be loaded. Packing a computer keeps the archive. **Confirming camera removal erases its recordings.**
+New clips store camera direction, time of day, weather, the visible block states sampled at the beginning and the movement of up to 64 visible players per sample. Playback uses Minecraft’s world rendering and private animated figures with player heads, names and outfit colors. Player motion is sampled five times per second and interpolated between samples. Full-screen playback hides nearby live players and sends changed block appearances only to the viewer. Parts of the world outside the captured area reflect the current map. Changes during a clip, sign text, inventory contents, exact skins, audio and client shaders are not recorded. Use the monitor for the original pixel sequence.
+
+A loaded camera starts recording when it sees a player within its range and finishes two seconds after the last sighting or when the clip fills. By default, each camera looks up to 16 blocks away and keeps its 12 latest clips of up to 15 seconds each. Owners can have eight cameras and four computers. Change these limits under **Settings → Security**.
+
+Back up `security.yml`, `recordings` and the worlds together. Saved clips work after a restart. New recordings require a loaded camera chunk. Packing a computer keeps the archive. **Confirming camera removal erases its recordings.**
 
 ## Clothing and street food
 
@@ -201,7 +208,7 @@ Staff can open **NPC settings** using the comparator on either service screen. R
 
 ## Verification
 
-Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 91 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
+Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 98 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
 
 To rebuild the overlay, use Node 24, FFmpeg with libvorbis and Python 3. Run **npm install --prefix pack --no-save pngjs@7**, **node pack/preview.mjs**, **node pack/garage-preview.mjs**, **node pack/hand-preview.mjs** and **python pack/package.py** in order from the project root. The optional vehicle import script accepts the original archive. Converted models are included. Preview images use a separate renderer.
 
@@ -209,7 +216,8 @@ To rebuild the overlay, use Node 24, FFmpeg with libvorbis and Python 3. Run **n
 
 - Join with no local overlay, accept the prompt and check the Level Check artwork. Rejoin with resource packs disabled and verify the disconnect.
 - Trade between two accounts. Edit an offer after one confirmation, cancel with Escape, then complete a swap and a gift. Check the recipient inventory when full.
-- Walk across a camera's view, leave the scene, restart and play the clip from its linked computer. Verify another account cannot access the footage.
+- Walk across a camera's view, leave the scene, restart and play the clip from its linked computer. Check full-screen and monitor playback. Verify another account cannot access the footage or see the replay figures.
+- Test Shift, disconnect and server restart in full screen. Verify location, game mode and flight permissions after return. Check compatibility with other teleport and spectator restrictions before rollout.
 - Buy a vending snack and check the bank balance, use the final water level in a cauldron twice, and compare the FBI boots equipped and unequipped.
 - Try both plot directory links as a visitor and an owner. Check an expired payment button after a new request from the same player.
 

@@ -119,7 +119,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          regrowth = new Regrowth(this);
          staffMenu = new StaffMenu(this,commands);
 
-         for (String name : List.of("city", "plot", "plotwand", "plottp", "trade", "plotinfo", "prefix", "minetopia", "payment")) {
+         for (String name : List.of("city", "plot", "plotwand", "plottp", "cctv", "trade", "plotinfo", "prefix", "minetopia", "payment")) {
             Objects.requireNonNull(this.getCommand(name)).setExecutor(commands);
             this.getCommand(name).setTabCompleter(commands);
          }
@@ -135,6 +135,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          vending.load();
          Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(vending::tick), 5L, 20L);
          security.load();
+         for(Player online:Bukkit.getOnlinePlayers())security.recover(online);
          Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(security::tick), 4L, 1L);
          cars.load();
          Bukkit.getScheduler().runTaskTimer(this, () -> {safeTick(cars::tick); safeTick(guns::tick);safeTick(cuffs::tick);}, 1L, 1L);
@@ -177,10 +178,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.7.0.yml");
+      var backup=file.resolveSibling("config.before-1.7.1.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.7.0.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.7.1.yml.");
    }
 
    private void schedule() {
@@ -509,6 +510,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    @EventHandler
    public void join(PlayerJoinEvent e) {
       try {
+         security.recover(e.getPlayer());
          this.profile(e.getPlayer());
          this.bank.recover(e.getPlayer());
          trading.recover(e.getPlayer());

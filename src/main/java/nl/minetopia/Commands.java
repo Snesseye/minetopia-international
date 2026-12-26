@@ -104,6 +104,9 @@ public final class Commands implements CommandExecutor, TabCompleter {
                this.plugin.tell(p, "&bLeft click &7corner one • &bRight click &7corner two.");
                break;
             }
+            case "cctv":
+               this.plugin.security().playback(this.player(sender),args);
+               break;
             case "trade":
                this.plugin.trading().answer(this.player(sender),args);
                break;
@@ -587,6 +590,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
             case "city" -> staff ? List.of("add", "color", "mayor", "remove", "register", "list", "help") : List.of("register", "list", "help");
             case "plot" -> staff ? List.of("create", "import", "expand", "delete", "owner", "member", "help") : List.of("owner", "member", "help");
             case "prefix" -> staff ? List.of("grant", "revoke") : List.of();
+            case "cctv" -> List.of("pause","play","back","forward","restart","exit");
             case "trade" -> List.of("accept","decline","cancel");
             case "payment" -> List.of("confirm", "decline");
             case "minetopia" -> staff ? List.of("config", "mint", "balance", "fitness", "help") : List.of("help");
