@@ -124,8 +124,11 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
             this.getCommand(name).setTabCompleter(commands);
          }
 
+         var teleporters=new Teleporters(this);
+         var station=Objects.requireNonNull(getCommand("teleporter"));
+         station.setExecutor(teleporters);station.setTabCompleter(teleporters);
          var pack=new CityPack(this);
-         for (Listener listener : List.of(pack,cuffs, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
+         for (Listener listener : List.of(pack,cuffs,teleporters, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
             this.getServer().getPluginManager().registerEvents(listener, this);
          }
 
@@ -178,10 +181,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.7.1.yml");
+      var backup=file.resolveSibling("config.before-1.7.2.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.7.1.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.7.2.yml.");
    }
 
    private void schedule() {

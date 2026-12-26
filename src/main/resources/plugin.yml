@@ -1,11 +1,15 @@
 name: Minetopia
-version: 1.7.1
+version: 1.7.2
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
 author: Minetopia
 softdepend: [WorldEdit, FastAsyncWorldEdit, WorldGuard, Vault, Essentials, EssentialsChat, EssentialsSpawn]
 commands:
+  teleporter:
+    description: Create or inspect a sign and iron pressure plate teleporter
+    permission: minetopia.staff
+    usage: /teleporter create|set <world> <x> <y> <z> [yaw pitch] or /teleporter inspect
   cctv:
     description: Control the current full-screen Sentinel feed
     usage: /cctv pause|play|back|forward|restart|exit

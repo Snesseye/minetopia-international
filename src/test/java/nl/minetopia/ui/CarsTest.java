@@ -113,13 +113,36 @@ class CarsTest {
          for(int i=0;i<13;i++)cars.tick();
       }
       assertTrue(mount.at.getZ()>41.8);
-      assertEquals(66,mount.at.getY());
+      // The occupied stand is a zero-height pivot, above the road inside the pickup.
+      verify(seat).setMarker(true);
+      var stance=Road.stance(mount.at,motor.model());
+      assertEquals(stance.y()+Cars.cushion(motor.model()),mount.at.getY(),.0001);
+      assertTrue(stance.at(motor.model().front)>=66-.0001);
+      assertTrue(stance.at(-motor.model().rear)>=65-.0001);
       verify(seat,times(1)).eject(); // restore only
       var capture=org.mockito.ArgumentCaptor.forClass(String.class);
       verify(data,atLeast(2)).set(eq(Gear.key("vehicle")),eq(STRING),capture.capture());
       assertTrue(Motor.decode(capture.getValue()).fuel()<5*Motor.LITRE);
       verify(world).playSound(any(Location.class),eq("minetopia:engine.start"),any(SoundCategory.class),floatThat(v->v>0 && v<.09f),anyFloat());
       verify(world).playSound(any(Location.class),eq("minetopia:engine.run"),any(SoundCategory.class),floatThat(v->v>0 && v<.1f),anyFloat());
+   }
+   @Test void roofAndWindowsClearTheDriverInEveryModel(){
+      for(var m:Motor.Model.values()){
+         double pivot=Cars.cushion(m),eye=1.62-.6+pivot;
+         double sill=switch(m){case RAM->1.19;case COMPACT->.82;default->1.03;};
+         double roof=switch(m){case RAM->1.72;case MUSTANG->1.60;case COMPACT->1.58;case CORVETTE->2;};
+         assertTrue(eye>sill+.07,m.id());
+         assertTrue(1.91-.60+pivot+.065<roof,m.id());
+         for(double angle:new double[]{0,.22,-.22}){
+            var body=Cars.pose(m,0,45,pivot,0,angle);
+            assertEquals(0,body.getTranslation().y+pivot,.0001);
+            for(int part:new int[]{1,2}){
+               var axle=Cars.pose(m,part,45,pivot,1,angle);
+               double bottom=axle.getTranslation().y+pivot-m.radius*m.scaleY/2.4*Math.cos(angle);
+               assertEquals((part==1?m.front:-m.rear)*Math.sin(angle),bottom,.0001);
+            }
+         }
+      }
    }
    @Test void rollingAxlesTurnWithBodyWhileDriverStaysCentered(){
       for(var model:Motor.Model.values())for(int yaw:new int[]{0,48,90,180,-90}){

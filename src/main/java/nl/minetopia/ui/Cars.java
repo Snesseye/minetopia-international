@@ -40,7 +40,9 @@ public final class Cars implements Listener {
       final UUID owner;
       final List<Interaction> hitboxes=new ArrayList<>();
       final List<ItemDisplay> meshes=new ArrayList<>(3);
-      double roll;
+      double roll,seatLift;
+      Road.Stance stance;
+      Location base(){return seat.getLocation().clone().subtract(0,seatLift,0);}
       Motor motor;
       Location synced;
       double speed;
@@ -100,6 +102,18 @@ public final class Cars implements Listener {
       return stack;
    }
 
+   // An avatar attaches 0.60 above its feet and looks from 1.62.
+   // These pivots put eyes in the actual windscreen opening of each mesh.
+   static double cushion(Model m){
+      return switch(m){case RAM->.33;case MUSTANG->.19;case COMPACT->.165;case CORVETTE->.22;};
+   }
+   private static void size(ArmorStand seat,Model type){
+      seat.setSmall(true);
+      var attr=Registry.ATTRIBUTE.get(NamespacedKey.minecraft("scale"));
+      if(attr==null)attr=Registry.ATTRIBUTE.get(NamespacedKey.minecraft("generic.scale"));
+      if(attr!=null && seat.getAttribute(attr)!=null)
+         seat.getAttribute(attr).setBaseValue(cushion(type)/.9875);
+   }
    private void tagSeat(ArmorStand seat,UUID owner,Motor motor) {
       seat.setVisible(false);
       seat.setSmall(true);
@@ -113,10 +127,7 @@ public final class Cars implements Listener {
       seat.setRemoveWhenFarAway(false);
       for (EquipmentSlot slot:List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET,EquipmentSlot.HAND,EquipmentSlot.OFF_HAND))
          for (ArmorStand.LockType lock:ArmorStand.LockType.values()) seat.addEquipmentLock(slot,lock);
-      // The scale key was shortened after the first 1.21 releases.
-      var attribute=Registry.ATTRIBUTE.get(NamespacedKey.minecraft("scale"));
-      if(attribute==null) attribute=Registry.ATTRIBUTE.get(NamespacedKey.minecraft("generic.scale"));
-      if(attribute!=null && seat.getAttribute(attribute)!=null)seat.getAttribute(attribute).setBaseValue(.21);
+      size(seat,motor.model());
       var data=seat.getPersistentDataContainer();
       data.set(DATA,PersistentDataType.STRING,motor.encode());
       data.set(OWNER,PersistentDataType.STRING,owner.toString());
@@ -154,12 +165,13 @@ public final class Cars implements Listener {
    }
 
    private boolean clear(Player p,Location pos,Model type,Car self,boolean placing) {
-      for(Car other:seats.values()) if(other!=self && other.seat.isValid() && Road.overlaps(pos,type,other.seat.getLocation(),other.motor.model()))return false;
+      for(Car other:seats.values()) if(other!=self && other.seat.isValid() && Road.overlaps(pos,type,other.base(),other.motor.model()))return false;
       return road.clear(p,pos,type,placing);
    }
    private void attach(ArmorStand seat,UUID owner,Motor motor) {
       if(seats.containsKey(seat.getUniqueId()))return;
       Car car=new Car(seat,owner,motor);
+      if(seat.isMarker())car.seatLift=cushion(motor.model());
       seats.put(seat.getUniqueId(),car);
       targets.put(seat.getUniqueId(),car);
       if(plugin.active(seat.getWorld()))render(car);
@@ -169,7 +181,7 @@ public final class Cars implements Listener {
    }
    private void render(Car car) {
       clearVisuals(car);
-      var pos=car.seat.getLocation();
+      var pos=car.base();
       pos.setYaw(0);pos.setPitch(0);
       var id="axle_"+car.motor.model().id();
       for(String part:List.of("drive_"+car.motor.displayId(),id+"_front",id+"_rear")){
@@ -214,20 +226,29 @@ public final class Cars implements Listener {
       return Math.clamp(distance/model.radius,-3.10,3.10);
    }
    static Transformation pose(Model m,int part,float yaw,double lift,double roll){
+      return pose(m,part,yaw,lift,roll,0);
+   }
+   static Transformation pose(Model m,int part,float yaw,double lift,double roll,double angle){
       double along=part==1?m.front:part==2?-m.rear:0;
       double y=part==0?0:m.radius*m.scaleY/2.4;
-      return new Transformation(new Vector3f((float)(Road.x(yaw)*along),(float)(y-lift),(float)(Road.z(yaw)*along)),
-         new Quaternionf().rotationY((float)-Math.toRadians(yaw)),new Vector3f(2.4f,m.scaleY,2.4f),
+      double z=along*Math.cos(angle)-y*Math.sin(angle);
+      double height=y*Math.cos(angle)+along*Math.sin(angle)-lift;
+      return new Transformation(new Vector3f((float)(Road.x(yaw)*z),(float)height,(float)(Road.z(yaw)*z)),
+         new Quaternionf().rotationY((float)-Math.toRadians(yaw)).rotateX((float)-angle),new Vector3f(2.4f,m.scaleY,2.4f),
          new Quaternionf().rotationX(part==0?0:(float)roll));
    }
    private void sync(Car car) {
-      Location pos=car.seat.getLocation();
-      if(car.meshes.size()!=3 || pos.equals(car.synced))return;
+      Location pos=car.base();
+      if(car.meshes.size()!=3)return;
+      if(pos.equals(car.synced) && car.driver!=null && ticks%10!=0)return;
+      Model type=car.motor.model();
+      Road.Stance stance=Road.stance(pos,type);
+      if(pos.equals(car.synced) && stance.equals(car.stance))return;
       float yaw=pos.getYaw()+cfg().getInt("cars.model-yaw-offset",0);
       if(car.driver!=null && car.synced!=null)
          car.roll=(car.roll+wheelStep(car.motor.model(),car.synced,pos))%(2*Math.PI);
       Location root=pos.clone();
-      root.setYaw(0);root.setPitch(0);
+      root.setYaw(0);root.setPitch(0);root.setY(stance.y());
       for(int i=0;i<car.meshes.size();i++){
          var d=car.meshes.get(i);
          boolean mounted=car.driver!=null && mount(car.seat,d);
@@ -235,17 +256,19 @@ public final class Cars implements Listener {
             if(d.isInsideVehicle())d.leaveVehicle();
             d.teleport(root);
          }
-         if(i!=0 || car.synced==null || car.synced.getYaw()!=pos.getYaw() || !mounted){
-            d.setTransformation(pose(car.motor.model(),i,yaw,mounted?car.seat.getHeight():0,car.roll));
+         if(i!=0 || car.synced==null || car.synced.getYaw()!=pos.getYaw() || !mounted || !stance.equals(car.stance)){
+            double attachment=car.seatLift!=0?car.seatLift:car.seat.getHeight();
+            double lift=mounted?pos.getY()+attachment-stance.y():0;
+            d.setTransformation(pose(type,i,yaw,lift,car.roll,stance.angle()));
             d.setInterpolationDelay(0);
          }
       }
       double offset=(car.motor.model().length-car.motor.model().width)/2;
       for(int i=0;i<car.hitboxes.size();i++){
          double dist=(i-1)*offset;
-         car.hitboxes.get(i).teleport(pos.clone().add(Road.x(pos.getYaw())*dist,0,Road.z(pos.getYaw())*dist));
+         car.hitboxes.get(i).teleport(pos.clone().add(Road.x(pos.getYaw())*dist,stance.at(dist)-pos.getY(),Road.z(pos.getYaw())*dist));
       }
-      car.synced=pos;
+      car.stance=stance;car.synced=pos;
    }
    private void clearVisuals(Car car) {
       for(var d:car.meshes){targets.remove(d.getUniqueId());d.remove();}
@@ -270,6 +293,12 @@ public final class Cars implements Listener {
          Motor motor=Motor.decode(raw);
          UUID owner=UUID.fromString(data.get(OWNER,PersistentDataType.STRING));
          seat.eject();
+         if(seat.isMarker()){
+            // A chunk can be saved while occupied. Normalize the raised pivot once.
+            var base=seat.getLocation().clone().subtract(0,cushion(motor.model()),0);
+            seat.setMarker(false);
+            if(!seat.teleport(base))seat.setMarker(true);
+         }
          seat.setGravity(false);
          seat.setVelocity(new Vector());
          attach(seat,owner,motor);
@@ -409,18 +438,35 @@ public final class Cars implements Listener {
       if(!enabled() || !nearby(p,car))throw new IllegalArgumentException("The car is unavailable.");
       if(cfg().getBoolean("cars.owner-lock",true) && !owner(p,car))throw new IllegalArgumentException("This car is locked.");
       if(car.motor.fuel()<=0)throw new IllegalArgumentException("Empty tank. Right-click with gasoline first.");
-      if(!clear(p,car.seat.getLocation(),car.motor.model(),car,false))throw new IllegalArgumentException("Check the road and plot access before driving.");
+      var base=car.base();
+      var model=car.motor.model();
+      if(!clear(p,base,model,car,false))throw new IllegalArgumentException("Check the road and plot access before driving.");
       p.closeInventory();
       trunks.close(car.motor.serial());
-      car.seat.setGravity(!motionDriver.direct(car.seat));
-      if(!car.seat.addPassenger(p)){car.seat.setGravity(false);throw new IllegalArgumentException("Could not take the driver's seat.");}
+      var seat=car.seat;
+      boolean direct=motionDriver.direct(seat);
+      if(direct){
+         // A marker has zero passenger height even on servers that ignore stand scale.
+         var start=seat.getLocation().clone();
+         var pivot=base.clone();pivot.setY(Road.stance(base,model).y()+cushion(model));
+         seat.setMarker(true);
+         if(!motionDriver.move(seat,start,pivot)){
+            seat.setMarker(false);seat.setGravity(false);seat.setVelocity(new Vector());
+            throw new IllegalArgumentException("Try boarding again.");
+         }
+         car.seatLift=cushion(model);
+      }else{
+         size(seat,model);
+      }
+      seat.setGravity(!direct);
+      if(!seat.addPassenger(p)){park(car);throw new IllegalArgumentException("Could not take the driver's seat.");}
       car.speed=0;
       car.gear=0;
       car.manual=!road.keyboard();
       car.driver=p.getUniqueId();
       car.synced=null;
       sync(car);
-      if(car.synced==null)car.synced=car.seat.getLocation();
+      if(car.synced==null)car.synced=car.base();
       plugin.tell(p,road.keyboard()?"&fW/S &7drive and reverse • &fA/D &7steer • &fSpace &7brake • &fShift &7park • &fF &7cruise":
          "&fF &7cycles drive, stop, reverse and stop • Look to steer • &fShift &7park");
       engine(car,"start",.85f,1);
@@ -469,6 +515,12 @@ public final class Cars implements Listener {
          if(!car.seat.getPassengers().isEmpty())car.seat.eject();
          car.seat.setVelocity(new Vector());
          car.seat.setGravity(false);
+         if(car.seatLift!=0){
+            var base=car.base();
+            if(car.seat.teleport(base)){
+               car.seat.setMarker(false);car.seatLift=0;
+            }
+         }
       }
    }
    public void tick() {
@@ -496,7 +548,7 @@ public final class Cars implements Listener {
    private void move(Car car) {
       var seat=car.seat;
       var p=Bukkit.getPlayer(car.driver);
-      Location here=seat.getLocation();
+      Location here=car.base();
       var spec=car.motor.specs(cfg());
       if(!motionDriver.direct(seat) && car.synced!=null && car.synced.getWorld()==here.getWorld()){
          double travel=Math.hypot(here.getX()-car.synced.getX(),here.getZ()-car.synced.getZ());
@@ -520,7 +572,7 @@ public final class Cars implements Listener {
          double floor=road.surface(p,target,car.motor.model(),false);
          if(!Double.isFinite(floor)){blocked=true;break;}
          target.setY(floor);
-         for(Car other:seats.values())if(other!=car && other.seat.isValid() && Road.overlaps(target,car.motor.model(),other.seat.getLocation(),other.motor.model())){
+         for(Car other:seats.values())if(other!=car && other.seat.isValid() && Road.overlaps(target,car.motor.model(),other.base(),other.motor.model())){
             blocked=true;break;
          }
          if(blocked)break;
@@ -532,12 +584,17 @@ public final class Cars implements Listener {
          seat.setVelocity(new Vector());
       } else {
          car.speed=motion.speed();
-         if(distance!=0 && motionDriver.move(seat,here,target)) {
+         if(distance!=0 && car.seatLift!=0){
+            target.setY(Road.stance(target,car.motor.model()).y()+car.seatLift);
+         }
+         if(distance!=0 && motionDriver.move(seat,seat.getLocation(),target)) {
             car.save(car.motor.travel(Math.abs(distance),spec));
          } else if(distance==0 && !motionDriver.direct(seat))seat.setVelocity(new Vector(0,seat.getVelocity().getY(),0));
       }
       if(cfg().getBoolean("cars.exhaust-particles",true) && ticks%(Math.abs(car.speed)<1?12:5)==0){
-         var at=seat.getLocation();
+         var at=car.base();
+         var back=Road.stance(at,car.motor.model());
+         at.setY(back.at(-car.motor.model().length*.5));
          at.setYaw(at.getYaw()+cfg().getInt("cars.model-yaw-offset",0));
          for(var tip:exhaust(at,car.motor.model()))
             tip.getWorld().spawnParticle(Particle.SMOKE,tip,0,-Road.x(at.getYaw()),.48,-Road.z(at.getYaw()),.043);

@@ -61,6 +61,27 @@ class RoadTest {
       when(surface.getType()).thenReturn(Material.OAK_FENCE);
       assertFalse(road.clear(p,here,Model.RAM,false));
    }
+   @Test void pickupCrossesDownACurbWithRearTyresOnHigherRoad(){
+      var curb=mock(Block.class);
+      when(curb.getBoundingBox()).thenReturn(new BoundingBox(0,65,0,16,66,5));
+      when(world.getBlockAt(anyInt(),eq(65),intThat(z->z<5))).thenReturn(curb);
+      for(var m:Model.values()){
+         for(double height:new double[]{.0625,.5,1.0}){
+            when(curb.getBoundingBox()).thenReturn(new BoundingBox(0,65,0,16,65+height,5));
+            var down=Road.stance(here,m);
+            assertTrue(down.angle()<0);
+            assertEquals(65+height,down.at(-m.rear),1e-5);
+            assertTrue(down.at(m.front)>=65-.0001);
+            var reverse=here.clone();reverse.setYaw(180);
+            var up=Road.stance(reverse,m);
+            assertTrue(up.angle()>0);
+            assertEquals(65+height,up.at(m.front),1e-5);
+            assertTrue(up.at(-m.rear)>=65-.0001);
+            var flat=Road.stance(here.clone().add(0,0,3),m);
+            assertEquals(65,flat.y());assertEquals(0,flat.angle());
+         }
+      }
+   }
    @Test void respectPrivatePlotsAndUnloadedChunks() {
       var plot=mock(Plot.class);
       when(plots.at(any())).thenReturn(plot);

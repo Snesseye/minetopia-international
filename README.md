@@ -1,16 +1,16 @@
-# Minetopia 1.7.1
+# Minetopia 1.7.2
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.7.1) or find both files in [release](release/).
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.7.2) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
 
-**Server version 1.7.1 uses the existing 1.7.0 client overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Server version 1.7.2 uses the existing 1.7.0 client overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
 
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.7.1.jar` in that directory. Keep the existing data folder and restart.
-3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.7.1.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.7.2.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.7.2.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
 
@@ -59,6 +59,27 @@ Back up `security.yml`, `recordings` and the worlds together. Saved clips work a
 For a **Night Bite** vending machine, use **/mt config → Item cabinet**. Enable public building for street placement, then right-click a solid floor with two clear blocks above it. Customers right-click the machine, select a flat food icon and confirm the bank charge. Set the six prices in **Settings → Vending**. Staff can sneak and right-click to pack the machine. Do this before uninstalling to remove its two barrier blocks.
 
 Players can fill glass bottles from protected water cauldrons without lowering the water level. Bucket and building rules still apply.
+
+## Iron plate teleporters
+
+Existing stations work without a setup command or database. Walk across a **heavy weighted pressure plate** made of iron. The plugin reads both faces of signs up to three blocks above the plate, directly above or one block north, south, east or west. It also checks signs beside the plate at the same height. A colored title is supported. A plain sign matching the Graydale example reads
+
+```text
+[Teleporter]
+GRAYDALE
+-375;79;-256
+-3;-95
+```
+
+The title can also be `Teleporter`. Line two is the loaded world name, matched without regard to case, or a unique registered city name. Line three contains X, Y and Z. Integer X and Z select the center of the destination block. A decimal coordinate preserves its exact position. The optional fourth line uses **pitch then yaw**. Leave it empty to keep the direction of travel.
+
+Staff with `minetopia.staff` can write the sign by hand or use **/teleporter** for clickable command help. Ordinary players can ride without a permission.
+
+- Aim at a solid floor with a free space behind it, an existing iron plate, or a blank sign. Run `/teleporter create GRAYDALE -375 79 -256 -95 -3`. On the floor this builds a plate and a sign facing you. On a sign it fills in the text, leaving the plate placement to you. The command accepts optional **yaw then pitch** and writes the legacy order automatically.
+- Aim at an existing sign and run `/teleporter set <world> <x> <y> <z> [yaw pitch]` to change it.
+- Aim at the plate or sign and run `/teleporter inspect` to check the destination.
+
+The server checks world availability, generated terrain, border, plot access and safe footing. It can adjust the landing one block up or down. Dismount first. Handcuffed players and spectators cannot travel. Stepping onto a second plate on arrival does not immediately trigger a return trip. Step off before using it again.
 
 ## Plot directory
 
@@ -152,7 +173,7 @@ Contents follow the car ID through packing, tuning, restarts and transfers. **Em
 | Auxiliary tank | 20 L extra capacity. Use any fuel above the base capacity before removing it. |
 | Rear spoiler | Visible wing and 15% faster steering |
 
-The driver, chassis and both axles travel on the same seat while driving. The wheels turn with distance and change direction in reverse. Each car has a single centered steering wheel. On servers with WASD support, **F** also starts cruise mode. Look to steer. Further presses brake, reverse and return to WASD. The driving system samples the ground under the car for carpet, slabs and single-block rises. Two-block walls, fences, other cars, unloaded chunks and plots without access can stop movement. Abrupt steep stairs may exceed the clearance of the wheelbase. On older server mappings the plugin falls back to native vehicle physics, which may handle steps differently.
+The driver, chassis and both axles travel on the same seat while driving. Each model has its own seat height. The car reads road height at both ends and pitches with the curb, including when parked. Existing parked cars use the new seating when you enter them. The wheels turn with distance and change direction in reverse. Each car has a single centered steering wheel. On servers with WASD support, **F** also starts cruise mode. Look to steer. Further presses brake, reverse and return to WASD. The driving system samples the ground under the car for carpet, slabs and single-block rises. Two-block walls, fences, other cars, unloaded chunks and plots without access can stop movement. Abrupt steep stairs may exceed the clearance of the wheelbase. On older server mappings the plugin falls back to native vehicle physics, which may handle steps differently.
 
 Exhaust smoke comes from the modeled tailpipes, with one outlet on the compact and two on the other cars. It increases while driving and stops on parking. Toggle **Settings → Cars → Exhaust particles**. Nearby players hear the engine start, idle, rev and stop. **Settings → Cars → Engine sound** toggles audio. **Engine volume** accepts 0 to 1. The engine plays at 16% of its previous volume setting, including on upgraded servers. The client uses its Friendly Creatures sound slider. The pitch changes with model, speed and the V8 upgrade.
 
@@ -208,11 +229,14 @@ Staff can open **NPC settings** using the comparator on either service screen. R
 
 ## Verification
 
-Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 98 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
+Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 105 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
 
 To rebuild the overlay, use Node 24, FFmpeg with libvorbis and Python 3. Run **npm install --prefix pack --no-save pngjs@7**, **node pack/preview.mjs**, **node pack/garage-preview.mjs**, **node pack/hand-preview.mjs** and **python pack/package.py** in order from the project root. The optional vehicle import script accepts the original archive. Converted models are included. Preview images use a separate renderer.
 
 ### Multiplayer checks before rollout
+
+- Walk onto an existing iron teleporter with another player. Check the destination and facing, then create a station, restart, and repeat. Try a blocked landing and a station leading to another plate.
+- Check every car from first person and F5 on level ground. Stop with the rear axle on a curb and the front on a lower road. Reverse, park, reload the chunk and re-enter.
 
 - Join with no local overlay, accept the prompt and check the Level Check artwork. Rejoin with resource packs disabled and verify the disconnect.
 - Trade between two accounts. Edit an offer after one confirmation, cancel with Escape, then complete a swap and a gift. Check the recipient inventory when full.

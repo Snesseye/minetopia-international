@@ -62,8 +62,49 @@ final class Road {
       return Double.isFinite(surface(driver,pos,type,placing));
    }
 
-   // The centre chooses the new road height. Allow the front and rear to
-   // straddle the transition until the middle has crossed it.
+   // The centre gives the reference height for the next collision probe.
+   // Suspension is solved separately at the tyres, including when parked.
+   record Stance(double y,double angle) {
+      double at(double along){return y+along*Math.sin(angle);}
+   }
+   static Stance fit(Model m,double center,double front,double rear){
+      double grade=Math.clamp((front-rear)/(m.front+m.rear),-.235,.235);
+      double base=Math.max(front-grade*m.front,rear+grade*m.rear);
+      // Keep the sill clear on a crest without pushing a wheel below the road.
+      if(base<center-.10){
+         base=center-.10;
+         grade=Math.clamp(grade,(front-base)/m.front,(base-rear)/m.rear);
+      }
+      return new Stance(base,Math.asin(grade));
+   }
+   static Stance stance(Location pos,Model type){
+      World w=pos.getWorld();
+      double y=pos.getY();
+      if(w==null || !w.isChunkLoaded(pos.getBlockX()>>4,pos.getBlockZ()>>4))return new Stance(y,0);
+      double center=ground(w,pos.getX(),y,pos.getZ(),1.26,1.13);
+      if(!Double.isFinite(center))return new Stance(y,0);
+      double dx=x(pos.getYaw()),dz=z(pos.getYaw());
+      double front=Double.NEGATIVE_INFINITY,rear=front;
+      double track=type.width*.5-.14;
+      // Include the tyre edges and the bumpers. A wheel may still be on a
+      // curb for more than a block after the driver has crossed its edge.
+      for(int end:new int[]{-1,1}){
+         double axle=end>0?type.front:type.rear;
+         for(double offset:new double[]{axle-type.radius,axle,axle+type.radius,type.length*.5-.04}){
+            double along=offset*end;
+            for(int j=-1;j<=1;j++){
+               double px=pos.getX()+dx*along+dz*track*j,pz=pos.getZ()+dz*along-dx*track*j;
+               if(!w.isChunkLoaded((int)Math.floor(px)>>4,(int)Math.floor(pz)>>4))return new Stance(y,0);
+               double h=ground(w,px,center,pz,1.26,1.13);
+               if(!Double.isFinite(h))continue;
+               if(end>0)front=Math.max(front,h);else rear=Math.max(rear,h);
+            }
+         }
+      }
+      if(!Double.isFinite(front)||!Double.isFinite(rear))return new Stance(y,0);
+      return fit(type,center,front,rear);
+   }
+
    double surface(Player driver,Location pos,Model type,boolean placing) {
       World w=pos.getWorld();
       double dx=x(pos.getYaw()), dz=z(pos.getYaw()),y=pos.getY();
