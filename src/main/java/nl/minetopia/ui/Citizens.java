@@ -263,7 +263,6 @@ public final class Citizens implements Listener {
       var s=ui.screen(p,45,(mayor?"City registry":"Level check")+"  /  "+city.name(),null);
       s.live=()->{ if (!valid(p,npc) || mayor!=role(npc).equals("mayor")) p.closeInventory(); };
       var inv=s.getInventory();
-      for (int i:new int[]{0,1,7,8,9,17,27,35,36,37,43,44}) inv.setItem(i,item(ui.pane(p)," "));
       inv.setItem(4,ui.head(p.getUniqueId(),"&f"+p.getName(),accent+"Level  &f"+plugin.level(profile)));
       ui.button(s,40,item(Material.BARRIER,"&cClose"),click->p.closeInventory());
       if(p.hasPermission("minetopia.staff"))ui.button(s,42,item(Material.COMPARATOR,"&bNPC settings","&7Name, uniform, service and gaze"),click->settings(p,npc));

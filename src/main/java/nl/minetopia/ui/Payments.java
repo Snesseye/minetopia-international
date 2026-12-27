@@ -91,7 +91,6 @@ public final class Payments implements Listener {
 
    private void people(Player p, Location l, int page) {
       Menus.Screen screen = ui.screen(p,54,"&8Terminal  /  &5Customers",null);
-      var inv = screen.getInventory();
       screen.live = new Runnable() {
          List<UUID> previous;
          public void run() {
@@ -103,7 +102,8 @@ public final class Payments implements Listener {
             previous = ids;
             int last = Math.max(0,(ids.size()-1)/28);
             int current = Math.min(page,last);
-            for (int i=0; i<54; i++) inv.setItem(i,item(Material.GRAY_STAINED_GLASS_PANE," "));
+            var inv = screen.getInventory();
+            inv.clear();
             screen.actions.clear();
             inv.setItem(4,item(Material.PURPUR_STAIRS,"&d&lSelect a customer",
                "&7Within &f" + plugin.getConfig().getDouble("payments.radius",10) + " blocks &8• &f" + ids.size() + " nearby",
@@ -117,7 +117,10 @@ public final class Payments implements Listener {
             if (current>0) ui.button(screen,45,item(Material.ARROW,"&fPrevious"), c -> people(p,l,current-1));
             if (current<last) ui.button(screen,53,item(Material.ARROW,"&fNext"), c -> people(p,l,current+1));
             ui.button(screen,49,item(Material.BARRIER,"&cClose"), c -> p.closeInventory());
-            MenuArt.decorate(screen);
+            if (p.getOpenInventory().getTopInventory().getHolder()==screen) {
+               MenuArt.decorate(screen);
+               p.getOpenInventory().setTitle(MenuArt.layout(screen));
+            }
          }
       };
       screen.live.run();

@@ -23,15 +23,40 @@ public final class MenuArt {
       if(s.contains("trade")||s.contains("identity")||s.contains("citizens"))return 11;
       return 0;
    }
-   public static String title(String raw,int size){
-      int theme=theme(raw);
+   public static String title(String raw){
       String name=ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&',raw)).replace("Minetopia  /  ","").replace("  /  "," / ");
-      if(name.length()>24)name=name.substring(0,23)+"…";
-      return "§f\ue600"+(char)(0xe610+theme*6+size/9-1)+"\ue601§f"+name;
+      return name.length()>24?name.substring(0,23)+"…":name;
+   }
+
+   // Overlay only unused 18px cells. The inventory, its buttons and all storage
+   // slots retain the client's own textures. Match the advances in interface.mjs.
+   static String layout(Menus.Screen screen){
+      var inv=screen.getInventory();
+      BitSet visible=(BitSet)screen.openSlots.clone();
+      for(int i=0;i<inv.getSize();i++){
+         var item=inv.getItem(i);
+         if(item!=null && !item.getType().isAir())visible.set(i);
+      }
+      return layout(screen.title,inv.getSize(),visible);
+   }
+   static String layout(String name,int size,BitSet visible){
+      if(visible.nextClearBit(0)>=size)return name;
+      var out=new StringBuilder("§f");
+      for(int i=0;i<size;i++){
+         if(visible.get(i))out.append('\ue601'); // advance one slot
+         else out.append('\ue600').append((char)(0xe610+i/9)); // -1, then 18 + font spacing
+         if(i%9==8)out.append('\ue602'); // back to the title's left edge
+      }
+      return out.append("§x§4§0§4§0§4§0").append(name).toString();
    }
    static String icon(Material m,String label,int theme){
       String s=label.toLowerCase(Locale.ROOT);
-      if(s.isBlank())return "tile_"+THEMES[theme];
+      if(s.isBlank())return null;
+      if(s.equals("service npcs"))return "ui_identity";
+      if(s.equals("permit desk"))return "ui_guide";
+      if(s.equals("citizens"))return "ui_user";
+      if(s.equals("vehicle garage"))return "ui_garage";
+      if(s.equals("image boards"))return "ui_image";
       if(s.startsWith("+ "))return "ui_plus";
       if(s.startsWith("− "))return "ui_minus";
       if(s.startsWith("upgrade to level"))return "ui_up";
@@ -88,23 +113,16 @@ public final class MenuArt {
       };
       return symbol==null?null:"ui_"+symbol;
    }
-   private static final Map<String,ItemStack> tiles=new HashMap<>();
    static void decorate(Menus.Screen screen){
       var inv=screen.getInventory();
       for(int slot=0;slot<inv.getSize();slot++){
+         if(screen.openSlots.get(slot))continue;
          var old=inv.getItem(slot);
          if(old==null || !old.hasItemMeta())continue;
          var before=old.getItemMeta();
          if(Wardrobe.piece(old) || before.hasCustomModelData() || !before.hasDisplayName() || before instanceof org.bukkit.inventory.meta.SkullMeta skull && skull.getOwnerProfile()!=null)continue;
          String id=icon(old.getType(),ChatColor.stripColor(before.getDisplayName()),screen.theme);
          if(id==null)continue;
-         if(id.startsWith("tile_")){
-            inv.setItem(slot,tiles.computeIfAbsent(id,key->{
-               var tile=Gear.model(new ItemStack(Material.PAPER),key);
-               var meta=tile.getItemMeta();meta.setHideTooltip(true);tile.setItemMeta(meta);return tile;
-            }));
-            continue;
-         }
          var art=Gear.model(new ItemStack(Material.PAPER,old.getAmount()),id);
          var meta=art.getItemMeta();meta.setDisplayName(before.getDisplayName());meta.setLore(before.getLore());
          art.setItemMeta(meta);inv.setItem(slot,art);

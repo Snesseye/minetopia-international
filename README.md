@@ -1,15 +1,17 @@
-# Minetopia 1.8.0
+# Minetopia 1.8.1
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.8.0) or find both files in [release](release/).
+Menus keep the vanilla chest frame and use small colored item icons. Only unused menu slots are hidden. Storage, both trade offers and the nine-slot **Trash** tray keep their normal slots.
+
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.8.1) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
 
-**Server version 1.8.0 requires the 1.8.0 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Server version 1.8.1 requires the 1.8.1 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
 
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.8.0.jar` in that directory. Keep the existing data folder and restart.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.8.1.jar` in that directory. Keep the existing data folder and restart.
 3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.8.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
@@ -18,15 +20,15 @@ To roll back after players have used the upgrade, stop the server and restore th
 
 ## Install the Java 1.21–26.4 overlay
 
-Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/2c9a4ac3b818689515e3bfe5e0b2d7a7fa0dad74/Minetopia-1.8.0-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
+Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/fdf7d8bd5d19c9d8f5f766c63591839729bfe187/Minetopia-1.8.1-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
 
-Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `d93d582dd498de85a70f46ebc92a98fd40b92932`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
+Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `adb87762ff0429fcf25756379f8252bfa43854ea`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
 
 The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62242. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef and golden carrot. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward custom items use Minetopia namespaced definitions. The dropper is a deliberate exception across all supported versions. Its block and inventory models are replaced by a 3D trash can, including existing droppers outside cities. Dispensers keep their usual appearance. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
 
 Minecraft's Java 1.21, 26.2 and 26.4 client parsers accepted the pack metadata and model files. This is a client resource-pack compatibility range. The server plugin still targets Spigot 1.21 and Java 21. Mixed-version protocol translation, server runtime compatibility on 26.x and in-game appearance were not tested.
 
-The eight original models and the new gasoline can use a small shared palette. The four vehicle bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the disposal tray, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
+The eight original models and the new gasoline can use a small shared palette. The four vehicle bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the menu icons, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
 
 ## Government permits
 
@@ -250,11 +252,11 @@ Staff can open **NPC settings** using the comparator on either service screen. R
 - **Level check** — Right-click or punch the NPC. Check the quoted cost and bank balance before clicking to claim one level. The bank charge and new level are saved together. Claimed levels persist when you spend money or your condition drops.
 - **Mayor** — Right-click or punch to review your home city. Choose **Register here** to register in the NPC's city. The city staff role and the interactive NPC are separate.
 - **Suitcase** — Hold the custom brown shulker box in the main hand and right-click. Click a stack to transfer it directly between inventories or right-click for one. The 27 slots are stored in the item. Close the menu and drop the case to pass all contents to the next holder. Nested shulker boxes and bundles are blocked. A lost, destroyed or discarded case takes its contents with it.
-- **Trash can** — Right-click a dropper to open **Trash**. **Settings → Services → Trash art** controls the tiled disposal graphic. Click the upper tray with an item on your cursor or shift-click an inventory stack to delete it immediately. Deletion is permanent, including any contents of a discarded suitcase. This is a separate disposal interface. It does not expose the real dropper inventory or automatically erase incoming hopper items.
+- **Trash can** — Right-click a dropper to open **Trash**. The single row contains nine empty slots. The old tiled disposal graphic and its setting have been retired. Click the upper tray with an item on your cursor or shift-click an inventory stack to delete it immediately. Deletion is permanent, including any contents of a discarded suitcase. This is a separate disposal interface. It does not expose the real dropper inventory or automatically erase incoming hopper items.
 
 ## Verification
 
-Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 115 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
+Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
 
 To rebuild the overlay, use Node 24, FFmpeg with libvorbis and Python 3. Run **npm install --prefix pack --no-save pngjs@7**, **node pack/preview.mjs**, **node pack/garage-preview.mjs**, **node pack/hand-preview.mjs** and **python pack/package.py** in order from the project root. The optional vehicle import script accepts the original archive. Converted models are included. Preview images use a separate renderer.
 

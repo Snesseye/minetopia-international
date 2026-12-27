@@ -1,4 +1,4 @@
-// Pixel grids for the private-use font, inventory tiles and standard 64x64 skins.
+// Pixel grids for the private-use font, standard 64x64 skins.
 class Grid {
  constructor(w,h){ this.w=w;this.h=h;this.data=Buffer.alloc(w*h*4) }
  box(x,y,w,h,hex){
@@ -29,24 +29,6 @@ function glyphs() {
  ['47cbe7','b6fdff','4676bc',['....####....','..##wllx##..','.#xl#ll#ld#.','.#lx#ll#xx#.','#wwwllllllx#','#lx#xxxx#xx#','#lx#xxxx#xd#','#lllllllllx#','.#lx#xx#xd#.','.#dx#xx#xd#.','..##lddd##..','....####....']]
  ];
  icons.forEach(([x,l,d,rows],i)=>a.paint(i*12,0,rows,{'#':outlines,x,l,d,w:light}));
- return a;
-}
-function trash(){
- const a=new Grid(256,256);
- a.box(0,0,162,54,'141b29');a.box(1,1,160,52,'344155');a.box(2,2,158,50,'1b2636');
- for(let i=3;i<159;i++)if(i%10<6){a.box(i,3,1,1,'4c6076');a.box(i,50,1,1,'4c6076')}
- for(let y=5;y<49;y++)for(let x=3;x<159;x++)if((x-y+60)%8===0)a.box(x,y,1,1,'233144');
- for(let x of [6,154])for(let y of [6,46]){a.box(x,y,2,2,'556476');a.box(x,y,1,1,'8699a7')}
- for(let x of [12,143])for(let y=0;y<35;y++)a.box(x,10+y,7,1,(y%10)<5?'ea9950':'503b37');
- for(let x of [12,143])for(let y=0;y<35;y++)for(let j=0;j<7;j++)a.box(x+j,10+y,1,1,(y+j)%10<5?'ffaf4c':'332f35');
- a.box(24,8,114,38,'101824');a.box(25,9,112,36,'344356');a.box(25,10,112,34,'25344a');
- a.box(27,11,30,32,'412a38');
- a.paint(29,14,['.....www.....','....wxxxw....','.wwwwwwwwwww.','wlllllllllllw','.............','..lxxxxxxxl..','..lxdxdxdxl..','..lxdxdxdxl..','..lxdxdxdxl..','..lxdxdxdxl..','..lxxxxxxxl..','..dxxxxxxxd..','...ddddddd...'],{w:'ffefcc',l:'ff9471',x:accent,d:'9f3541'},2);
- const glyph={D:'110101101101110',R:'110101110101101',O:'111101101101111',P:'111101111100100',H:'101101111101101',E:'111100110100111',A:'010101111101101',N:'101111111111101',M:'101111111101101',T:'111010010010010'};
- function word(s,x,y,k,c){for(let ch of s){if(glyph[ch])a.paint(x,y,glyph[ch].match(/.../g),{1:c},k);x+=4*k}}
- word('DROP HERE',62,18,2,light);
- word('PERMANENT',78,32,1,'ffab78');
- a.box(62,34,11,1,'c36053');a.box(118,34,13,1,'c36053');
  return a;
 }
 function uniform(mayor){
@@ -86,7 +68,7 @@ function avatar(id,head) {
  return {textures:{skin:'minetopia:item/'+id,particle:'minetopia:item/'+id},elements,display:{gui:{scale:[.5,.5,.5]}}};
 }
 export function city(models,png,fs){
- const font=glyphs(),bin=trash(),proof=new Grid(263,112);
+ const font=glyphs(),proof=new Grid(263,112);
  proof.box(0,0,263,112,'111a28');
  proof.box(6,7,251,98,'192436');
  const assets={};
@@ -95,7 +77,7 @@ export function city(models,png,fs){
    if(blend)for(let i=3;i<buf.length;i+=4)if(buf[i]===255)buf[i]=254;
    assets['assets/minetopia/textures/'+path+'.png']=png(g.w,g.h,buf);
  }
- save('font/status',font);save('item/disposal',bin);
+ save('font/status',font);
  for(const [i,id] of ['mayor','level'].entries()){
    const skin=uniform(!i);
    fs.mkdirSync('../target',{recursive:true});
@@ -108,15 +90,9 @@ export function city(models,png,fs){
    proof.copy(skin,44,20,4,12,x-4,y+16,2);proof.copy(skin,36,52,4,12,x+20,y+16,2);
    proof.copy(skin,4,20,4,12,x+4,y+40,2);proof.copy(skin,20,52,4,12,x+12,y+40,2);
  }
- for(let i=0;i<27;i++){
-  const u=(i%9)*18/16,v=Math.floor(i/9)*18/16;
-  models['trash_'+i]={gui_light:'front',textures:{ui:'minetopia:item/disposal',particle:'minetopia:item/disposal'},
-   elements:[{from:[0,0,7],to:[16,16,8],shade:false,faces:{south:{uv:[u,v,u+18/16,v+18/16],texture:'#ui'}}}],
-   display:{gui:{scale:[1.126,1.126,1]}}};
- }
  assets['assets/minecraft/font/default.json']={providers:[{type:'bitmap',file:'minetopia:font/status.png',ascent:8,height:9,chars:['\uE580\uE581\uE582\uE583\uE584\uE585\uE586']}]};
- for(let i=0;i<7;i++)proof.copy(font,i*12,0,12,12,94+i*23,16);
- proof.copy(bin,0,0,162,54,86,39);
+ for(let i=0;i<7;i++)proof.copy(font,i*12,0,12,12,94+i*23,47);
+
  const big=new Grid(proof.w*5,proof.h*5);big.copy(proof,0,0,proof.w,proof.h,0,0,5);
  fs.mkdirSync('../target',{recursive:true});
  fs.writeFileSync('../target/Minetopia-City.png',png(big.w,big.h,big.data));

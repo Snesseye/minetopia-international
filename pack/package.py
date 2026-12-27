@@ -17,7 +17,7 @@ catalog=json.loads((root/'pack/interface.json').read_text())
 ids+=['vending','computer_shell']+['ui_'+i for i in catalog['themes']+catalog['icons']]+['tile_'+i for i in catalog['themes']]+['food_'+i for i in catalog['food']]
 materials+=['paper']*(len(ids)-14)+catalog['food']
 source = output / 'universal'
-target = output / 'Minetopia-1.8.0-Overlay-1.21-26.4.zip'
+target = output / 'Minetopia-1.8.1-Overlay-1.21-26.4.zip'
 def data(relative):
     return json.loads((source/relative).read_text(encoding="utf-8-sig"))
 
@@ -41,13 +41,21 @@ entries.add(animation)
 entries.add(assets+'textures/item/chase.png.mcmeta')
 for provider in data('assets/minecraft/font/default.json')['providers'][2:]:
     entries.add(assets+'textures/'+provider['file'].split(':')[1])
-font=data('assets/minecraft/font/default.json')['providers'][0]
+providers=data('assets/minecraft/font/default.json')['providers']
+assert providers[1]['advances']=={'\ue600':-1,'\ue601':18,'\ue602':-162}
+assert len(providers)==8
+for row,provider in enumerate(providers[2:]):
+    assert provider==dict(type='bitmap',file='minetopia:font/menus/blank.png',ascent=-4-18*row,height=18,chars=[chr(0xe610+row)])
+font=providers[0]
 assert font['chars']==[''.join(chr(0xe580+i) for i in range(7))]
 for key in ['start','run','stop']:
     name=assets+'sounds/engine/'+key+'.ogg'
     assert (source/name).read_bytes()[:4]==b'OggS'
     entries.add(name)
 for i,ident in enumerate(ids):
+    if ident.startswith(('trash_', 'tile_')):
+        assert {'predicate':{'custom_model_data':62101+i},'model':'minetopia:item/base_paper'} in data('legacy/assets/minecraft/models/item/paper.json')['overrides']
+        continue
     name = assets+'models/item/'+ident+'.json'
     entries.add(name)
     model = data(name)

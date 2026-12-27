@@ -256,7 +256,51 @@ class CityServicesTest {
       assertEquals("ui_lock",MenuArt.icon(Material.GRAY_CONCRETE,"No upgrade available",1));
       assertEquals(9,MenuArt.theme("Night Bite / Menu"));
       assertEquals(11,MenuArt.theme("Trade / Alex"));
-      assertNotEquals(MenuArt.title("Level check",45),MenuArt.title("Level check",54));
+      assertEquals("Level check",MenuArt.title("&8Minetopia  /  &eLevel check"));
       assertEquals(6,Vending.Meal.values().length);
+   }
+   @Test void maskSkipsControlsAndBothTradeOffers(){
+      var slots=new BitSet();
+      for(int slot:new int[]{1,4,7,46,49,52})slots.set(slot);
+      for(int row=1;row<=3;row++){
+         slots.set(9*row,9*row+4);
+         slots.set(9*row+5,9*row+9);
+      }
+      String title=MenuArt.layout("Trade",54,slots);
+      int x=8,row=0;
+      var masked=new BitSet();
+      for(char ch:title.toCharArray()){
+         if(ch=='\ue600')x--;
+         if(ch=='\ue601')x+=18;
+         if(ch>='\ue610' && ch<='\ue615'){
+            assertEquals(row,ch-0xe610);
+            assertEquals(0,(x-7)%18);
+            masked.set(row*9+(x-7)/18);
+            x+=19;
+         }
+         if(ch=='\ue602'){x-=162;assertEquals(8,x);row++;}
+      }
+      assertEquals(6,row);
+      slots.flip(0,54);
+      assertEquals(slots,masked);
+      assertTrue(title.endsWith("Trade"));
+   }
+   @Test void fullRowsHaveNoDecorations(){
+      for(int size=9;size<=54;size+=9){
+         var slots=new BitSet();
+         slots.set(0,size);
+         assertEquals("Storage",MenuArt.layout("Storage",size,slots));
+         slots.clear(size-1);
+         assertTrue(MenuArt.layout("Menu",size,slots).contains("\ue600"+(char)(0xe610+size/9-1)));
+      }
+   }
+   @Test void staffHomeIconsAreDistinct(){
+      var icons=new HashSet<String>();
+      for(String label:List.of("Cities","Properties","Citizens","Vehicle garage","Image boards",
+            "Service NPCs","Wardrobe","Permit desk","Security","Item cabinet","Settings","Public building OFF")){
+         String id=MenuArt.icon(Material.PAPER,label,0);
+         assertNotNull(id,label);
+         assertTrue(icons.add(id),label);
+      }
    }
 }

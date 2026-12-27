@@ -446,7 +446,6 @@ public final class Security implements Listener {
    }
    private Menus.Screen page(Player p,Device d,String title){
       var s=ui.screen(p,54,"&8Sentinel  /  &3"+title,null);
-      for(int i:new int[]{0,1,7,8,45,46,52,53})s.getInventory().setItem(i,Style.item(Material.CYAN_STAINED_GLASS_PANE," "));
       s.live=()->{if(!nearby(p,d))p.closeInventory();};
       return s;
    }

@@ -633,7 +633,10 @@ for(const x of [.43,15.24])box('silver',x,8.34,5.3,.33,.72,5.4);
 device('trashcan',.72,.34,146);
 export const bin=models.trashcan;
 delete models.trashcan;
+// Leave holes for retired trash and filler art. Existing custom model data stays stable.
 const ids=Object.keys(models);
+ids.splice(ids.indexOf('cuffs'),0,...Array(27).fill(null));
+ids.splice(ids.indexOf('food_apple'),0,...Array(12).fill(null));
 const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box','lime_dye','blaze_rod','brick',...Array(ids.length-14).fill('paper'),...JSON.parse(fs.readFileSync('interface.json')).food];
 {
   const root='../target/universal/';
@@ -653,7 +656,7 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
   put('legacy/assets/minecraft/models/item/dropper.json',{parent:'minetopia:item/trashcan'});
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.8.0 • City services • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.8.1 • City services • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });
@@ -663,7 +666,7 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
     const bytes=fs.readFileSync('garage/'+file);
     put('assets/minetopia/textures/item/garage/'+file,/^(ford_|corvette_|dodge_|eend)/.test(file)?vehicleMaterial(bytes):bytes);
   }
-  for(const id of ids){
+  for(const id of ids.filter(Boolean)){
     put('assets/minetopia/models/item/'+id+'.json',models[id]);
     put('assets/minetopia/items/'+id+'.json',{model:{type:'minecraft:model',model:'minetopia:item/'+id}});
   }
@@ -673,10 +676,10 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
     put('legacy/assets/minetopia/models/item/base_'+base+'.json',vanilla);
     const overrides=[];
     for(const [index,b] of bases.entries())if(b===base){
-      overrides.push({predicate:{custom_model_data:62101+index},model:'minetopia:item/'+ids[index]});
+      overrides.push({predicate:{custom_model_data:62101+index},model:'minetopia:item/'+(ids[index] || 'base_'+base)});
       if(bases[index+1]!==b)overrides.push({predicate:{custom_model_data:62102+index},model:'minetopia:item/base_'+base});
     }
     put('legacy/assets/minecraft/models/item/'+base+'.json',{...vanilla,overrides});
   }
 }
-console.log(ids.map(i=>i+' '+models[i].elements.length).join(', '));
+console.log(ids.filter(Boolean).map(i=>i+' '+models[i].elements.length).join(', '));

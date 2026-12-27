@@ -1,5 +1,5 @@
 name: Minetopia
-version: 1.8.0
+version: 1.8.1
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.

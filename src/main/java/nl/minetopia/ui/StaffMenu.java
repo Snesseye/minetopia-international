@@ -39,8 +39,7 @@ public final class StaffMenu implements Listener {
       prompts.remove(p.getUniqueId());
       var s = ui.screen(p,54,"&8Minetopia  /  &3" + title,null);
       s.staff = true;
-      for (int i : new int[]{0,1,7,8,45,46,52,53}) s.getInventory().setItem(i,item(ui.pane(p)," "));
-      s.getInventory().setItem(4,item(NETHER_STAR,"&b&l" + title,"&7Staff  •  &f" + p.getWorld().getName()));
+      if (back != null) s.getInventory().setItem(4,item(NETHER_STAR,"&f&l" + title,"&7Staff  •  &f" + p.getWorld().getName()));
       if (back != null) add(s,45,ARROW,"Back","Return to the previous menu",back);
       add(s,49,BARRIER,"Close","Return to the game",p::closeInventory);
       return s;
@@ -58,9 +57,9 @@ public final class StaffMenu implements Listener {
       add(s,20,MINECART,"Vehicle garage","Cars, performance parts and gasoline",()->garage(p));
       add(s,24,PAINTING,"Image boards","Select two corners • Paste a direct HTTPS image",()->boards(p));
       add(s,22,PLAYER_HEAD,"Service NPCs","Place or remove a mayor or level guide",() -> npcs(p));
-      add(s,39,LEATHER_CHESTPLATE,"Wardrobe","Six seasons • Issue outfits or separates",()->wardrobe(p,0));
+      add(s,38,LEATHER_CHESTPLATE,"Wardrobe","Six seasons • Issue outfits or separates",()->wardrobe(p,0));
       add(s,40,WRITABLE_BOOK,"Permit desk","Issue official books in this city",()->plugin.permits().menu(p));
-      add(s,41,OBSERVER,"Security","Cameras and access computers",()->devices(p));
+      add(s,42,OBSERVER,"Security","Cameras and access computers",()->devices(p));
       add(s,29,BLAZE_ROD,"Item cabinet","Get tools, devices and currency",() -> cabinet(p));
       add(s,31,COMPARATOR,"Settings","Edit server preferences",() -> settings(p));
       add(s,33,building(p)?LIME_CONCRETE:GRAY_CONCRETE,"Public building " + (building(p) ? "ON" : "OFF"),

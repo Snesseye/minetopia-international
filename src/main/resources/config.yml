@@ -85,7 +85,6 @@ guns:
   projectile-speed: 3.0
   ammo-bundle: 24
 services:
-  trash-art: true
   npc-look-distance: 10
   trashcans: true
   suitcases: true

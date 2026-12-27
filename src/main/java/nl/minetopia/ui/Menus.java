@@ -10,7 +10,6 @@ import java.util.UUID;
 import java.util.Map.Entry;
 import java.util.function.Consumer;
 import nl.minetopia.MinetopiaPlugin;
-import nl.minetopia.model.City;
 import nl.minetopia.model.Plot;
 import nl.minetopia.model.Profile;
 import org.bukkit.Bukkit;
@@ -52,30 +51,9 @@ public final class Menus implements Listener {
    Menus.Screen screen(Player var1, int var2, String var3, Location var4) {
       Menus.Screen var5 = new Menus.Screen(var1, var4);
       var5.theme=MenuArt.theme(var3);
-      var5.inventory = Bukkit.createInventory(var5, var2, MenuArt.title(var3,var2));
-      ItemStack var6 = Style.item(Material.GRAY_STAINED_GLASS_PANE, " ");
-
-      for (int var7 = 0; var7 < var2; var7++) {
-         var5.inventory.setItem(var7, var6);
-      }
-
+      var5.title=MenuArt.title(var3);
+      var5.inventory = Bukkit.createInventory(var5, var2, var5.title);
       return var5;
-   }
-
-   Material pane(Player var1) {
-      City var2 = this.plugin.store().cities.get(var1.getWorld().getUID());
-      String var3 = var2 == null ? "AQUA" : var2.color();
-
-      return switch (var3) {
-         case "RED", "DARK_RED" -> Material.RED_STAINED_GLASS_PANE;
-         case "GREEN", "DARK_GREEN" -> Material.LIME_STAINED_GLASS_PANE;
-         case "YELLOW", "GOLD" -> Material.YELLOW_STAINED_GLASS_PANE;
-         case "BLUE", "DARK_BLUE" -> Material.BLUE_STAINED_GLASS_PANE;
-         case "LIGHT_PURPLE", "DARK_PURPLE" -> Material.PURPLE_STAINED_GLASS_PANE;
-         case "WHITE", "GRAY" -> Material.WHITE_STAINED_GLASS_PANE;
-         case "BLACK", "DARK_GRAY" -> Material.BLACK_STAINED_GLASS_PANE;
-         default -> Material.CYAN_STAINED_GLASS_PANE;
-      };
    }
 
    String accent(Player var1) {
@@ -89,6 +67,13 @@ public final class Menus implements Listener {
 
    void show(Player var1, Menus.Screen var2) {
       MenuArt.decorate(var2);
+      // Compute the layout once the buttons are known, before the first open packet.
+      String title = MenuArt.layout(var2);
+      if (!title.equals(var2.title)) {
+         var items = var2.inventory.getContents();
+         var2.inventory = Bukkit.createInventory(var2, var2.inventory.getSize(), title);
+         var2.inventory.setContents(items);
+      }
       var1.openInventory(var2.inventory);
       var1.playSound(var1.getLocation(), Sound.UI_BUTTON_CLICK, 0.3F, 1.3F);
    }
@@ -108,10 +93,6 @@ public final class Menus implements Listener {
          Profile var3 = this.plugin.profile(var1);
          String var4 = this.accent(var1);
          Menus.Screen var5 = this.screen(var1, 45, "&8BANK &8/ " + var4 + "Your account", var2);
-
-         for (int var9 : new int[]{0, 1, 7, 8, 36, 37, 43, 44}) {
-            var5.inventory.setItem(var9, Style.item(this.pane(var1), " "));
-         }
 
          var5.inventory.setItem(4, Style.item(Material.CLOCK, var4 + "&lCITY TREASURY", "&7A place for your next chapter."));
          ItemStack var10 = this.head(var1.getUniqueId(), "&f" + var1.getName(), "&7Personal current account", "&8" + var3.account());
@@ -266,7 +247,6 @@ public final class Menus implements Listener {
       var s=screen(player,36,confirm?"&8Confirm property purchase":"&8Property  /  &3For sale",null);
       var inv=s.inventory;
       String cost=Style.money(quote.price());
-      for(int slot:new int[]{0,1,7,8,27,28,34,35})inv.setItem(slot,Style.item(pane(player)," "));
       inv.setItem(4,Style.item(Material.GRASS_BLOCK,accent(player)+"&l"+plot.id,"&7No owners or members",
          "&7Land  &f"+quote.area()+" m²","&7Region  &f"+quote.blocks()+" blocks"));
       inv.setItem(11,Style.item(Material.MAP,"&bLocal market","&7Available  &f"+quote.listed()+" / "+quote.total(),
@@ -489,6 +469,8 @@ public final class Menus implements Listener {
       final Map<Integer, Consumer<ClickType>> actions = new HashMap<>();
       private Inventory inventory;
       int theme;
+      String title;
+      final java.util.BitSet openSlots = new java.util.BitSet(54);
       boolean staff;
       Runnable live;
 

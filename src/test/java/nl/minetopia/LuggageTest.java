@@ -92,13 +92,13 @@ class LuggageTest {
       when(plugin.active(w)).thenReturn(true);
       when(plugin.getConfig()).thenReturn(new org.bukkit.configuration.file.YamlConfiguration());
       when(view.getTopInventory()).thenReturn(inv);
-      when(inv.getSize()).thenReturn(27);
+      when(inv.getSize()).thenReturn(9);
       when(event.getView()).thenReturn(view);
       when(event.getWhoClicked()).thenReturn(p);
       when(event.getClick()).thenReturn(org.bukkit.event.inventory.ClickType.LEFT);
-      when(event.getRawSlot()).thenReturn(31);
+      when(event.getRawSlot()).thenReturn(9);
       try(var b=mockStatic(org.bukkit.Bukkit.class)) {
-         b.when(()->org.bukkit.Bukkit.createInventory(any(InventoryHolder.class),eq(27),anyString())).thenReturn(inv);
+         b.when(()->org.bukkit.Bukkit.createInventory(any(InventoryHolder.class),eq(9),eq("Trash"))).thenReturn(inv);
          var trash=new Luggage.View(p,-1,"",loc,"Trash");
          when(inv.getHolder()).thenReturn(trash);
          service.click(event);
@@ -106,7 +106,7 @@ class LuggageTest {
          when(event.isShiftClick()).thenReturn(true);
          service.click(event);
          verify(event).setCurrentItem(null);
-         when(event.getRawSlot()).thenReturn(7);
+         when(event.getRawSlot()).thenReturn(8);
          ItemStack apple=stack(1);
          when(event.getCursor()).thenReturn(apple);
          service.click(event);

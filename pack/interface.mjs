@@ -2,10 +2,15 @@
 import fs from 'node:fs';
 export function interfaceArt(models,assets,png,display){
  const {themes,icons,food}=JSON.parse(fs.readFileSync('interface.json'));
- const hues=['52d8d1','ffc754','7fdcff','63dfa4','d8a1ff','ff9948','ff96bc','42eadc','ddb784','ffb451','91dd70','bdacff'];
+ // Minecraft's chest starts at (7,17), relative to a title baseline at (8,13).
+ // A glyph is 18px wide with a 1px font advance. Cover only empty menu cells.
  const providers=assets['assets/minecraft/font/default.json'].providers;
- providers.push({type:'space',advances:{'\ue600':-8,'\ue601':-169}});
- const atlas=Buffer.alloc(16*16*16*6*4);
+ providers.push({type:'space',advances:{'\ue600':-1,'\ue601':18,'\ue602':-162}});
+ const cell=Buffer.alloc(18*18*4,Buffer.from([198,198,198,255]));
+ assets['assets/minetopia/textures/font/menus/blank.png']=png(18,18,cell);
+ for(let row=0;row<6;row++)providers.push({type:'bitmap',file:'minetopia:font/menus/blank.png',
+   ascent:-4-18*row,height:18,chars:[String.fromCharCode(0xe610+row)]});
+ const atlas=Buffer.alloc(16*16*16*4*4);
  const rgb=hex=>[...Buffer.from(hex,'hex'),255];
  const ink='101929',deep='1f3247',white='fff4df',gold='ffb733',sky='72def9',red='f24b57',lime='65eaa1',steel='859bb4';
  function paint(buf,width,x,y,w,h,col){
@@ -23,6 +28,18 @@ export function interfaceArt(models,assets,png,display){
      }
    };
    paintIcon(r,art);
+   if(!flat){
+     // A one-pixel silhouette and top lighting, like a small inventory sprite.
+     const src=Buffer.from(pixels);
+     const filled=(x,y)=>x>=0&&x<16&&y>=0&&y<16&&src[(y*16+x)*4+3]>0;
+     for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+       const i=(y*16+x)*4;
+       if(filled(x,y)){
+         const light=!filled(x,y-1)?24:!filled(x,y+1)?-32:!filled(x-1,y)?10:0;
+         for(let c=0;c<3;c++)pixels[i+c]=Math.max(0,Math.min(255,src[i+c]+light));
+       }else if(filled(x-1,y)||filled(x+1,y)||filled(x,y-1)||filled(x,y+1))r(x,y,1,1,'30272a');
+     }
+   }
    for(let row=0;row<16;row++)pixels.copy(atlas,((Math.floor(serial/16)*16+row)*256+serial%16*16)*4,row*64,row*64+64);
    serial++;
    let tex='minetopia:item/interface/'+name;
@@ -83,38 +100,71 @@ export function interfaceArt(models,assets,png,display){
  };
  sprites.next=sprites.back.map(s=>[...s].reverse().join(''));sprites.down=sprites.up.slice().reverse();
  sprites.lock=sprites.security;sprites.case=sprites.storage;sprites.check=sprites.accept;
- for(const key of [...themes,...icons]){
-   const accent=hues[themes.indexOf(key)]||(['close','minus','stop','trash','record','heart'].includes(key)?red:
-     ['up','plus','accept','check','play','on'].includes(key)?lime:['coin','key','folder','case'].includes(key)?white:key==='off'?steel:sky);
-   const sprite=icon('ui_'+key,(r,art)=>{
-     r(2,1,12,14,ink);r(1,2,14,12,ink);r(2,2,12,11,deep);
-     r(4,1,8,1,accent);r(5,13,6,1,accent);art(accent,...sprites[key]);
-   });
-   if(!themes.includes(key))continue;
-   const t=themes.indexOf(key);
-   for(let rows=1;rows<=6;rows++){
-     const w=176,h=18*rows+17,buf=Buffer.alloc(w*h*4);
-     const r=(...args)=>paint(buf,w,...args);
-     r(0,0,w,17,ink);r(1,1,w-2,1,accent);r(1,2,3,15,accent);
-     for(let i=0;i<4;i++)r(135+i*4,11-i,2,3+i,i===3?accent:deep);
-     for(let y=0;y<16;y++)sprite.copy(buf,((y+1)*w+154)*4,y*64,y*64+64);
-     for(let y=0;y<rows;y++){
-       r(0,17+y*18,7,18,ink);r(169,17+y*18,7,18,ink);
-       r(2,22+y*18,2,8,accent);r(172,22+y*18,2,8,accent);
-       for(let x=0;x<9;x++){
-         r(7+18*x,17+y*18,18,1,deep);r(7+18*x,34+y*18,18,1,ink);
-         r(7+18*x,18+y*18,1,16,deep);r(24+18*x,18+y*18,1,16,ink);
-       }
+ const colors={
+   staff:'edb83f',level:'ffbb2a',city:'7bbce2',bank:'68b759',terminal:'b779e6',garage:'e65435',
+   wardrobe:'e586bc',security:'c6c8cf',storage:'bc7733',snacks:gold,property:'d97940',identity:'889bce',
+   back:gold,next:gold,close:red,accept:lime,plus:lime,minus:red,gear:'bbbfc5',lock:gold,up:lime,
+   guide:'ab3931',time:'f6c333',key:'f6bf41',camera:'6e777c',play:lime,pause:gold,stop:red,refresh:'53cda2',
+   coin:'ffdc53',case:'be722c',map:'e4c185',heart:red,record:red,image:'976035',check:lime,user:'61bd79',
+   card:'9fc644',basket:'c38343',trash:'98a69f',fuel:'e85233',edit:gold,screen:'6cbad5',tag:'f3ddae',
+   folder:gold,down:'efa344',on:'5ec94f',off:'e1584e'
+ };
+ // Distinct silhouettes for the staff shortcuts. Leave transparent pixels
+ // around every sprite so the client's native slot bevel and hover show.
+ const details={
+   city(r){
+     for(const [x,y,w,c] of [[2,6,3,'bf7852'],[5,3,5,'719dc6'],[10,7,4,'aabdc1']]){
+       r(x,y,w,14-y,c);r(x,y,w,1,'465367');
+       for(let j=y+2;j<13;j+=3)for(let k=x+1;k<x+w-1;k+=2)r(k,j,1,2,j%2?'f9dc89':'e6fafc');
      }
-     const file='font/menus/'+key+'_'+rows+'.png';
-     assets['assets/minetopia/textures/'+file]=png(w,h,buf);
-     providers.push({type:'bitmap',file:'minetopia:'+file,ascent:13,height:h,chars:[String.fromCharCode(0xe610+t*6+rows-1)]});
-   }
+     r(7,1,1,2,'455267');r(2,13,12,1,'52555a');
+   },
+   property(r){
+     r(4,7,8,7,'eabf77');r(4,13,8,1,'956037');r(8,9,3,5,'70442b');
+     r(5,9,2,2,sky);r(8,11,1,1,gold);r(11,3,1,4,'775142');
+     for(let i=0;i<6;i++)r(7-i,2+i,2+i*2,1,i%2?'bc4730':'de6541');
+   },
+   garage(r){
+     r(4,4,8,5,'b33224');r(5,5,6,3,'9ed5e1');r(6,5,1,2,white);
+     r(2,8,12,4,'e74734');r(3,9,2,1,'ffde81');r(11,9,2,1,'ffde81');
+     r(6,10,4,1,ink);r(2,11,12,1,steel);r(3,12,2,2,ink);r(11,12,2,2,ink);
+   },
+   user(r){
+     r(5,2,6,6,'e5a56d');r(5,2,6,2,'704523');r(5,4,1,1,'704523');
+     r(6,5,1,1,ink);r(9,5,1,1,ink);r(3,9,10,5,'44b48a');r(6,8,4,2,'c98259');
+     r(3,11,2,3,'dd995e');r(11,11,2,3,'dd995e');
+   },
+   identity(r){
+     r(5,4,6,5,'cb885f');r(4,2,8,3,'47599b');r(7,3,2,1,gold);r(4,5,8,1,ink);
+     r(6,6,1,1,ink);r(9,6,1,1,ink);r(3,10,10,4,'586bad');r(6,9,4,2,white);
+     r(7,10,2,4,'982234');r(10,11,2,1,gold);
+   },
+   image(r){
+     r(2,3,12,10,'8b4e24');r(3,4,10,8,'8bd1ef');r(10,5,2,2,'ffe16c');
+     for(let i=0;i<10;i++) {let h=5-Math.min(Math.abs(2-i),Math.abs(7-i)+1);r(i+3,12-h,1,h,i<5?'458a48':'7cbd4f');}
+   },
+   case(r){
+     r(3,4,10,9,'ad642b');r(2,4,12,4,'e79b36');r(2,4,12,1,'ffe182');
+     r(2,8,12,1,'542d18');r(7,7,2,4,'eae8d8');r(8,8,1,3,'95918a');r(3,12,10,1,'633a22');
+   },
+   guide(r){
+     r(3,3,10,11,'973527');r(4,3,1,10,'5b2924');r(5,11,8,2,'ffe4a3');
+     r(6,5,5,4,'eedda6');r(7,6,3,1,'87644c');r(9,8,2,2,red);r(7,11,2,3,'d79c24');
+   },
+   camera(r){
+     r(2,5,9,7,'495561');r(4,3,4,2,'98a6ac');r(2,5,9,1,'b1bfc1');
+     r(11,7,2,3,'242634');r(13,6,1,5,steel);r(3,7,2,2,red);r(6,7,4,4,ink);r(7,8,2,2,sky);
+   },
+   gear(r,art){art(colors.gear,...sprites.gear);r(6,6,3,3,'50505a');r(7,7,1,1,'f5ddaa');},
+   wardrobe(r,art){art(colors.wardrobe,...sprites.wardrobe);r(5,5,5,1,'bd4c8f');r(6,6,3,1,'bd4c8f');r(6,10,3,1,'ffda7c');}
+ };
+ for(const key of ['on','off'])details[key]=r=>{
+   r(2,5,12,6,colors[key]);r(key==='on'?9:3,6,4,4,white);
+ };
+ for(const key of [...themes,...icons]){
+   if(!colors[key])throw Error('Missing palette for '+key);
+   icon('ui_'+key,details[key]||((r,art)=>art(colors[key],...sprites[key])));
  }
- themes.forEach((key,t)=>icon('tile_'+key,r=>{
-   r(0,0,16,16,ink);r(0,0,16,1,deep);r(7,7,2,2,deep);
-   r(0,15,2,1,hues[t]);r(14,0,2,1,hues[t]);
- }));
  const foods={
  apple:['.....#@..','...#.@@..','.###.###.','##+######','#++######','#########','#########','.#######.','..##.##..'],
  bread:['.....ooo.','....o++oo','...oo#+oo','..oo##ooo','.oo##ooo.','oo##ooo..','o+oooo...','ooooo....','.ooo.....'],
@@ -123,5 +173,5 @@ export function interfaceArt(models,assets,png,display){
  cooked_beef:['.....+++.','...++###+','..+#####+','.+###++#+','+##++###+','+######+.','+#####+..','.+++++...'],
  golden_carrot:['......@.@','.....@.@@','....ooo@.','...o++o.@','..o++oo..','..oooo...','.ooo.....','.oo......']};
  food.forEach((key,i)=>icon('food_'+key,(r,art)=>art([red,'b05f24','cd8037','a65f21','a7442f',gold][i],...foods[key]),true));
- fs.writeFileSync('../target/Minetopia-Icons.png',png(256,96,atlas));
+ fs.writeFileSync('../target/Minetopia-Icons.png',png(256,64,atlas));
 }

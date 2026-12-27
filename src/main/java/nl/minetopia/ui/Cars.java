@@ -403,7 +403,6 @@ public final class Cars implements Listener {
       var s=ui.screen(p,45,"&8Garage  /  &3"+m.model().title,null);
       s.live=()->{if(!nearby(p,car) || !owner(p,car)) p.closeInventory();};
       s.getInventory().setItem(4,asItem(m));
-      for(int i:new int[]{0,1,7,8,36,37,43,44})s.getInventory().setItem(i,item(ui.pane(p)," "));
       var stats=m.specs(cfg());
       s.getInventory().setItem(13,item(Material.COMPARATOR,"&bPerformance",
          "&7Top speed  &f"+Math.round(stats.speed()*3.6)+" km/h",

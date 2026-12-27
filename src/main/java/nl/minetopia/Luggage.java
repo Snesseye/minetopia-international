@@ -38,7 +38,7 @@ public final class Luggage implements Listener {
          this.slot=slot;
          this.serial=serial;
          this.trash=trash;
-         inventory=Bukkit.createInventory(this,27,trash!=null?Style.color(title):nl.minetopia.ui.MenuArt.title(title,27));
+         inventory=Bukkit.createInventory(this,trash==null?27:9,trash==null?nl.minetopia.ui.MenuArt.title(title):"Trash");
       }
       @Override public Inventory getInventory() { return inventory; }
    }
@@ -62,15 +62,8 @@ public final class Luggage implements Listener {
          e.setCancelled(true);
          if (e.getHand()==EquipmentSlot.HAND) {
             var view=new View(p,-1,"",e.getClickedBlock().getLocation(),"Trash");
-            if(plugin.getConfig().getBoolean("services.trash-art",true))for(int i=0;i<27;i++) {
-               ItemStack tile=model(new ItemStack(Material.PAPER),"trash_"+i);
-               var meta=tile.getItemMeta();
-               meta.setHideTooltip(true);
-               tile.setItemMeta(meta);
-               view.inventory.setItem(i,tile);
-            }
             p.openInventory(view.inventory);
-            plugin.tell(p,"&cTrash can &7• Drop an item in the top panel or shift-click to delete it permanently.");
+            plugin.tell(p,"&7Click the top row with an item or shift-click a stack to &cpermanently delete it&7.");
          }
          return;
       }

@@ -137,8 +137,8 @@ public final class Trading implements Listener {
          inv.setItem(46,Gear.model(item(Material.PAPER,me.ready?"&aReady • Undo":"&aConfirm offer","&7Review every item first."),me.ready?"ui_check":"ui_accept"));
          inv.setItem(52,Gear.model(item(Material.PAPER,them.ready?"&aOther player ready":"&eWaiting for the other player"),them.ready?"ui_check":"ui_time"));
          inv.setItem(49,Gear.model(item(Material.PAPER,"&cCancel trade"),"ui_close"));
-         for(int slot:MINE)inv.setItem(slot,null);
-         for(int slot:THEIRS)inv.setItem(slot,null);
+         for(int slot:MINE){me.screen.openSlots.set(slot);inv.setItem(slot,null);}
+         for(int slot:THEIRS){me.screen.openSlots.set(slot);inv.setItem(slot,null);}
          MenuArt.decorate(me.screen);
          int i=0;
          for(var stack:me.items.values())inv.setItem(MINE[i++],stack.clone());
