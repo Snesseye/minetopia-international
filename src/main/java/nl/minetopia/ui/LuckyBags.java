@@ -160,7 +160,7 @@ public final class LuckyBags implements Listener {
       int cost=plugin.getConfig().getInt("lucky-bags.price");
       var s=menus.screen(p,27,"Lucky Bags",null);
       s.getInventory().setItem(4,Gear.model(item(Material.PAPER,"&d"+Wardrobe.SEASONS[season(plugin.getConfig())],
-         "&f45% &7Seasonal clothing","&a25% &7Bank prize","&b20% &7Ammunition","&d8% &7Knife or baton","&62% &7Firearm",
+         "&f32% &7Seasonal clothing","&a20% &7Bank prize","&b15% &7Ammunition","&d13% &7Color voucher","&e10% &7Vitamin","&d8% &7Knife or baton","&62% &7Firearm",
          "&d✦ "+plugin.getConfig().getInt("lucky-bags.glow-percent",20)+"% glint chance on items"),"lucky_bag"));
       menus.button(s,11,item(Material.EMERALD,"&aBuy one • "+money(cost),"&7Debited from your bank account"),click->{
          if(!enabled() || p.getWorld()!=b.getWorld() || p.getLocation().distanceSquared(b.getLocation())>49 || base(b)==null ||
@@ -172,10 +172,10 @@ public final class LuckyBags implements Listener {
       menus.button(s,15,item(Material.BARRIER,"&cCancel"),click->p.closeInventory());
       menus.show(p,s);
    }
-   enum Prize {CLOTHING,MONEY,AMMO,MELEE,GUN}
+   enum Prize {CLOTHING,MONEY,AMMO,MELEE,GUN,COLOR,VITAMIN}
    static Prize prize(int roll){
       if(roll<0||roll>=100)throw new IllegalArgumentException();
-      return roll<45?Prize.CLOTHING:roll<70?Prize.MONEY:roll<90?Prize.AMMO:roll<98?Prize.MELEE:Prize.GUN;
+      return roll<32?Prize.CLOTHING:roll<52?Prize.MONEY:roll<67?Prize.AMMO:roll<80?Prize.COLOR:roll<90?Prize.VITAMIN:roll<98?Prize.MELEE:Prize.GUN;
    }
    private void open(Player p){
       var random=ThreadLocalRandom.current();
@@ -191,6 +191,8 @@ public final class LuckyBags implements Listener {
          case AMMO -> plugin.guns().ammo(Guns.ROUNDS.get(random.nextInt(Guns.ROUNDS.size())));
          case MELEE -> random.nextInt(3)==0?Guns.combatKnife():Guns.melee(random.nextBoolean());
          case GUN -> plugin.guns().issue(Guns.TYPES.get(random.nextInt(Guns.TYPES.size())));
+         case COLOR -> Rewards.ticket(Rewards.CHANNELS.get(random.nextInt(4)),Rewards.PALETTE.get(random.nextInt(Rewards.PALETTE.size())));
+         case VITAMIN -> Rewards.vitamin(1+random.nextInt(5));
          case MONEY -> null;
       };
       long money=reward==null?random.nextInt(cfg.getInt("lucky-bags.min-money"),1+cfg.getInt("lucky-bags.max-money")):0;
@@ -204,7 +206,7 @@ public final class LuckyBags implements Listener {
          reward.setItemMeta(meta);
       }
       plugin.bank().openBag(p,reward,money);
-      String rarity=switch(tier){case CLOTHING->"&fCommon";case MONEY->"&aUncommon";case AMMO->"&bRare";case MELEE->"&dEpic";case GUN->"&6Legendary";};
+      String rarity=switch(tier){case CLOTHING->"&fCommon";case MONEY->"&aUncommon";case AMMO,COLOR,VITAMIN->"&bRare";case MELEE->"&dEpic";case GUN->"&6Legendary";};
       plugin.tell(p,(radiant?"&d✦ Radiant ":"")+rarity+" &8• &f"+(reward==null?money(money)+" bank credit":reward.getItemMeta().getDisplayName()));
       plugin.refresh(p);
       p.getWorld().playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.45f,1.35f);

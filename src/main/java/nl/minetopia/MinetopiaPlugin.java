@@ -1,6 +1,7 @@
 package nl.minetopia;
 import nl.minetopia.ui.LuckyBags;
 
+import nl.minetopia.ui.Rewards;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -77,6 +78,8 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    public Payments payments() { return payments; }
    private nl.minetopia.ui.Permits permits;
    public nl.minetopia.ui.Permits permits(){return permits;}
+   private Releases releases;
+   Releases releases(){return releases;}
    public StaffMenu staffMenu() { return staffMenu; }
    private volatile boolean chatEnabled;
    private volatile double chatRadius;
@@ -132,6 +135,12 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
             this.getCommand(name).setTabCompleter(commands);
          }
 
+         releases=new Releases(this);
+         var rewards=new Rewards(this);
+         for(String key:Rewards.CHANNELS){
+            var cmd=Objects.requireNonNull(getCommand(key+"color"));
+            cmd.setExecutor(rewards);cmd.setTabCompleter(rewards);
+         }
          var guideCommand=Objects.requireNonNull(getCommand("cityguide"));
          guides=new nl.minetopia.ui.CityGuides(this);
          Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(guides::tick), 8L, 20L);
@@ -143,7 +152,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          var station=Objects.requireNonNull(getCommand("teleporter"));
          station.setExecutor(teleporters);station.setTabCompleter(teleporters);
          var pack=new CityPack(this);
-         for (Listener listener : List.of(pack,commands,guides,cuffs,permits,bags,teleporters, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
+         for (Listener listener : List.of(pack,releases,rewards,commands,guides,cuffs,permits,bags,teleporters, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
             this.getServer().getPluginManager().registerEvents(listener, this);
          }
 
@@ -182,6 +191,9 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
             this.bank.recover(p);
          }
 
+         Bukkit.getScheduler().runTaskTimer(this,()->{
+            if(getConfig().getBoolean("updates.check",true))releases.check(null);
+         },160L,20L*3600*6);
          this.getLogger()
             .info("Minetopia ready. " + this.store.cities.size() + " cities, " + this.store.plots.size() + " properties. Use /city add <world> <name>.");
       } catch (Exception var7) {
@@ -209,10 +221,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.9.2.yml");
+      var backup=file.resolveSibling("config.before-1.9.3.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.9.2.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.9.3.yml.");
    }
 
    private void schedule() {
@@ -467,7 +479,9 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          City home = this.store.cities.get(profile.city);
          Location l = p.getLocation();
          String prefix = profile.selectedPrefix.isBlank() ? "Citizen" : profile.selectedPrefix;
-         String format = Style.color("&8(&eLevel " + this.level(profile) + "&8) (&f" + prefix + "&8) " + this.cityColor(home) + p.getName() + "&f: ")
+         String format = Style.color("&8("+Rewards.color(profile,"level","&e")+"Level "+this.level(profile)
+            +"&8) ("+Rewards.color(profile,"prefix","&f")+prefix+"&8) "+Rewards.color(profile,"name",this.cityColor(home))
+            +p.getName()+"&f: "+Rewards.color(profile,"chat","&f"))
                .replace("%", "%%")
             + "%2$s";
          this.chat.put(p.getUniqueId(), new MinetopiaPlugin.ChatState(p.getWorld().getUID(), l.getX(), l.getY(), l.getZ(), format));

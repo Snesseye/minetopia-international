@@ -74,9 +74,9 @@ class ExpansionTest {
       assertEquals("365",Permits.answer(3,"365"));
    }
    @Test void prizeWeightsAreExact(){
-      int[] counts=new int[5];
+      int[] counts=new int[7];
       for(int i=0;i<100;i++)counts[LuckyBags.prize(i).ordinal()]++;
-      assertArrayEquals(new int[]{45,25,20,8,2},counts);
+      assertArrayEquals(new int[]{32,20,15,8,2,13,10},counts);
       assertThrows(IllegalArgumentException.class,()->LuckyBags.prize(100));
       assertEquals("ammo",Guns.rounds("carbine"));
       assertEquals("compact_ammo",Guns.rounds("smg"));

@@ -90,6 +90,9 @@ public final class Store implements AutoCloseable {
             }
 
             Plot p = new Plot(id, new Bounds(UUID.fromString(y.getString(b + "world")), c.get(0), c.get(1), c.get(2), c.get(3), c.get(4), c.get(5)));
+            var marker=y.getIntegerList(b+"marker");
+            if(marker.size()==3)p.marker=new Plot.Marker(marker.get(0),marker.get(1),marker.get(2));
+            p.civic=y.getBoolean(b+"civic",false);
             y.getStringList(b + "owners").forEach(s -> p.owners.add(UUID.fromString(s)));
             y.getStringList(b + "members").forEach(s -> p.members.add(UUID.fromString(s)));
             this.plots.put(id, p);
@@ -138,6 +141,13 @@ public final class Store implements AutoCloseable {
                p.balance = y.getLong("balance", 0L);
                if (p.balance >= 0L && Double.isFinite(p.fitness) && !(p.fitness < 0.0) && !(p.fitness > 10000.0)) {
                   p.city = uuid(y.getString("city"));
+                  p.colors.addAll(y.getStringList("color-unlocks"));
+                  for(String key:y.getStringList("active-colors")){
+                     int colon=key.indexOf(':');
+                     if(colon>0 && p.colors.contains(key))p.selectedColors.put(key.substring(0,colon),key.substring(colon+1));
+                  }
+                  p.vitamin=y.getInt("vitamin");
+                  p.vitaminUntil=y.getLong("vitamin-until");
                   p.prefixes.addAll(y.getStringList("prefixes"));
                p.permitOffices.addAll(y.getStringList("permit-offices"));
                   p.selectedPrefix = y.getString("selected-prefix", "");
@@ -170,6 +180,9 @@ public final class Store implements AutoCloseable {
       y.set("last-drink", p.lastDrink);
       y.set("thirst-seconds", p.thirstySeconds);
       y.set("city", p.city == null ? null : p.city.toString());
+      y.set("color-unlocks",new ArrayList<>(p.colors));
+      y.set("active-colors",p.selectedColors.entrySet().stream().map(e->e.getKey()+":"+e.getValue()).toList());
+      y.set("vitamin",p.vitamin);y.set("vitamin-until",p.vitaminUntil);
       y.set("prefixes", new ArrayList<>(p.prefixes));
       y.set("permit-offices",new ArrayList<>(p.permitOffices));
       y.set("selected-prefix", p.selectedPrefix);
@@ -316,6 +329,8 @@ public final class Store implements AutoCloseable {
          String b = "plots." + p.id + ".";
          Bounds v = p.bounds;
          y.set(b + "world", v.world().toString());
+         if(p.marker!=null)y.set(b+"marker",List.of(p.marker.x(),p.marker.y(),p.marker.z()));
+         if(p.civic)y.set(b+"civic",true);
          y.set(b + "bounds", List.of(v.minX(), v.minY(), v.minZ(), v.maxX(), v.maxY(), v.maxZ()));
          y.set(b + "owners", p.owners.stream().map(UUID::toString).toList());
          y.set(b + "members", p.members.stream().map(UUID::toString).toList());

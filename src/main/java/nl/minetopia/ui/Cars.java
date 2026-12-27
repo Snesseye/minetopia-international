@@ -41,7 +41,8 @@ public final class Cars implements Listener {
       final List<Interaction> hitboxes=new ArrayList<>();
       final List<ItemDisplay> meshes=new ArrayList<>(3);
       final ArmorStand[] riders=new ArmorStand[3];
-      double roll,seatLift;
+      double roll,seatLift,steer,lastSteer;
+      int meshCount(){return motor.model().aircraft()?3:4;}
       Road.Stance stance;
       Location base(){return seat.getLocation().clone().subtract(0,seatLift,0);}
       Motor motor;
@@ -187,7 +188,10 @@ public final class Cars implements Listener {
       var pos=car.base();
       pos.setYaw(0);pos.setPitch(0);
       var id="axle_"+car.motor.model().id();
-      for(String part:List.of("drive_"+car.motor.displayId(),id+"_front",id+"_rear")){
+      var wheel="wheel_"+car.motor.model().id();
+      var body="drive_"+car.motor.displayId();
+      var parts=car.motor.model().aircraft()?List.of(body,id+"_front",id+"_rear"):List.of(body,wheel+"_left",id+"_rear",wheel+"_right");
+      for(String part:parts){
          var mesh=pos.getWorld().spawn(pos,ItemDisplay.class,d->{
             d.setPersistent(false);
             d.setInvulnerable(true);
@@ -235,7 +239,7 @@ public final class Cars implements Listener {
    static Transformation pose(Model m,int part,float yaw,double lift,double roll,double angle){
       if(m.aircraft() && part!=0){
          boolean main=part==1;
-         float z=main?0:-2.48f;
+         float z=main?-.255f:-3.165f;
          return new Transformation(new Vector3f((float)Road.x(yaw)*z,(float)((main?2.49:1.55)-lift),(float)Road.z(yaw)*z),
             new Quaternionf().rotationY((float)-Math.toRadians(yaw)),new Vector3f(2.4f),
             main?new Quaternionf().rotationY((float)roll):new Quaternionf().rotationX((float)-roll));
@@ -248,14 +252,30 @@ public final class Cars implements Listener {
          new Quaternionf().rotationY((float)-Math.toRadians(yaw)).rotateX((float)-angle),new Vector3f(2.4f,m.scaleY,2.4f),
          new Quaternionf().rotationX(part==0?0:(float)roll));
    }
+   // Each front wheel has its own pivot. Turn the steering knuckle first,
+   // then spin the wheel around the local axle, leaving the hub in place.
+   static Transformation steeringPose(Model m,int part,float yaw,double lift,double roll,double pitch,double steer){
+      if(m.aircraft() || part!=1&&part!=3)return pose(m,part,yaw,lift,roll,pitch);
+      var axle=pose(m,1,yaw,lift,roll,pitch);
+      double track=switch(m){
+         case MUSTANG->.69975;case CORVETTE->.71198;case RAM->.86273;case COMPACT->.79538;
+         case ATLAS,SUMMIT->.74873;case FORMULA->.85868;case CHARGER->.7221;case ROYAL->.8073;case GTO->.76245;
+         default->throw new IllegalArgumentException();
+      };
+      double side=part==1?-track:track;
+      var at=new Vector3f(axle.getTranslation()).add((float)(Road.z(yaw)*side),0,(float)(-Road.x(yaw)*side));
+      double turn=Math.atan2(Math.tan(steer),1+side*Math.tan(steer)/(m.front+m.rear));
+      return new Transformation(at,new Quaternionf(axle.getLeftRotation()).rotateY((float)-turn),axle.getScale(),axle.getRightRotation());
+   }
    private void sync(Car car) {
       Location pos=car.base();
-      if(car.meshes.size()!=3)return;
+      if(car.meshes.size()!=car.meshCount())return;
       boolean flying=car.motor.model().aircraft();
-      if(!flying && pos.equals(car.synced) && car.driver!=null && ticks%10!=0)return;
+      boolean turned=car.steer!=car.lastSteer;
+      if(!turned && !flying && pos.equals(car.synced) && car.driver!=null && ticks%10!=0)return;
       Model type=car.motor.model();
       Road.Stance stance=flying||car.fallSpeed>0?new Road.Stance(pos.getY(),0):Road.stance(pos,type);
-      if(pos.equals(car.synced) && stance.equals(car.stance) && !(flying && car.driver!=null))return;
+      if(!turned && pos.equals(car.synced) && stance.equals(car.stance) && !(flying && car.driver!=null))return;
       float yaw=pos.getYaw()+cfg().getInt("cars.model-yaw-offset",0);
       if(flying && car.running)car.roll=(car.roll+.53)%(2*Math.PI);
       else if(car.driver!=null && car.synced!=null)
@@ -272,10 +292,11 @@ public final class Cars implements Listener {
          if(i!=0 || car.synced==null || car.synced.getYaw()!=pos.getYaw() || !mounted || !stance.equals(car.stance)){
             double attachment=car.seatLift!=0?car.seatLift:car.seat.getHeight();
             double lift=mounted?pos.getY()+attachment-stance.y():0;
-            d.setTransformation(pose(type,i,yaw,lift,car.roll,stance.angle()));
+            d.setTransformation(steeringPose(type,i,yaw,lift,car.roll,stance.angle(),car.steer));
             d.setInterpolationDelay(0);
          }
       }
+      car.lastSteer=car.steer;
       double offset=(car.motor.model().length-car.motor.model().width)/2;
       for(int i=0;i<car.hitboxes.size();i++){
          double dist=(i-1)*offset;
@@ -499,7 +520,11 @@ public final class Cars implements Listener {
       if(cfg().getBoolean("cars.owner-lock",true) && !owner(p,car))throw new IllegalArgumentException("This car is locked.");
       var base=car.base();
       var model=car.motor.model();
-      if(!clear(p,base,model,car,false))throw new IllegalArgumentException("Check the road and plot access before driving.");
+      // Boarding a parked vehicle does not require placing it all over
+      // again. Check access at the seat. Sweep obstacles when it moves.
+      var plot=plugin.plots().at(base);
+      if(plot!=null && !plot.civic && !plot.allows(p.getUniqueId()) && !nl.minetopia.plot.Plots.bypasses(p))
+         throw new IllegalArgumentException("You need access to this plot to drive here.");
       p.closeInventory();
       trunks.close(car.motor.serial());
       var seat=car.seat;
@@ -583,7 +608,7 @@ public final class Cars implements Listener {
             pilot.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING,20*45,0,false,false));
       }
       if(car.running && car.seat.isValid())engine(car,"stop",.7f,1);
-      car.running=false;
+      car.running=false;car.steer=0;
       if(!car.motor.model().aircraft())car.descending=true;
       car.driver=null;
       car.synced=null;
@@ -612,7 +637,7 @@ public final class Cars implements Listener {
                if(!car.meshes.isEmpty())clearVisuals(car);
                continue;
             }
-            if(ticks%20==0 && (car.meshes.size()!=3||car.meshes.stream().anyMatch(d->!d.isValid())||car.hitboxes.size()!=3||car.hitboxes.stream().anyMatch(h->!h.isValid())))render(car);
+            if(ticks%20==0 && (car.meshes.size()!=car.meshCount()||car.meshes.stream().anyMatch(d->!d.isValid())||car.hitboxes.size()!=3||car.hitboxes.stream().anyMatch(h->!h.isValid())))render(car);
             if(car.driver!=null)move(car);
             else if(!car.motor.model().aircraft() && (car.descending || ticks%20==0)){
                var next=car.base();
@@ -687,7 +712,10 @@ public final class Cars implements Listener {
          return;
       }
       if(car.motor.model().aircraft()){fly(car,p,here,spec);return;}
-      var motion=car.motor.next(car.speed,here.getYaw(),car.manual?Road.lookInput(p.getLocation().getYaw(),here.getYaw(),car.gear):road.input(p,here.getYaw(),car.gear),spec);
+      var keys=car.manual?Road.lookInput(p.getLocation().getYaw(),here.getYaw(),car.gear):road.input(p,here.getYaw(),car.gear);
+      double targetSteer=keys.steering()*Math.toRadians(29-13*Math.min(1,Math.abs(car.speed)/spec.speed()));
+      car.steer+=Math.clamp(targetSteer-car.steer,-.105,.105);
+      var motion=car.motor.next(car.speed,here.getYaw(),keys,spec);
       double distance=motion.speed()/20;
       double vx=Road.x(motion.yaw())*distance,vz=Road.z(motion.yaw())*distance;
       int steps=Math.max(1,(int)Math.ceil(Math.abs(distance)/.38));
@@ -701,7 +729,11 @@ public final class Cars implements Listener {
          if(!Double.isFinite(floor)){blocked=true;break;}
          target.setY(floor);
          for(Car other:seats.values())if(other!=car && other.seat.isValid() && Road.overlaps(target,car.motor.model(),other.base(),other.motor.model())){
-            blocked=true;break;
+            // Permit an already touching pair to separate after a model
+            // resize or when restored in close parking formation.
+            if(!Road.separating(here,target,car.motor.model(),other.base(),other.motor.model())){
+               blocked=true;break;
+            }
          }
          if(blocked)break;
       }

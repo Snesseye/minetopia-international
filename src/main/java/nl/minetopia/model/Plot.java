@@ -15,7 +15,10 @@ public final class Plot {
       this.bounds = bounds;
    }
 
-   public boolean vacant() { return owners.isEmpty() && members.isEmpty(); }
+   public record Marker(int x,int y,int z){}
+   public Marker marker;
+   public boolean civic;
+   public boolean vacant() { return !civic && owners.isEmpty() && members.isEmpty(); }
 
    public boolean allows(UUID player) {
       return this.owners.contains(player) || this.members.contains(player);

@@ -116,3 +116,10 @@ for(const [row,id] of fleet.entries()){
  }
 }
 fs.writeFileSync('../target/Minetopia-Fleet.png',png(w,h,buf));
+
+w=1400;h=800;buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
+buf.fill(Buffer.from([25,36,49,255]));
+render('falcon',349,404,15,112,0,12);
+render('rescue',1050,404,15,249,0,12);
+['vitamin_a','vitamin_b','vitamin_c','vitamin_d','vitamin_e','color_voucher'].forEach((id,i)=>render(id,125+i*220,637,14,22,0,12));
+fs.writeFileSync('../target/Minetopia-Collection.png',png(w,h,buf));

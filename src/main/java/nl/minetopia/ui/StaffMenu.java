@@ -20,8 +20,8 @@ public final class StaffMenu implements Listener {
    private final Commands commands;
    private final Menus ui;
    private final Map<UUID,Consumer<String>> prompts = new ConcurrentHashMap<>();
-   private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police","security","vending","trading","lucky-bags"};
-   private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS,OBSERVER,COOKIE,ENDER_CHEST,PISTON};
+   private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police","security","vending","trading","lucky-bags","updates"};
+   private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS,OBSERVER,COOKIE,ENDER_CHEST,PISTON,BOOK};
 
    public StaffMenu(MinetopiaPlugin plugin, Commands commands) {
       this.plugin = plugin;
@@ -346,11 +346,33 @@ public final class StaffMenu implements Listener {
       add(s,22,MINECART,"Vehicle garage","Cars, helicopters, tuning and fuel",()->garage(p));
       add(s,24,LEATHER_CHESTPLATE,"Wardrobe","Browse seasonal collections",()->wardrobe(p,0));
       add(s,30,OBSERVER,"Security","Cameras and computers",()->devices(p));
+      add(s,40,HONEY_BOTTLE,"Vitamins & colors","Issue training items and color vouchers",()->rewards(p));
       add(s,32,PAINTING,"City guides","Aim at the floor before opening",()->guides(p));
       ui.show(p,s);
    }
    private void issue(Menus.Screen s,int slot,Player p,java.util.function.Supplier<ItemStack> make){
       ui.button(s,slot,make.get(),c->give(p,make.get()));
+   }
+   private void rewards(Player p){
+      var s=page(p,"Vitamins & colors",()->cabinet(p));
+      for(int n=1;n<=5;n++){
+         int tier=n;
+         issue(s,10+n,p,()->Rewards.vitamin(tier));
+      }
+      int slot=28;
+      for(String id:Rewards.CHANNELS){
+         ui.button(s,slot,Rewards.ticket(id,ChatColor.AQUA),click->vouchers(p,id));
+         slot+=2;
+      }
+      ui.show(p,s);
+   }
+   private void vouchers(Player p,String id){
+      var s=page(p,"Vouchers / "+id,()->rewards(p));
+      int i=0;
+      for(var c:Rewards.PALETTE){
+         issue(s,10+i%7+9*(i/7)+(i>=14?2:0),p,()->Rewards.ticket(id,c));i++;
+      }
+      ui.show(p,s);
    }
    private void guides(Player p){
       var s=page(p,"City guides",()->cabinet(p));
@@ -436,7 +458,7 @@ public final class StaffMenu implements Listener {
       var s = page(p,"Settings",() -> home(p));
       for(int i=0;i<GROUPS.length;i++) {
          String group = GROUPS[i];
-         add(s,11+i%5+i/5*9,ICONS[i],label(group),"View and edit preferences",() -> group(p,group));
+         add(s,10+i%7+i/7*9,ICONS[i],label(group),"View and edit preferences",() -> group(p,group));
       }
       ui.show(p,s);
    }

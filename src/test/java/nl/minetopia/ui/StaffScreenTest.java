@@ -42,7 +42,7 @@ class StaffScreenTest {
          assertTrue(screen.get().allowed(player));
          assertFalse(plugin.active(world));
          screen.get().actions.get(31).accept(ClickType.LEFT);
-         screen.get().actions.get(12).accept(ClickType.LEFT);
+         screen.get().actions.get(11).accept(ClickType.LEFT);
          screen.get().actions.get(11).accept(ClickType.LEFT);
          verify(plugin).changeSetting("clock.sync-world-time",false);
          when(player.hasPermission("minetopia.staff")).thenReturn(false);

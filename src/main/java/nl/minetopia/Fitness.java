@@ -115,7 +115,7 @@ public final class Fitness implements Listener {
 
    public void sample() {
       for (Player p : Bukkit.getOnlinePlayers()) {
-         if(plugin.active(p.getWorld()))jumpEffect(p,plugin.profile(p).fitness);
+         if(plugin.active(p.getWorld()))jumpEffect(p,plugin.profile(p).condition(plugin.maximumFitness(),System.currentTimeMillis()));
          if (!this.eligible(p)) {
             this.samples.remove(p.getUniqueId());
          } else {
@@ -131,7 +131,7 @@ public final class Fitness implements Listener {
                      double multiplier = ladder
                         ? this.plugin.getConfig().getDouble("fitness.ladder-multiplier")
                         : (p.isSprinting() ? this.plugin.getConfig().getDouble("fitness.sprint-multiplier") : 1.0);
-                     this.gain(p, distance * this.plugin.getConfig().getDouble("fitness.points-per-meter") * multiplier);
+                     this.gain(p, (1+.1*plugin.profile(p).dose(System.currentTimeMillis())) * distance * this.plugin.getConfig().getDouble("fitness.points-per-meter") * multiplier);
                   }
                }
             }
@@ -157,7 +157,7 @@ public final class Fitness implements Listener {
          this.restore(p);
       } else {
          this.original.putIfAbsent(id, p.getWalkSpeed());
-         double fitness = this.plugin.profile(p).fitness;
+         double fitness = this.plugin.profile(p).condition(plugin.maximumFitness(),System.currentTimeMillis());
          jumpEffect(p,fitness);
          double min = this.plugin.getConfig().getDouble("fitness.minimum-speed");
          double max = this.plugin.getConfig().getDouble("fitness.maximum-speed");
@@ -219,7 +219,7 @@ public final class Fitness implements Listener {
             long now = System.currentTimeMillis();
             if (now - this.jump.getOrDefault(p.getUniqueId(), 0L) >= 800L) {
                this.jump.put(p.getUniqueId(), now);
-               this.gain(p, this.plugin.getConfig().getDouble("fitness.jump-points"));
+               this.gain(p, (1+.1*plugin.profile(p).dose(now))*this.plugin.getConfig().getDouble("fitness.jump-points"));
             }
          }
       }

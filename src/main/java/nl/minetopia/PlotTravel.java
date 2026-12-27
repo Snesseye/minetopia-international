@@ -10,8 +10,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
 final class PlotTravel {
-   private static final Pattern ACTION=Pattern.compile("/(?:plottp|plotinfo|plotwand|plot|city|prefix|mt|minetopia|payment)\\b(?: (?:member|owner|register|config|mint|balance|fitness|grant|revoke|create|delete|expand|list|add|remove|confirm|decline|help)\\b)?");
-   private static final Set<String> DIRECT=Set.of("/plottp","/plotinfo","/prefix","/city list","/mt config","/plotwand","/plot help","/city help","/mt help");
+   private static final Pattern ACTION=Pattern.compile("/(?:plottp|plotinfo|plotwand|plot|city|prefixcolor|chatcolor|levelcolor|namecolor|prefix|mt|minetopia|payment)\\b(?: (?:member|owner|register|config|mint|balance|fitness|grant|revoke|create|delete|expand|list|add|remove|confirm|decline|help)\\b)?");
+   private static final Set<String> DIRECT=Set.of("/prefixcolor","/chatcolor","/namecolor","/levelcolor","/plottp","/plotinfo","/prefix","/city list","/mt config","/plotwand","/plot help","/city help","/mt help");
    private final MinetopiaPlugin plugin;
    PlotTravel(MinetopiaPlugin plugin){this.plugin=plugin;}
    static boolean clickable(Player player,String formatted){
@@ -58,7 +58,7 @@ final class PlotTravel {
             var city=plugin.store().cities.get(plot.bounds.world());
             String name=city==null?"Offline":city.name();
             var line=link("&f"+plot.id+" &8· "+plugin.cityColor(city)+name+"  ", "info "+plot.id);
-            line.addExtra(link(plot.vacant()?"&a[Vacant] ":"&b[Keys] ","info "+plot.id));
+            line.addExtra(link(plot.civic?"&6[Public] ":plot.vacant()?"&a[Vacant] ":"&b[Keys] ","info "+plot.id));
             line.addExtra(link("&e[Travel]","go "+plot.id));
             p.spigot().sendMessage(line);
          }
@@ -73,6 +73,7 @@ final class PlotTravel {
          var all=new ArrayList<>(plot.owners);all.addAll(plot.members);
          int n=page(a,2,all.size());
          plugin.tell(p,"&b&l"+plot.id+" &8• &f"+plot.owners.size()+" owners &7/ &f"+plot.members.size()+" members");
+         if(plot.civic)plugin.tell(p,"&6Government property &f• Public service");
          if(plot.vacant())plugin.tell(p,"&aVacant &7• Travel there and use /plotinfo to see the price.");
          for(var id:all.stream().skip((n-1)*7L).limit(7).toList())
             plugin.tell(p,(plot.owners.contains(id)?"&6Owner":"&bMember")+" &f"+plugin.playerName(id));
@@ -83,7 +84,16 @@ final class PlotTravel {
          throw new IllegalArgumentException("You cannot travel right now.");
       var w=Bukkit.getWorld(plot.bounds.world());
       if(w==null || !plugin.active(w))throw new IllegalArgumentException("This city is offline.");
-      boolean inside=plot.vacant() || plot.allows(p.getUniqueId()) || nl.minetopia.plot.Plots.bypasses(p);
+      boolean inside=plot.civic || plot.vacant() || plot.allows(p.getUniqueId()) || nl.minetopia.plot.Plots.bypasses(p);
+      if(plot.civic && plot.marker!=null){
+         var at=new Location(w,plot.marker.x()+.5,plot.marker.y(),plot.marker.z()+.5);
+         var feet=at.getBlock();
+         if(feet.isPassable() && !feet.isLiquid() && feet.getRelative(0,1,0).getType().isAir()
+            && feet.getRelative(0,-1,0).getType().isSolid() && plugin.plots().at(at)==plot){
+            if(!p.teleport(at,PlayerTeleportEvent.TeleportCause.COMMAND))throw new IllegalArgumentException("Travel was blocked.");
+            p.setFallDistance(0);plugin.tell(p,"&aArrived at &f"+plot.id);return;
+         }
+      }
       for(int[] xz:columns(plot.bounds,inside)){
          Location dest=safe(w,plot,xz[0],xz[1],inside);
          if(dest==null)continue;

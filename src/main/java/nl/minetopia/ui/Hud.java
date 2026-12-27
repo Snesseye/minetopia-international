@@ -64,13 +64,13 @@ public final class Hud {
       var color=plugin.cityColor(city);
       boolean icons=cfg.getBoolean("scoreboard.pack-icons",true);
       String role=cfg.getBoolean("scoreboard.tablist-show-titles",true) && !profile.selectedPrefix.isBlank()
-         ?" &8· &7"+profile.selectedPrefix:"";
+         ?" &8· "+Rewards.color(profile,"prefix","&7")+profile.selectedPrefix:"";
       long online=Bukkit.getOnlinePlayers().stream().filter(other->other==p||p.canSee(other)).count();
       var list=new ListText(
          Style.color("\n  "+color+"&l"+cfg.getString("scoreboard.tablist-title","Minetopia International")+"  \n  "+
             icon(icons,4,"⌂",color)+" &f"+city.name()+"   &8│   "+color+"Online &f"+online+" &7/ "+Bukkit.getMaxPlayers()+"  \n"),
          Style.color("\n  "+color+"Ping &f"+p.getPing()+" ms   &8│   "+icon(icons,6,"◆",color)+" &f"+cfg.getString("scoreboard.footer","play.example.net")+"  \n"),
-         Style.color("&8[&f"+plugin.level(profile)+"&8] "+color+p.getName()+role));
+         Style.color("&8["+Rewards.color(profile,"level","&f")+plugin.level(profile)+"&8] "+Rewards.color(profile,"name",color)+p.getName()+role));
       var id=p.getUniqueId();
       before.computeIfAbsent(id,key->ListText.current(p));
       if(!list.equals(sent.get(id))){list.apply(p);sent.put(id,list);}
@@ -123,8 +123,8 @@ public final class Hud {
          boolean art=plugin.getConfig().getBoolean("scoreboard.pack-icons",true);
          String[] lines = {
             " ",
-            icon(art,0,"✦",c) + " Level  &f" + plugin.level(profile) + "/" + plugin.getConfig().getInt("services.maximum-level",100) + upgrades(plugin.upgrades(profile)),
-            icon(art,1,"❤",c) + " Condition  &f" + String.format(Locale.ROOT, "%.1f", profile.fitness) + "/" + (int)plugin.maximumFitness(),
+            icon(art,0,"✦",c) + " Level  " + Rewards.color(profile,"level","&f") + plugin.level(profile) + "&f/" + plugin.getConfig().getInt("services.maximum-level",100) + upgrades(plugin.upgrades(profile)),
+            icon(art,1,"❤",c) + " Condition  &f" + String.format(Locale.ROOT, "%.1f", profile.condition(plugin.maximumFitness(),System.currentTimeMillis())) + "/" + (int)plugin.maximumFitness()+Rewards.timer(profile,System.currentTimeMillis()),
             icon(art,2,"☀",c) + " Temperature  &f" + degrees + "°C",
             "  ",
             icon(art,3,"♦",c) + " Bank  &f" + Style.money(profile.balance),

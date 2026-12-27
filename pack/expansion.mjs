@@ -253,25 +253,45 @@ export function expansion(models,box,take,display){
    if(heli){
      // The supplied cabin includes its skids and engine. Finish the rotor
      // mast, tapered tail boom and lamps around the live rotor pivots.
-     b('steel',0,13,0,1.6,3.54,1.6);
-     b('carbon',0,15.46,0,3.65,.83,3.65);
-     b(body,0,8.17,10.48,2.44,2.85,6.41);
-     b(body,0,9.12,14.6,1.76,1.94,5.25);
-     b(trim,0,9.71,14.6,1.84,.46,5.21);
-     b(body,0,8.08,16.45,1.07,6.3,2.93);
-     b(trim,0,14.31,16.45,1.11,.8,2.93);
-     b('ruby',0,15.09,16.3,.77,.37,.79);
-     b('graphite',0,9.31,13.46,8,.45,1.55);
+     // Roof saddle and enclosed gearbox bridge the sloping canopy and shaft.
+     b(body,0,11.02,1.97,4.55,1.81,3.98);
+     b('graphite',0,12.79,1.82,3.93,.59,3.34);
+     b('steel',0,13.33,1.7,2.4,.62,2.4);
+     b('carbon',0,13.9,1.7,1.34,2.48,1.34);
+     b('silver',0,15.72,1.7,3.55,.61,3.55);
      for(const sign of [-1,1]){
-       b(sign>0?'mint':'ruby',sign*4,9.29,13.46,.44,.51,1.53);
-       b('graphite',sign*1.86,11.44,6.64,1.61,1.23,3.35);
-       b('ink',sign*1.86,11.57,8.36,1.29,.91,.16);
-       if(rescue){
-         b('ruby',sign*1.25,9.16,10.52,.14,.56,2.26);
-         b('ruby',sign*1.26,8.42,10.52,.14,2.15,.59);
-       }else for(let k=0;k<3;k++)b(trim,sign*1.25,8.77,10.28+k*.61,.14,1.77,.31);
+       b('graphite',sign*2.03,11.37,5.34,1.95,1.22,5.22);
+       b('steel',sign*2.03,11.47,7.99,1.64,.94,.18);
+       b('ink',sign*2.03,11.58,8.11,1.31,.68,.11);
+       for(let i=0;i<5;i++)b('ink',sign*3.03,11.57,3.4+i*.52,.12,.76,.23);
+       b('silver',sign*2.51,13.29,1.7,.32,2.74,.34);
+       b('steel',sign*2.11,15.55,1.7,.99,.47,.47);
      }
-     dash(7.44);
+     // Cantilevered boom with a two-tone stripe, fin, stabilizers and rudder.
+     b(body,0,8.01,9.44,3.81,3.42,4.8);
+     b(body,0,8.81,13.28,2.96,2.55,4.99);
+     b(body,0,9.32,18.3,1.72,1.91,6.3);
+     b(trim,0,9.66,13.22,3.04,.45,5.25);
+     b(trim,0,9.66,18.62,1.79,.45,5.61);
+     b(body,0,7.93,21.1,1.01,6.03,2.01);
+     b(body,0,11.23,21.94,1.04,3.21,1.11);
+     b(trim,0,14.4,21.97,1.1,.55,1.23);
+     b('ruby',0,14.92,21.97,.75,.32,.71);
+     b('graphite',0,9.44,17.92,8,.35,1.68);
+     for(const sign of [-1,1]){
+       b(sign>0?'mint':'ruby',sign*4,9.42,17.92,.37,.45,1.62);
+       if(rescue){
+         b('snow',sign*1.94,8.04,9.52,.11,3.36,3.73);
+         b('ruby',sign*2.03,9.28,9.52,.14,.86,2.6);
+         b('ruby',sign*2.05,8.42,9.52,.14,2.58,.86);
+       }else for(let k=0;k<3;k++)b(trim,sign*1.94,8.77,9.28+k*.61,.14,1.77,.31);
+     }
+     b('carbon',0,3.42,-4.76,1.1,3.25,.78);
+     b('graphite',0,5.46,-5.27,5.43,1.86,1.35);
+     b('ink',0,5.62,-4.55,5.02,1.5,.15);
+     for(let i=0;i<3;i++)b(i===1?'sky':'mint',(i-1)*1.58,5.91,-4.43,1.16,.83,.15);
+     b('steel',0,4.03,-3.39,.38,1.94,.39);
+     b('ink',0,5.94,-3.4,1.84,.32,.36);
    }else if(id==='atlas'||id==='summit'){
      b('leather',0,3.8,1.88,3.3,3.35,.72);
      b('carbon',0,7.14,1.88,2.4,.85,.66);
@@ -285,8 +305,8 @@ export function expansion(models,box,take,display){
    }
    const base=heli?'rotor':f1?'single':['atlas','summit'].includes(id)?'touring':id;
    const donor=JSON.parse(fs.readFileSync('garage/'+base+'.json','utf8'));
-   let chassis=[...donor.frame,...stock()];
-   if(heli)b(trim,0,11.55,13.88,7.52,.57,1.83);
+   let chassis=[...(heli?shift(donor.frame,0,-3.2):donor.frame),...stock()];
+   if(heli)b(trim,0,9.78,17.92,7.52,.21,1.63);
    else{
      const [y,z]=({formula:[8.35,18.35],royal:[8.6,15],gto:[7.25,12.25],charger:[6,14]})[id]||[9.66,13.12];
      for(let x of [-3.6,3.6])b('steel',x,y-.81,z,.36,1.57,.79);
@@ -303,14 +323,14 @@ export function expansion(models,box,take,display){
          }
          b('edge',0,.07,0,1.6,.38,1.61);
        }else{
-         b('silver',-1.21,0,0,1.39,.64,6.74);b('ruby',-1.22,-3.31,0,1.31,6.65,.65);
+         b('silver',-1.21,-.31,0,.33,.62,5.5);b('ruby',-1.21,-2.75,0,.37,5.5,.62);
          b('steel',-1.56,-.52,0,2.35,1.14,1.2);
        }
      }else return (front?donor.front:donor.rear).elements;
      return stock();
    }
    const a=wheels(true),r=wheels(false);
-   const all=heli?[...shift(a,16.6,0),...shift(r,1.55/.15,2.48/.15)]:[...shift(a,donor.front.y,donor.front.z),...shift(r,donor.rear.y,donor.rear.z)];
+   const all=heli?[...shift(a,16.6,1.7),...shift(r,1.55/.15,21.1)]:[...shift(a,donor.front.y,donor.front.z),...shift(r,donor.rear.y,donor.rear.z)];
    function car(elements){
       let m=mesh(elements,heli?.305:.37,heli?-2.64:f1?-1.42:-2.05,heli?.153:.182,32);
       m.textures.body='minetopia:item/garage/'+id+'_body';
@@ -333,5 +353,26 @@ export function expansion(models,box,take,display){
  vehicle('atlas','forest','brass');vehicle('summit','ocean','silver');vehicle('formula','race','gold');
  vehicle('charger','carbon','silver');vehicle('royal','ruby','gold');vehicle('gto','race','snow');
  vehicle('falcon','navy','sky');vehicle('rescue','snow','ruby');
+ // Small embossed pharmacy bottles, color-coded by dose.
+ const glyphs=[[14,17,31,17,17],[30,17,30,17,30],[15,16,16,16,15],[30,17,17,17,30],[31,16,30,16,31]];
+ for(const [i,tint] of ['ruby','orange','gold','teal','berry'].entries()){
+   box(tint,4,2,5,8,8,6);box(tint,5,1.5,5.5,6,.5,5);
+   box('silver',5.5,10,6,5,.95,4);box('snow',5,10.95,5.5,6,1.7,5);
+   for(let x=5.25;x<11;x+=.87)box('silver',x,11.02,5.39,.23,1.54,5.22);
+   for(let z of [4.85,10.93]){
+     box('snow',4.21,3.14,z,7.58,5.8,.22);
+     for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(glyphs[i][y]&(16>>x))
+       box(tint,5.75+(z>8?x:4-x)*.9,7.42-y*.91,z-.04,.91,.92,.3);
+   }
+   models['vitamin_'+'abcde'[i]]=mesh(take(),1.08,.82,.39,18);
+ }
+ box('snow',1,3.5,7.72,14,9,.56);
+ for(const z of [7.6,8.24]){
+   for(const [i,tint] of ['ruby','orange','gold','mint','ocean','berry'].entries())
+     box(tint,1.34+i*2.23,9.98,z,2.22,2.21,.16);
+   for(let i=0;i<3;i++)box('steel',2,5+i*1.47,z,6+i,.52,.16);
+   box('gold',11,4.76,z,2.74,2.74,.16);box('glow',11.61,5.37,z-.03,1.52,1.52,.23);
+ }
+ models.color_voucher=mesh(take(),1,0,.38,10);
  return blocks;
 }

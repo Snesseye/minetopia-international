@@ -202,6 +202,7 @@ public final class Menus implements Listener {
    }
 
    public void plot(Player var1, Plot var2, int var3, int var4) {
+      if(var2.civic){plugin.tell(var1,"&6"+var2.id+" &f• Government property • Public service");return;}
       if(var2.vacant()){listing(var1,var2,false);return;}
       boolean manage=var2.owners.contains(var1.getUniqueId());
       Menus.Screen var5 = this.screen(var1, manage?36:18, "&8PROPERTY &8/ " + this.accent(var1) + var2.id, null);

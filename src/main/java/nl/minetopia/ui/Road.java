@@ -58,6 +58,10 @@ final class Road {
          && Math.abs(dx*bz-dz*bx)*2 < second.width+cos*first.width+sin*first.length;
    }
 
+   static boolean separating(Location start,Location next,Model model,Location parked,Model other){
+      return overlaps(start,model,parked,other) && next.distanceSquared(parked)>start.distanceSquared(parked)+1e-8;
+   }
+
    boolean clear(Player driver,Location pos,Model type,boolean placing) {
       return Double.isFinite(surface(driver,pos,type,placing));
    }
@@ -126,9 +130,11 @@ final class Road {
          for(int by=(int)Math.floor(bottom);by<=Math.floor(at.getY()+2.68);by++){
             probe.setY(by+.01);
             var plot=plugin.plots().at(probe);
-            if(plot!=null && !plot.allows(id) && !bypass)return false;
+            if(plot!=null && !plot.civic && !plot.allows(id) && !bypass)return false;
             Block block=w.getBlockAt(bx,by,bz);
-            if(block.isLiquid()||!block.isPassable() && block.getBoundingBox().getMaxY()>bottom)return false;
+            if(block.isLiquid())return false;
+            if(cover(block) && cabin && by<=bottom && top(block,block.getBoundingBox())<=bottom+.5)continue;
+            if(!block.isPassable() && block.getBoundingBox().getMaxY()>bottom)return false;
          }
       }
       return true;
@@ -138,7 +144,7 @@ final class Road {
       World w=pos.getWorld();
       double dx=x(pos.getYaw()), dz=z(pos.getYaw()),y=pos.getY();
       if(y<w.getMinHeight()+2 || y>w.getMaxHeight()-4 || !w.isChunkLoaded(pos.getBlockX()>>4,pos.getBlockZ()>>4))return Double.NaN;
-      double floor=ground(w,pos.getX(),y,pos.getZ(),placing?.15:1.26,placing?.1:1.13);
+      double floor=ground(w,pos.getX(),y,pos.getZ(),placing?.61:1.63,placing?.51:1.13);
       if(!Double.isFinite(floor))return Double.NaN;
       double reach=type.length*.5-.07,half=type.width*.5-.07;
       int slices=(int)Math.ceil(reach*2/.69);
@@ -154,20 +160,20 @@ final class Road {
          for(int by=probe.getBlockY();by<=Math.floor(Math.max(floor,y)+1.93);by++) {
             probe.setY(by+.05);
             var plot=plugin.plots().at(probe);
-            if(plot!=null && !plot.allows(driver.getUniqueId()) && !nl.minetopia.plot.Plots.bypasses(driver))return Double.NaN;
+            if(plot!=null && !plot.civic && !plot.allows(driver.getUniqueId()) && !nl.minetopia.plot.Plots.bypasses(driver))return Double.NaN;
             Block block=w.getBlockAt(bx,by,bz);
             if(block.isLiquid())return Double.NaN;
             if(skip(block))continue;
             BoundingBox bounds=block.getBoundingBox();
             if(!inside(bounds,px,pz))continue;
-            double limit=floor+(placing?.13:1.13);
+            double limit=floor+(placing?.51:1.13);
             // A snow layer sitting on a curb is a thin cover, not a second wall.
             if(top(block,bounds)>limit+.001 && (!cover(block) || by>limit+.001)
                && bounds.getMinY()<Math.max(floor,y)+1.9)return Double.NaN;
-            if(bounds.getMaxY()>floor+.13 && barrier(block))return Double.NaN;
+            if(bounds.getMaxY()>floor+.13 && (barrier(block)||block.getType()==Material.BARRIER))return Double.NaN;
          }
          if(placing && (i==0 || i==slices) && Math.abs(j)==1 &&
-            !Double.isFinite(ground(w,px,floor,pz,placing?.61:1.26,placing?.13:1.13)))return Double.NaN;
+            !Double.isFinite(ground(w,px,floor,pz,placing?.61:1.26,placing?.51:1.13)))return Double.NaN;
       }
       return floor;
    }
@@ -191,7 +197,7 @@ final class Road {
             probe.setY(by+.05);
             if(!bypass && by+1>bottom){
                var plot=plugin.plots().at(probe);
-               if(plot!=null && !plot.allows(id)){
+               if(plot!=null && !plot.civic && !plot.allows(id)){
                   if(by+1>y+.001)return Double.NaN;
                   landing=Math.max(landing,by+1);
                }
@@ -236,7 +242,7 @@ final class Road {
          BoundingBox box=b.getBoundingBox();
          if(!inside(box,x,z))continue;
          double h=top(b,box);
-         if(barrier(b) || h>y+maxRise+.001 && (!cover(b) || by>y+maxRise+.001))return Double.NaN;
+         if(barrier(b) || b.getType()==Material.BARRIER || h>y+maxRise+.001 && (!cover(b) || by>y+maxRise+.001))return Double.NaN;
          if(h>=y-maxDrop)return h;
       }
       return Double.NaN;

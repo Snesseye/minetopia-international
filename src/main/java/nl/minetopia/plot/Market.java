@@ -12,7 +12,7 @@ public final class Market {
    public static Quote quote(MinetopiaPlugin plugin,Plot plot){
       var cfg=plugin.getConfig();
       int listed=0,total=0;
-      for(var p:plugin.store().plots.values())if(p.bounds.world().equals(plot.bounds.world())){
+      for(var p:plugin.store().plots.values())if(!p.civic && p.bounds.world().equals(plot.bounds.world())){
          total++;
          if(p.vacant())listed++;
       }

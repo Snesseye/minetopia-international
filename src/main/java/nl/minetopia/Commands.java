@@ -145,6 +145,12 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
    }
 
    private void city(CommandSender sender, String[] a) {
+      if(a.length==3 && a[0].equalsIgnoreCase("import") && sender instanceof org.bukkit.command.ConsoleCommandSender){
+         if(!Set.of("check","apply").contains(a[2]))throw new IllegalArgumentException("Choose check or apply.");
+         var world=Bukkit.getWorld(a[1]);
+         if(world==null||!plugin.active(world))throw new IllegalArgumentException("Unknown city.");
+         sender.sendMessage(nl.minetopia.plot.Districts.load(plugin,world,a[2].equals("apply")));return;
+      }
       if (a.length != 0 && !a[0].equalsIgnoreCase("help")) {
          if (a[0].equalsIgnoreCase("list")) {
             for (City c : this.plugin.store().cities.values()) {
@@ -345,6 +351,7 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
                }
 
                Plot replacement = new Plot(old.id, expanded);
+               replacement.civic=old.civic;replacement.marker=old.marker;
                replacement.owners.addAll(old.owners);
                replacement.members.addAll(old.members);
                this.plugin.store().plots.put(old.id, replacement);
@@ -499,6 +506,11 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
    }
 
    private void admin(CommandSender sender, String[] a) {
+      if(a.length==1 && a[0].equalsIgnoreCase("about")){plugin.releases().about(sender);return;}
+      if(a.length==1 && a[0].equalsIgnoreCase("update")){
+         staff(sender);plugin.releases().check(sender);return;
+      }
+      if(a.length==0 && !sender.hasPermission("minetopia.staff")){plugin.releases().about(sender);return;}
       if ((a.length == 0 && sender instanceof Player && sender.hasPermission("minetopia.staff"))
          || (a.length == 1 && Set.of("config", "admin", "menu").contains(a[0].toLowerCase(Locale.ROOT)))) {
          staff(sender);
@@ -583,7 +595,7 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
    }
 
    private void help(CommandSender sender,String page){
-      if(!page.matches("[1-3]"))throw new IllegalArgumentException("Use /mthelp 1, 2 or 3.");
+      if(!page.matches("[1-4]"))throw new IllegalArgumentException("Use /mthelp 1 through 4.");
       var entries=switch(page){
          case "1"->List.of("city list|Cities and mayors","city register <world>|Choose your home",
             "prefix|Select a title","plottp list|Browse properties","plottp free|Find a vacant plot",
@@ -592,11 +604,12 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
             "trade accept <player>|Start trading","trade decline <player>|Refuse a trade","trade cancel|Cancel your trade",
             "plot member add <player>|Give a key","plot member remove <player>|Take back a key",
             "plot owner add <player>|Add a co-owner","plot owner remove <player>|Remove a co-owner");
+         case "4"->List.of("prefixcolor|Title color","levelcolor|Level color","namecolor|Name color","chatcolor|Message color");
          default->List.of("permit|Permit desk","permit check|Inspect a permit","permit sign|Sign your draft",
             "cctv play|Resume footage","cctv pause|Pause footage","cctv back|Rewind","cctv forward|Skip ahead",
             "cctv restart|Replay from start","cctv exit|Return to the computer");
       };
-      sender.sendMessage("§b§lMINETOPIA   §f"+List.of("City & travel","Payments, trade & keys","Permits & replay").get(Integer.parseInt(page)-1)+"  §7"+page+"/3");
+      sender.sendMessage("§b§lMINETOPIA   §f"+List.of("City & travel","Payments, trade & keys","Permits & replay","Colors").get(Integer.parseInt(page)-1)+"  §7"+page+"/4");
       for(var entry:entries){
          int split=entry.indexOf('|');
          String command="/"+entry.substring(0,split),label=entry.substring(split+1);
@@ -607,8 +620,8 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
          var forms=plugin.permits().templates(p);
          if(!forms.isEmpty())link(sender,"§b/permit §f"+String.join(" · ",forms),"/permit ",true);
       }
-      for(int i=1;i<=3;i++)if(i!=Integer.parseInt(page))
-         link(sender,"§e› "+List.of("City & travel","Payments, trade & keys","Permits & replay").get(i-1),"/mthelp "+i,false);
+      for(int i=1;i<=4;i++)if(i!=Integer.parseInt(page))
+         link(sender,"§e› "+List.of("City & travel","Payments, trade & keys","Permits & replay","Colors").get(i-1),"/mthelp "+i,false);
    }
    private static void link(CommandSender sender,String label,String command,boolean fill){
       if(!(sender instanceof Player p)){sender.sendMessage(label);return;}
@@ -623,7 +636,7 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
       List<String> options = new ArrayList<>();
       boolean staff = sender.hasPermission("minetopia.staff");
       String name = command.getName();
-      if(name.equals("mthelp"))return a.length==1?List.of("1","2","3"):List.of();
+      if(name.equals("mthelp"))return a.length==1?List.of("1","2","3","4"):List.of();
       if(name.equals("plottp")){
          if(a.length==1)options.addAll(List.of("list","free","info","go"));
          if(a.length==1 || a.length==2 && (a[0].equalsIgnoreCase("info") || a[0].equalsIgnoreCase("go")))
@@ -636,7 +649,7 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
             case "cctv" -> List.of("pause","play","back","forward","restart","exit");
             case "trade" -> List.of("accept","decline","cancel");
             case "payment" -> List.of("confirm", "decline");
-            case "minetopia" -> staff ? List.of("config", "mint", "balance", "fitness", "help") : List.of("help");
+            case "minetopia" -> staff ? List.of("config", "mint", "balance", "fitness", "help", "about", "update") : List.of("help","about");
             default -> List.of();
          });
       } else if(name.equals("trade") && a.length==2 && sender instanceof Player p){

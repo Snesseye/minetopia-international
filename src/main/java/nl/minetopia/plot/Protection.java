@@ -93,7 +93,7 @@ public final class Protection implements Listener {
          long var3 = System.currentTimeMillis();
          if (var3 - this.notices.getOrDefault(var1.getUniqueId(), 0L) > 1500L) {
             this.notices.put(var1.getUniqueId(), var3);
-            if (this.plugin.plots().at(var2) != null) {
+            if (this.plugin.plots().at(var2) != null && !this.plugin.plots().at(var2).civic) {
                this.plugin.tell(var1, "&cYou need a house key to use or change this property.");
             }
          }
@@ -103,7 +103,8 @@ public final class Protection implements Listener {
    }
 
    private boolean interactionDenied(Player p, Location loc){
-      if(plugin.plots().at(loc)==null && plugin.getConfig().getBoolean("protection.public-controls",true))return false;
+      var plot=plugin.plots().at(loc);
+      if((plot==null || plot.civic) && plugin.getConfig().getBoolean("protection.public-controls",true))return false;
       return denied(p,loc);
    }
 
@@ -214,7 +215,8 @@ public final class Protection implements Listener {
       }
       if (event.getAction() == Action.LEFT_CLICK_BLOCK && (Regrowth.publicPlant(plugin, player, block) || Regrowth.mineable(plugin,player,block))) return;
       if (plugin.plots().allowed(player, here)) return;
-      boolean street = plugin.plots().at(here) == null;
+      var region=plugin.plots().at(here);
+      boolean street=region==null || region.civic;
       if(street && plugin.getConfig().getBoolean("protection.public-controls",true)){
          // Leave vanilla interactions intact. BlockPlace, BlockBreak, bucket and sign events still enforce build rights.
          if(right && event.getItem()!=null){

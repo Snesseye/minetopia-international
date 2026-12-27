@@ -45,7 +45,14 @@ public final class Gear {
       "charger", "charger_sport", "drive_charger", "drive_charger_sport", "axle_charger_front", "axle_charger_rear",
       "royal", "royal_sport", "drive_royal", "drive_royal_sport", "axle_royal_front", "axle_royal_rear",
       "gto", "gto_sport", "drive_gto", "drive_gto_sport", "axle_gto_front", "axle_gto_rear",
-      "fire_board", "permit_board", "police_board", "prison_board", "building_board", "warehouse_board");
+      "fire_board", "permit_board", "police_board", "prison_board", "building_board", "warehouse_board",
+      "wheel_mustang_left", "wheel_mustang_right", "wheel_corvette_left", "wheel_corvette_right",
+      "wheel_ram_left", "wheel_ram_right", "wheel_compact_left", "wheel_compact_right",
+      "wheel_atlas_left", "wheel_atlas_right", "wheel_summit_left", "wheel_summit_right",
+      "wheel_formula_left", "wheel_formula_right", "wheel_charger_left", "wheel_charger_right",
+      "wheel_royal_left", "wheel_royal_right", "wheel_gto_left", "wheel_gto_right",
+      "vitamin_a", "vitamin_b", "vitamin_c", "vitamin_d",
+      "vitamin_e", "color_voucher");
    private static final NamespacedKey KIND = key("gear");
    public static NamespacedKey key(String id) { return new NamespacedKey("minetopia",id); }
    private Gear() {}

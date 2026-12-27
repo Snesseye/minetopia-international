@@ -205,3 +205,9 @@ trading:
   radius: 6
   request-seconds: 30
   timeout-seconds: 120
+
+# Stable GitHub releases only. Staged updates take effect on a normal restart.
+updates:
+  check: true
+  automatic: true
+  hide-plugins: true

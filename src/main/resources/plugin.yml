@@ -1,15 +1,28 @@
 name: Minetopia
-version: 1.9.2
+version: 1.9.3
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
-author: Minetopia
+author: OofJoa
+website: https://github.com/Snesseye/minetopia-international
 softdepend: [WorldEdit, FastAsyncWorldEdit, WorldGuard, Vault, Essentials, EssentialsChat, EssentialsSpawn]
 commands:
+  prefixcolor:
+    description: Choose an unlocked prefix color
+    usage: /prefixcolor [color|reset]
+  levelcolor:
+    description: Choose an unlocked level color
+    usage: /levelcolor [color|reset]
+  namecolor:
+    description: Choose an unlocked name color
+    usage: /namecolor [color|reset]
+  chatcolor:
+    description: Choose an unlocked chat color
+    usage: /chatcolor [color|reset]
   mthelp:
     aliases: [help]
     description: Clickable directory of player commands
-    usage: /mthelp [1|2|3]
+    usage: /mthelp [1|2|3|4]
   cityguide:
     description: Place a city board or a floating guide on the targeted floor
     permission: minetopia.staff
@@ -51,6 +64,9 @@ commands:
     aliases: [mt]
     description: Minetopia help and administration
 permissions:
+  minetopia.about:
+    default: op
+    description: See detailed plugin information and plugin lists
   minetopia.permit.licensing:
     default: false
     description: Issue driving and business licences

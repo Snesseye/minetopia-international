@@ -42,7 +42,35 @@ public final class CityGuides implements TabExecutor, Listener {
    }
    private final Map<UUID,Interaction> targets=new HashMap<>();
    private boolean staff(Player p){return p.isOp() || p.hasPermission("minetopia.staff");}
+   private final Map<String,TextDisplay> addresses=new HashMap<>();
+   private void addresses(){
+      var nearby=new HashSet<String>();
+      for(var p:Bukkit.getOnlinePlayers()){
+         var pos=p.getLocation();
+         if(!plugin.active(pos.getWorld()))continue;
+         for(var plot:plugin.store().plots.values()){
+            var m=plot.marker;
+            if(m==null||plot.civic||!plot.bounds.world().equals(pos.getWorld().getUID()))continue;
+            if(Math.abs(pos.getX()-m.x())>12||Math.abs(pos.getZ()-m.z())>12||Math.abs(pos.getY()-m.y())>4)continue;
+            if(!pos.getWorld().isChunkLoaded(m.x()>>4,m.z()>>4)||!nearby.add(plot.id))continue;
+            var text=addresses.get(plot.id);
+            if(text==null||!text.isValid()){
+               var at=new Location(pos.getWorld(),m.x()+.5,m.y()+1.09,m.z()+.5);
+               text=pos.getWorld().spawn(at,TextDisplay.class,t->{
+                  t.setPersistent(false);t.setGravity(false);t.setInvulnerable(true);
+                  t.setBillboard(Display.Billboard.VERTICAL);t.setSeeThrough(false);t.setShadowed(true);
+                  t.setTransformation(scale(.68f));t.setViewRange(.18f);
+               });
+               addresses.put(plot.id,text);
+            }
+            String label="§f"+plot.id+"  "+(plot.vacant()?"§aFor sale":"§6Private");
+            if(!label.equals(text.getText()))text.setText(label);
+         }
+      }
+      addresses.entrySet().removeIf(e->{if(nearby.contains(e.getKey()))return false;e.getValue().remove();return true;});
+   }
    public void tick(){
+      addresses();
       var active=new HashSet<UUID>();
       for(var p:Bukkit.getOnlinePlayers()){
          if(!plugin.active(p.getWorld()))continue;
@@ -71,7 +99,7 @@ public final class CityGuides implements TabExecutor, Listener {
          return false;
       });
    }
-   public void shutdown(){targets.values().forEach(Entity::remove);targets.clear();}
+   public void shutdown(){addresses.values().forEach(Entity::remove);addresses.clear();targets.values().forEach(Entity::remove);targets.clear();}
    @EventHandler public void precise(PlayerInteractAtEntityEvent e){click(e);}
    @EventHandler public void click(PlayerInteractEntityEvent e){
       var p=e.getPlayer();
