@@ -80,6 +80,7 @@ public final class Bank {
       journal.begin(player,next,profile.netCashIssued,after);
       try{
          profile.balance=next;
+         plugin.store().refreshBalance(profile);
          plugin.store().saveProfile(profile);
          player.getInventory().setStorageContents(after);
          player.saveData();
@@ -108,6 +109,7 @@ public final class Bank {
 
             try {
                profile.balance = newBalance;
+               plugin.store().refreshBalance(profile);
                profile.netCashIssued=net;
                this.plugin.store().saveProfile(profile);
                player.getInventory().setStorageContents(after);
@@ -119,7 +121,7 @@ public final class Bank {
             }
 
             this.plugin.getLogger().info("BANK " + player.getUniqueId() + " " + (deposit ? "deposit" : "withdraw") + " " + amount + " balance=" + newBalance);
-            this.plugin.tell(player, "&a" + (deposit ? "Deposited " : "Withdrew ") + Style.money(amount) + "&7. Balance: &f" + Style.money(newBalance));
+            this.plugin.tell(player, "&a" + (deposit ? "Deposited " : "Withdrew ") + Style.money(amount) + "&7. Balance: &f" + Style.balance(profile));
             this.plugin.refresh(player);
          } else {
             throw new IllegalArgumentException("Invalid cash exchange.");

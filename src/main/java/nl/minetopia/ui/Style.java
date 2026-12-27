@@ -17,6 +17,14 @@ public final class Style {
       return ChatColor.translateAlternateColorCodes('&', s == null ? "" : s);
    }
 
+   public static String balance(nl.minetopia.model.Profile p){
+      if(p.exact==null)return money(p.balance);
+      var format=NumberFormat.getNumberInstance(Locale.US);
+      format.setMaximumFractionDigits(Math.max(2,p.exact.scale()));
+      if(p.exact.stripTrailingZeros().scale()>0)format.setMinimumFractionDigits(2);
+      return "$"+format.format(p.exact);
+   }
+
    public static String money(long value) {
       return "$" + NumberFormat.getIntegerInstance(Locale.US).format(value);
    }

@@ -160,7 +160,7 @@ public final class CityGuides implements TabExecutor, Listener {
       var ui=plugin.menus();
       var s=ui.screen(p,36,"Warehouse / Review order",null);
       s.live=()->{if(!valid(p,d))p.closeInventory();};
-      var icon=meal.make("&f"+qty+" items  •  "+Style.money(total),"&fBank  "+Style.money(plugin.profile(p).balance));
+      var icon=meal.make("&f"+qty+" items  •  "+Style.money(total),"&fBank  "+Style.balance(plugin.profile(p)));
       icon.setAmount(qty);s.getInventory().setItem(13,icon);
       ui.button(s,20,Style.item(Material.ARROW,"&fBack to warehouse"),c->shop(p,d,qty));
       ui.button(s,24,Style.item(Material.LIME_DYE,"&aBuy "+qty+" × "+meal.title,"&fPay "+Style.money(total)+" from your bank"),c->{

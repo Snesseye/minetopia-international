@@ -152,6 +152,8 @@ cars:
   gto-speed: 19.0
   falcon-speed: 18.0
   rescue-speed: 15.0
+  riviera-speed: 9.0
+  sprint-speed: 12.0
   tank-litres: 40
   extra-tank-litres: 20
   starting-litres: 0

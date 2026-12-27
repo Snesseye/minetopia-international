@@ -107,6 +107,12 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          this.chatEnabled = this.getConfig().getBoolean("chat.enabled");
          this.chatRadius = this.getConfig().getDouble("chat.radius");
          this.store = new Store(this.getDataFolder().toPath(), this.getConfig().getDouble("fitness.start", 40.0), this.getLogger()::severe);
+         var essentials=getServer().getPluginManager().getPlugin("Essentials");
+         if(essentials!=null){
+            if(!essentials.isEnabled())throw new IllegalStateException("Essentials is installed but unavailable.");
+            store.accounts=nl.minetopia.integration.Accounts.essentials(essentials);
+            getLogger().info("Using Essentials economy for bank balances and transactions.");
+         }else getLogger().info("Using Minetopia local accounts.");
          this.store.load();
          this.wandKey = new NamespacedKey(this, "plot-wand");
          this.plots = new Plots(this);
@@ -178,7 +184,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
             safeTick(() -> CityClock.update(this));
             safeTick(fitness::hydrate);
          }, 1L, 20L);
-         if (this.getServer().getPluginManager().isPluginEnabled("Vault") && this.getConfig().getBoolean("bank.register-vault-provider")) {
+         if (store.accounts==null && this.getServer().getPluginManager().isPluginEnabled("Vault") && this.getConfig().getBoolean("bank.register-vault-provider")) {
             try {
                VaultBridge.register(this);
             } catch (RuntimeException | LinkageError var6) {
@@ -221,10 +227,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.9.4.yml");
+      var backup=file.resolveSibling("config.before-1.9.5.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.9.4.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.9.5.yml.");
    }
 
    private void schedule() {

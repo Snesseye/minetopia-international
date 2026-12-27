@@ -353,6 +353,88 @@ export function expansion(models,box,take,display){
  vehicle('atlas','forest','brass');vehicle('summit','ocean','silver');vehicle('formula','race','gold');
  vehicle('charger','carbon','silver');vehicle('royal','ruby','gold');vehicle('gto','race','snow');
  vehicle('falcon','navy','sky');vehicle('rescue','snow','ruby');
+ // Step-through city scooters. One unit in the driven mesh is 15 cm.
+ for(const [id,body,trim,seat] of [['riviera','teal','ivory','saddle'],['sprint','race','graphite','carbon']]){
+   const classic=id==='riviera';
+   function block(c,x,y,z,w,h,d,a=0){
+     box(c,8+x-w/2,8+y-h/2,8+z-d/2,w,h,d);
+     if(a)box.last(1)[0].rotation={origin:[8+x,8+y,8+z],axis:'x',angle:a};
+   }
+   function wheel(){
+     for(let i=0;i<4;i++){
+       let a=[0,22.5,45,-22.5][i];
+       for(const [r,w,c] of [[1.87,1.08,'ink'],[1.33,1.14,'silver'],[1.1,1.18,'steel']]){
+          block(c,0,0,0,w,2*r,.4*r,a);block(c,0,0,0,w,.4*r,2*r,a);
+       }
+     }
+     for(const side of [-1,1]){
+       for(const a of [0,45]){
+          block('silver',side*.64,0,0,.13,2.38,.22,a);block('silver',side*.64,0,0,.13,.22,2.38,a);
+       }
+       block(trim,side*.73,0,0,.2,.7,.7,45);
+     }
+     return take();
+   }
+   const front=wheel(),rear=wheel();
+   function move(v,y,z){
+     let out=structuredClone(v);
+     for(const e of out)for(const p of [e.from,e.to,e.rotation?.origin].filter(Boolean)){p[1]+=y;p[2]+=z;}
+     return out;
+   }
+   block('graphite',0,1.63,-1,3.8,.47,5.75);
+   for(const s of [-1,1]){
+     block('silver',s*1.93,1.72,-1,.21,.23,5.68);
+     block('ink',s*1.12,1.92,-1,.91,.14,3.6);
+     block('steel',s*.84,3.01,-4.23,.31,2.66,.35,-22.5);
+     block(body,s*.88,3.83,-3.85,.45,1.28,.6,-22.5);
+     block('graphite',s*.86,2.03,3.08,.44,.51,3.8);
+   }
+   block(body,0,4.14,-4.86,1.92,.56,2.4);
+   block(body,0,3.91,-6.14,1.89,.57,.72,45);
+   block(body,0,3.48,-3.02,4.23,4.68,.7,-22.5);
+   block(trim,0,3.45,-3.41,1.16,4.31,.18,-22.5);
+   block(body,0,6.51,-3.64,3.91,2.09,.73,22.5);
+   block('silver',0,7.64,-3.45,.68,1.34,.72,-22.5);
+   block('steel',0,8.24,-3.49,5.92,.34,.52);
+   block(body,0,8.26,-3.62,2.48,1.49,1.68);
+   block('silver',0,8.32,-4.48,1.72,1.41,.4,classic?0:22.5);
+   block('snow',0,8.32,-4.73,1.43,1.12,.19);
+   block('sky',0,8.75,-2.74,1.6,.48,.26,22.5);
+   for(const s of [-1,1]){
+      block('ink',s*2.71,8.24,-3.43,1.19,.47,.59);
+      block('silver',s*2.09,8.97,-3.54,.15,1.42,.19);
+      block('graphite',s*2.09,9.78,-3.54,1.18,.79,.26);
+      block('sky',s*2.09,9.78,-3.38,.98,.62,.12);
+      block('glow',s*1.49,6.1,-4.16,.52,.71,.22);
+   }
+   block('carbon',0,3.23,1.01,2.96,2.86,2.14);
+   block(body,0,4.42,2.65,3.21,1.79,6.69);
+   block(trim,0,5.49,2.59,3.26,.33,6.81);
+   block(seat,0,5.97,2.21,3.4,.74,6.79);block(seat,0,6.37,4.25,3.48,.33,2.7);
+   for(const s of [-1,1]){
+      block(body,s*1.8,3.85,3.6,1.06,2.29,4.12);
+      block(body,s*1.8,3.56,1.29,1.02,2.1,1.36,-22.5);
+      block(body,s*1.8,3.84,5.94,1.04,1.72,.97,22.5);
+      block(trim,s*2.34,4.15,3.78,.11,.21,3.87);
+      for(let j=0;j<3;j++)block('graphite',s*2.35,3.44,2.58+.47*j,.12,.65,.26,-22.5);
+      block('orange',s*1.21,4.58,6.15,.62,.69,.27);
+   }
+   block('graphite',0,3.18,6.16,1.6,1.46,.21);
+   block('gold',0,3.18,6.3,1.48,.85,.1);block('race',0,4.64,6.12,1.46,.65,.25);
+   block('steel',1.45,1.63,4.66,.97,.85,4.45);block('ink',1.45,1.63,6.93,.62,.53,.27);
+   if(!classic){block('carbon',0,7.31,-4.26,3.44,.5,.38);block('navy',0,9.41,-3.49,2.56,1.43,.26,-22.5);}
+   const frame=take();
+   block('steel',0,6.39,5.73,3.81,.32,2.29);
+   block('carbon',0,7.38,5.93,3.76,1.86,2.6);
+   block(body,0,8.39,5.93,3.86,.52,2.68);block('ruby',0,7.86,7.26,2.93,.38,.15);
+   const kit=take();
+   for(const variant of ['','_sport']){
+     const f=variant?[...frame,...kit]:frame;
+     models['drive_'+id+variant]=mesh(f,.69,-3.3,.27);
+     models[id+variant]=mesh([...f,...move(front,1.9,-4.73),...move(rear,1.9,4.15)],.74,-3.24,.29,126);
+   }
+   models['axle_'+id+'_front']=mesh(front);models['axle_'+id+'_rear']=mesh(rear);
+ }
  // Small embossed pharmacy bottles, color-coded by dose.
  const glyphs=[[14,17,31,17,17],[30,17,30,17,30],[15,16,16,16,15],[30,17,17,17,30],[31,16,30,16,31]];
  for(const [i,tint] of ['ruby','orange','gold','teal','berry'].entries()){
@@ -382,15 +464,24 @@ export function expansion(models,box,take,display){
  mid('ink',9.1,6.3,.46,1.9,.51);mid('ruby',7.23,7,.55,1,.75);
  for(const y of [8.6,10.8])mid('steel',14,y,1,.62,1.8);
  for(const z of [5.92,9.95]){
-   box('carbon',3,9,z,5.32,2.3,.15);box('sky',3.24,9.25,z-.03,1.1,1.7,.22);
-   for(let i=0;i<3;i++)box('snow',5+i,9.56,z-.03,.45,1.18,.22);
+   box('carbon',3,9,z,5.32,2.3,.15);
+
  }
  let stun=mesh(take(),.89);
  for(let side of ['lefthand','righthand']){
    stun.display['firstperson_'+side]=display([0,side==='lefthand'?-79:101,-3],[-1.8,3.6,-4.75],.53);
    stun.display['thirdperson_'+side]=display([68,side==='lefthand'?-90:90,0],[0,3.8,2.7],.52);
  }
- models.taser=stun;
+ // Each frame has LEDs on both flanks and the rear plate facing the driver.
+ for(let level=0;level<=6;level++){
+   for(let i=0;i<6;i++){
+     let c=i>=level?'steel':level<=2?'orange':level<=4?'glow':'mint';
+     for(const z of [5.82,10.06])box(c,3.25+i*.82,9.45,z,.63,1.43,.14);
+     box(c,.81,8.81+i*.46,6.61,.26,.33,2.78);
+   }
+   const m=structuredClone(stun);m.elements.push(...take());
+   models[level===6?'taser':'taser_'+level]=m;
+ }
  for(const [id,tone,b] of [['vape_mint','mint','ocean'],['vape_berry','berry','ruby']]){
    mid('carbon',5.9,1,4.2,11,3.3);mid(tone,5.74,2,4.52,8.86,3.55);
    mid(b,5.71,2,4.58,2.6,3.61);mid('steel',5.87,10.81,4.26,.57,3.61);

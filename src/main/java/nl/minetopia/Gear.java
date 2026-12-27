@@ -52,12 +52,18 @@ public final class Gear {
       "wheel_formula_left", "wheel_formula_right", "wheel_charger_left", "wheel_charger_right",
       "wheel_royal_left", "wheel_royal_right", "wheel_gto_left", "wheel_gto_right",
       "vitamin_a", "vitamin_b", "vitamin_c", "vitamin_d",
-      "vitamin_e", "color_voucher", "taser", "vape_mint", "vape_berry", "haze", "flux");
+      "vitamin_e", "color_voucher", "taser", "vape_mint", "vape_berry", "haze", "flux",
+      "taser_0", "taser_1", "taser_2", "taser_3", "taser_4", "taser_5",
+      "riviera", "riviera_sport", "drive_riviera", "drive_riviera_sport", "axle_riviera_front", "axle_riviera_rear",
+      "sprint", "sprint_sport", "drive_sprint", "drive_sprint_sport", "axle_sprint_front", "axle_sprint_rear");
    private static final NamespacedKey KIND = key("gear");
    public static NamespacedKey key(String id) { return new NamespacedKey("minetopia",id); }
    private Gear() {}
 
    public static ItemStack model(ItemStack stack, String id) {
+      return appearance(stack,id,id);
+   }
+   static ItemStack appearance(ItemStack stack,String id,String kind) {
       ItemMeta meta = stack.getItemMeta();
       int index = java.util.Arrays.asList(MODELS).indexOf(id);
       if(id.matches("trash_([0-9]|1[0-9]|2[0-6])"))index=MODELS.length+Integer.parseInt(id.substring(6));
@@ -77,7 +83,7 @@ public final class Gear {
       if(index<0 && EXTRA.contains(id))index=MODELS.length+28+DRIVE.length+SECURITY.length+ART.length+EXTRA.indexOf(id);
       if (index < 0) throw new IllegalArgumentException("Unknown item model");
       meta.setCustomModelData(62101 + index);
-      meta.getPersistentDataContainer().set(KIND,PersistentDataType.STRING,id);
+      meta.getPersistentDataContainer().set(KIND,PersistentDataType.STRING,kind);
       // 1.21.4+ supports an isolated item definition, so no vanilla definitions need replacing.
       try {
          String server = Bukkit.getBukkitVersion().split("-")[0];

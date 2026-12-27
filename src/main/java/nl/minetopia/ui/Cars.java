@@ -42,7 +42,7 @@ public final class Cars implements Listener {
       final List<ItemDisplay> meshes=new ArrayList<>(3);
       final ArmorStand[] riders=new ArmorStand[3];
       double roll,seatLift,steer,lastSteer;
-      int meshCount(){return motor.model().aircraft()?3:4;}
+      int meshCount(){return motor.model().aircraft()||motor.model().scooter()?3:4;}
       Road.Stance stance;
       Location base(){return seat.getLocation().clone().subtract(0,seatLift,0);}
       Motor motor;
@@ -76,7 +76,7 @@ public final class Cars implements Listener {
    }
 
    public ItemStack newCar(Model type) {
-      return asItem(new Motor(type,UUID.randomUUID(),cfg().getLong("cars.starting-litres",0)*LITRE,0));
+      return asItem(new Motor(type,UUID.randomUUID(),Math.min(type.scooter()?6:1000,cfg().getLong("cars.starting-litres",0))*LITRE,0));
    }
    private ItemStack asItem(Motor motor) {
       var spec=motor.specs(cfg());
@@ -98,7 +98,7 @@ public final class Cars implements Listener {
    }
    public ItemStack gasoline(long volume) {
       if(volume<=0 || volume>100*LITRE)throw new IllegalArgumentException("Invalid gasoline volume.");
-      var stack=paper("gasoline","&e&lGasoline  &f"+litres(volume),"&7Right-click a parked car to fill it.","&7Unused fuel stays in this can.");
+      var stack=paper("gasoline","&e&lGasoline  &f"+litres(volume),"&7Right-click while driving or beside your vehicle.","&7Unused fuel stays in this can.");
       var meta=stack.getItemMeta();
       meta.getPersistentDataContainer().set(GAS,PersistentDataType.LONG,volume);
       stack.setItemMeta(meta);
@@ -108,7 +108,7 @@ public final class Cars implements Listener {
    // An avatar attaches 0.60 above its feet and looks from 1.62.
    // These pivots put eyes in the actual windscreen opening of each mesh.
    static double cushion(Model m){
-      return switch(m){case RAM->.33;case MUSTANG->.19;case COMPACT->.165;case CORVETTE->.22;case FORMULA->.23;case GTO->.16;case CHARGER->.17;case ROYAL->.27;case ATLAS,SUMMIT->.39;case FALCON,RESCUE->.42;};
+      return switch(m){case RIVIERA,SPRINT->.94;case RAM->.33;case MUSTANG->.19;case COMPACT->.165;case CORVETTE->.22;case FORMULA->.23;case GTO->.16;case CHARGER->.17;case ROYAL->.27;case ATLAS,SUMMIT->.39;case FALCON,RESCUE->.42;};
    }
    private static void size(ArmorStand seat,Model type){
       seat.setSmall(true);
@@ -190,7 +190,7 @@ public final class Cars implements Listener {
       var id="axle_"+car.motor.model().id();
       var wheel="wheel_"+car.motor.model().id();
       var body="drive_"+car.motor.displayId();
-      var parts=car.motor.model().aircraft()?List.of(body,id+"_front",id+"_rear"):List.of(body,wheel+"_left",id+"_rear",wheel+"_right");
+      var parts=car.motor.model().aircraft()||car.motor.model().scooter()?List.of(body,id+"_front",id+"_rear"):List.of(body,wheel+"_left",id+"_rear",wheel+"_right");
       for(String part:parts){
          var mesh=pos.getWorld().spawn(pos,ItemDisplay.class,d->{
             d.setPersistent(false);
@@ -258,7 +258,7 @@ public final class Cars implements Listener {
       if(m.aircraft() || part!=1&&part!=3)return pose(m,part,yaw,lift,roll,pitch);
       var axle=pose(m,1,yaw,lift,roll,pitch);
       double track=switch(m){
-         case MUSTANG->.69975;case CORVETTE->.71198;case RAM->.86273;case COMPACT->.79538;
+         case RIVIERA,SPRINT->0;case MUSTANG->.69975;case CORVETTE->.71198;case RAM->.86273;case COMPACT->.79538;
          case ATLAS,SUMMIT->.74873;case FORMULA->.85868;case CHARGER->.7221;case ROYAL->.8073;case GTO->.76245;
          default->throw new IllegalArgumentException();
       };
@@ -360,10 +360,27 @@ public final class Cars implements Listener {
    private void check(Player p,Car c) {
       if(!nearby(p,c) || !owner(p,c)) throw new IllegalArgumentException("Only the owner or staff can manage a nearby parked car.");
    }
+   private boolean driverFuel(Player p,EquipmentSlot hand,Cancellable event){
+      if(hand!=EquipmentSlot.HAND || !p.isInsideVehicle() || !kind(p.getInventory().getItemInMainHand()).equals("gasoline"))return false;
+      Car car=driving(p);
+      if(car==null)return false;
+      event.setCancelled(true);
+      if(ticks-interactions.getOrDefault(p.getUniqueId(),-10L)>=4){
+         interactions.put(p.getUniqueId(),ticks);
+         try{refuel(p,car,p.getInventory().getHeldItemSlot());}
+         catch(IllegalArgumentException ex){plugin.tell(p,"&7"+ex.getMessage());}
+      }
+      return true;
+   }
+   @EventHandler(priority=EventPriority.LOWEST)
+   public void fuel(PlayerInteractEvent e){
+      if(e.getAction()==Action.RIGHT_CLICK_AIR || e.getAction()==Action.RIGHT_CLICK_BLOCK)driverFuel(e.getPlayer(),e.getHand(),e);
+   }
    @EventHandler(priority=EventPriority.LOWEST,ignoreCancelled=true)
    public void useAt(PlayerInteractAtEntityEvent e) {use(e);}
    @EventHandler(priority=EventPriority.LOWEST,ignoreCancelled=true)
    public void use(PlayerInteractEntityEvent e) {
+      if(driverFuel(e.getPlayer(),e.getHand(),e))return;
       Car c=targets.get(e.getRightClicked().getUniqueId());
       if(c==null)return;
       e.setCancelled(true);
@@ -400,7 +417,10 @@ public final class Cars implements Listener {
       throw new IllegalArgumentException("Carry the matching item in your inventory first.");
    }
    private void refuel(Player p,Car car,int slot) {
-      check(p,car);
+      boolean seated=driving(p)==car;
+      if(!seated)check(p,car);
+      else if(!enabled()||!plugin.active(p.getWorld())||p.isDead()||!car.seat.isValid()||p.getGameMode()==GameMode.SPECTATOR||plugin.cuffs().held(p))
+         throw new IllegalArgumentException("Cannot refuel right now.");
       ItemStack item=p.getInventory().getItem(slot);
       if(!kind(item).equals("gasoline") || item.getAmount()!=1)throw new IllegalArgumentException("Select one gasoline can.");
       long volume=item.getItemMeta().getPersistentDataContainer().getOrDefault(GAS,PersistentDataType.LONG,0L);
@@ -408,6 +428,9 @@ public final class Cars implements Listener {
       ItemStack leftover=fill.remaining()>0?gasoline(fill.remaining()):null;
       car.save(fill.state());
       p.getInventory().setItem(slot,leftover);
+      if(seated&&!car.running){
+         car.running=true;engine(car,"start",.85f,1);car.engineTick=ticks+13;
+      }
       plugin.tell(p,"&aAdded "+litres(volume-fill.remaining())+" &7• Tank &f"+litres(car.motor.fuel()));
       p.playSound(p.getLocation(),Sound.ITEM_BUCKET_EMPTY,0.6f,1.3f);
    }
@@ -555,7 +578,7 @@ public final class Cars implements Listener {
       if(car.synced==null)car.synced=car.base();
       car.running=car.motor.fuel()>0;
       if(!car.running){
-         plugin.tell(p,"&eEmpty tank. &fYou can sit here. Shift to exit and use a gasoline can to refuel.");
+         plugin.tell(p,"&eEmpty tank. &fYou can sit here. Right-click with a gasoline can to refuel.");
          return;
       }
       if(model.aircraft())plugin.tell(p,"&fSpace &7climb • Look down to descend • W/S fly • A/D turn • Shift after landing");
@@ -697,7 +720,7 @@ public final class Cars implements Listener {
          if(car.running){
             car.running=false;
             engine(car,"stop",.7f,1);
-            plugin.tell(p,"&eOut of gasoline. &fShift to leave and refuel.");
+            plugin.tell(p,"&eOut of gasoline. &fRight-click with a gasoline can to refuel.");
          }
          car.speed=0;car.gear=0;
          if(car.motor.model().aircraft()){
@@ -798,13 +821,13 @@ public final class Cars implements Listener {
    }
    // Coordinates match the tailpipe rims baked into the normal and tuned meshes.
    static List<Location> exhaust(Location at,Model model) {
-      double gap=switch(model){case MUSTANG -> .56;case CORVETTE -> .35;case RAM -> .82;case COMPACT -> .48;case ATLAS,SUMMIT -> .72;case FORMULA -> .23;case CHARGER,ROYAL,GTO -> .57;case FALCON,RESCUE -> .45;};
+      double gap=switch(model){case RIVIERA,SPRINT -> .216;case MUSTANG -> .56;case CORVETTE -> .35;case RAM -> .82;case COMPACT -> .48;case ATLAS,SUMMIT -> .72;case FORMULA -> .23;case CHARGER,ROYAL,GTO -> .57;case FALCON,RESCUE -> .45;};
       double height=switch(model){case RAM -> .35;case CORVETTE -> .21;default -> .235;};
       double back=model.length*.5+.08,dx=Road.x(at.getYaw()),dz=Road.z(at.getYaw());
       var tips=new ArrayList<Location>();
       for(int side:new int[]{-1,1}){
          tips.add(at.clone().add(-dx*back+side*dz*gap,height,-dz*back-side*dx*gap));
-         if(model==Model.COMPACT)break;
+         if(model==Model.COMPACT||model.scooter())break;
       }
       return tips;
    }

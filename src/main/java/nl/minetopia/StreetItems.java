@@ -102,6 +102,56 @@ public final class StreetItems implements Listener {
          }
       }.runTaskTimer(plugin,5,2);
    }
+   static final long RECHARGE=12000;
+   static int bars(long ready,long now){
+      return (int)Math.clamp(6-(Math.max(0,ready-now)+1999)/2000,0,6);
+   }
+   private static final NamespacedKey READY=Gear.key("taser-ready");
+   private static final NamespacedKey BARS=Gear.key("taser-bars");
+   private static final org.bukkit.persistence.PersistentDataType<Long,Long> LONG=org.bukkit.persistence.PersistentDataType.LONG;
+   private static long ready(ItemStack stack){
+      return stack.getItemMeta().getPersistentDataContainer().getOrDefault(READY,LONG,0L);
+   }
+   private static void paint(ItemStack stack,long until,int bars){
+      Gear.appearance(stack,bars==6?"taser":"taser_"+bars,"taser");
+      var meta=stack.getItemMeta();
+      var data=meta.getPersistentDataContainer();
+      if(bars==6){data.remove(READY);data.remove(BARS);}
+      else{data.set(READY,LONG,until);data.set(BARS,LONG,(long)bars);}
+      stack.setItemMeta(meta);
+   }
+   private final Set<UUID> tracking=new HashSet<>();
+   private void watch(Player p){
+      UUID id=p.getUniqueId();
+      if(!tracking.add(id))return;
+      new BukkitRunnable(){
+         public void run(){
+            boolean pending=false;
+            if(p.isOnline()){
+               var inventory=p.getInventory();
+               long now=System.currentTimeMillis();
+               for(int i=0;i<inventory.getSize();i++){
+                  var stack=inventory.getItem(i);
+                  if(stack==null||stack.getType()!=Material.PAPER||!"taser".equals(Gear.kind(stack)))continue;
+                  long until=ready(stack);
+                  if(until==0)continue;
+                  int n=bars(until,now);
+                  if(n!=stack.getItemMeta().getPersistentDataContainer().getOrDefault(BARS,LONG,6L)){
+                     paint(stack,until,n);inventory.setItem(i,stack);
+                  }
+                  pending|=n<6;
+               }
+            }
+            if(!pending){tracking.remove(id);cancel();}
+         }
+      }.runTaskTimer(plugin,1,4);
+   }
+   @EventHandler public void join(PlayerJoinEvent e){watch(e.getPlayer());}
+   @EventHandler public void held(PlayerItemHeldEvent e){watch(e.getPlayer());}
+   @EventHandler public void close(org.bukkit.event.inventory.InventoryCloseEvent e){if(e.getPlayer() instanceof Player p)watch(p);}
+   @EventHandler public void pickup(EntityPickupItemEvent e){
+      if(e.getEntity() instanceof Player p&&"taser".equals(Gear.kind(e.getItem().getItemStack())))watch(p);
+   }
    private void fire(Player p){
       var w=p.getWorld();
       if(!plugin.getConfig().getBoolean("police.enabled",true)||!plugin.getConfig().getBoolean("police.taser-enabled",true)||!w.getPVP())return;
@@ -109,7 +159,13 @@ public final class StreetItems implements Listener {
          plugin.tell(p,"&ePolice equipment only.");return;
       }
       long now=System.currentTimeMillis();
-      if(!take(shot,p.getUniqueId(),now,12000)){plugin.tell(p,"&7Taser recharging.");return;}
+      var stack=p.getInventory().getItemInMainHand();
+      if(ready(stack)>now || !take(shot,p.getUniqueId(),now,RECHARGE)){
+         watch(p);plugin.tell(p,"&7Taser recharging.");return;
+      }
+      paint(stack,now+RECHARGE,0);
+      p.getInventory().setItemInMainHand(stack);
+      watch(p);
       var eye=p.getEyeLocation();var d=eye.getDirection();
       var hit=w.rayTrace(eye,d,10,FluidCollisionMode.NEVER,true,.13,
          ent->ent instanceof Player t&&t!=p&&playable(t)&&p.canSee(t));

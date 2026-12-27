@@ -308,11 +308,11 @@ public final class Citizens implements Listener {
          inv.setItem(20,item(Material.EXPERIENCE_BOTTLE,accent+"&lLevel "+current,
             "&7Ready to claim  &a+"+count,"&7Earned level  &f"+available,"&7Server maximum  &f"+plugin.getConfig().getInt("services.maximum-level",100)));
          inv.setItem(24,item(Material.BOOK,"&fHow to level up","&7Improve condition, save money,","&7earn titles or own property.","",
-            accent+"Condition  &f"+String.format(Locale.ROOT,"%.1f",profile.fitness),accent+"Bank  &f"+money(profile.balance),
+            accent+"Condition  &f"+String.format(Locale.ROOT,"%.1f",profile.fitness),accent+"Bank  &f"+Style.balance(profile),
             accent+"Titles  &f"+profile.prefixes.size(),accent+"Properties  &f"+plugin.plots().owned(p.getUniqueId())));
          ui.button(s,22,item(unlocked?Material.EMERALD_BLOCK:Material.GRAY_CONCRETE,unlocked?"&a&lUpgrade to level "+(current+1):"&7No upgrade available",
             current>=max?"&aMaximum level reached":price==0?"&aFree upgrade":"&7Next level  &f"+money(price),
-            "&7Bank  &f"+money(profile.balance),
+            "&7Bank  &f"+Style.balance(profile),
             unlocked?(price==0?"&fClick to claim your level.":"&fClick to pay from your bank."):
             earned?"&cYou need "+money(price-profile.balance)+" more.":"&7Check the book for ways to progress."),click->{
             if (!valid(p,npc) || !role(npc).equals("level")) {p.closeInventory();return;}
@@ -320,7 +320,9 @@ public final class Citizens implements Listener {
                open(p,npc);return;
             }
             if(plugin.bank().pending(p.getUniqueId()))throw new IllegalArgumentException("Account recovery pending.");
-            purchase(profile,plugin.availableLevel(profile),price,()->plugin.store().saveProfile(profile));
+            plugin.store().refreshBalance(profile);
+            long prior=profile.balance;
+            purchase(profile,plugin.availableLevel(profile),price,()->plugin.store().saveWithBalance(profile,prior,false));
             plugin.refresh(p);
             p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,0.6f,1.2f);
             plugin.tell(p,"&aLevel unlocked &8• &f"+profile.level+(price>0?" &8• &f−"+money(price):""));

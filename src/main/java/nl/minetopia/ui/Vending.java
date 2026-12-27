@@ -159,7 +159,7 @@ public final class Vending implements Listener {
       if(!valid(p,m))return;
       var s=ui.screen(p,45,"Night Bite / Menu",null);
       s.live=()->{if(!valid(p,m))p.closeInventory();};
-      s.getInventory().setItem(4,Style.item(Material.GOLD_INGOT,"&fBank  &a"+money(plugin.profile(p).balance),"&7Choose a snack to review."));
+      s.getInventory().setItem(4,Style.item(Material.GOLD_INGOT,"&fBank  &a"+Style.balance(plugin.profile(p)),"&7Choose a snack to review."));
       int i=0;
       for(var meal:Meal.values()){
          long price=plugin.getConfig().getLong(meal.path());
@@ -172,7 +172,7 @@ public final class Vending implements Listener {
       if(!valid(p,m))return;
       var s=ui.screen(p,36,"Night Bite / Order",null);
       s.live=()->{if(!valid(p,m))p.closeInventory();};
-      s.getInventory().setItem(13,meal.make("&7Price  &f"+money(price),"&7Bank  &f"+money(plugin.profile(p).balance)));
+      s.getInventory().setItem(13,meal.make("&7Price  &f"+money(price),"&7Bank  &f"+Style.balance(plugin.profile(p))));
       ui.button(s,20,Style.item(Material.ARROW,"&fBack to menu"),click->shop(p,m));
       ui.button(s,24,Style.item(Material.LIME_DYE,"&aBuy "+meal.title,"&fPay "+money(price)+" from your bank"),click->{
          if(!valid(p,m) || plugin.getConfig().getLong(meal.path())!=price){shop(p,m);return;}

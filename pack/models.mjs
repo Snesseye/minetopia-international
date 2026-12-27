@@ -689,7 +689,8 @@ for(const m of Object.values(models)){
 // rotation origins together so turning never sweeps a tyre across the car.
 for(const id of ['mustang','corvette','ram','compact','atlas','summit','formula','charger','royal','gto']){
   const axle=models['axle_'+id+'_front'];
-  for(const [side,sign] of [['left',-1],['right',1]]){
+  // ItemDisplay rotates model X and Z by 180 degrees before applying the hub offsets.
+  for(const [side,sign] of [['left',1],['right',-1]]){
     const wheel=structuredClone(axle);
     wheel.elements=wheel.elements.filter(e=>sign*(e.from[0]+e.to[0]-16)>0);
     if(wheel.elements.length*2!==axle.elements.length)throw Error('Axle split '+id);
@@ -768,7 +769,7 @@ for(const [id,base] of Object.entries(extra)){
   put('legacy/assets/minecraft/models/item/dropper.json',{parent:'minetopia:item/trashcan'});
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.9.4 • City services • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.9.5 • City services • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });

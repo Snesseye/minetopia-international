@@ -16,7 +16,7 @@ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
 }
 const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 const rad=x=>x*Math.PI/180;
-function render(id,cx,cy,scale,yaw,roll=0,pitch=16,dy=0,dz=0){
+function render(id,cx,cy,scale,yaw,roll=0,pitch=16,dy=0,dz=0,dx=0){
   if(id.endsWith('_sport')&&axles[id.slice(0,-6)]){
     const car=id.slice(0,-6),[front,rear,radius]=axles[car];
     render('axle_'+car+'_front',cx,cy,scale,yaw,roll,pitch,radius/.15,-front/.15);
@@ -33,8 +33,8 @@ function render(id,cx,cy,scale,yaw,roll=0,pitch=16,dy=0,dz=0){
         if(r.axis==='y'){[z,x]=rot(z-d,x-u,rad(r.angle));z+=d;x+=u}
         if(r.axis==='z'){[x,y]=rot(x-u,y-v,rad(r.angle));x+=u;y+=v}
       }
-      y+=dy;z+=dz;
-      const base=id.replace(/^(axle|drive)_/,'').split('_')[0];
+      x+=dx;y+=dy;z+=dz;
+      const base=id.replace(/^(axle|drive|wheel)_/,'').split('_')[0];
       y=8+(y-8)*(({mustang:2.94,corvette:2.72,charger:2.83,royal:2.52,gto:3.06,atlas:2.76,summit:2.76})[base]||2.4)/2.4;
       [x,y]=rot(x-8,y-8,rad(roll));
       [x,z]=rot(x,z-8,rad(-yaw));
@@ -123,3 +123,24 @@ render('falcon',349,404,15,112,0,12);
 render('rescue',1050,404,15,249,0,12);
 ['vitamin_a','vitamin_b','vitamin_c','vitamin_d','vitamin_e','color_voucher'].forEach((id,i)=>render(id,125+i*220,637,14,22,0,12));
 fs.writeFileSync('../target/Minetopia-Collection.png',png(w,h,buf));
+
+w=1400;h=800;buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
+buf.fill(Buffer.from([25,36,49,255]));
+render('riviera',335,422,34,120,0,11);render('sprint_sport',1040,422,34,240,0,11);
+for(let i=0;i<7;i++)render(i===6?'taser':'taser_'+i,100+200*i,647,12,22,0,14);
+fs.writeFileSync('../target/Minetopia-Scooters.png',png(w,h,buf));
+
+// Client item space is turned through 180 degrees relative to the seat.
+// Draw the actual split front hubs on the same side as the rear spokes.
+w=1440;h=720;buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
+buf.fill(Buffer.from([25,36,49,255]));
+for(const [row,id,track,front,rear,radius] of [[0,'atlas',.74873,1.51764,1.51735,.39001],[1,'formula',.85868,1.5939,2.1861,.36414]]){
+  for(const [col,angle] of [86,274].entries()){
+    const x=360+col*720,y=285+row*360,k=row?15:18;
+    render('drive_'+id,x,y,k,angle,0,6);
+    render('wheel_'+id+'_left',x,y,k,angle,0,6,radius/.15,-front/.15,track/.15);
+    render('wheel_'+id+'_right',x,y,k,angle,0,6,radius/.15,-front/.15,-track/.15);
+    render('axle_'+id+'_rear',x,y,k,angle,0,6,radius/.15,rear/.15);
+  }
+}
+fs.writeFileSync('../target/Minetopia-Rims.png',png(w,h,buf));

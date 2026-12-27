@@ -127,7 +127,7 @@ public final class Hud {
             icon(art,1,"❤",c) + " Condition  &f" + String.format(Locale.ROOT, "%.1f", profile.condition(plugin.maximumFitness(),System.currentTimeMillis())) + "/" + (int)plugin.maximumFitness()+Rewards.timer(profile,System.currentTimeMillis()),
             icon(art,2,"☀",c) + " Temperature  &f" + degrees + "°C",
             "  ",
-            icon(art,3,"♦",c) + " Bank  &f" + Style.money(profile.balance),
+            icon(art,3,"♦",c) + " Bank  &f" + Style.balance(profile),
             icon(art,4,"⌂",c) + " Home  &f" + (home == null ? "Unregistered" : home.name()),
             icon(art,5,"▣",c) + " Properties  &f" + plugin.plots().owned(p.getUniqueId()),
             "   ",
@@ -153,7 +153,8 @@ public final class Hud {
                team.addEntry(other.getName());
             }
 
-            Profile otherData = this.plugin.profile(other);
+            Profile otherData = this.plugin.store().profiles.get(other.getUniqueId());
+            if(otherData==null)continue;
             City registration = this.plugin.store().cities.get(otherData.city);
             ChatColor color = registration == null ? ChatColor.WHITE : ChatColor.valueOf(registration.color());
             if (team.getColor() != color) {

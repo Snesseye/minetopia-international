@@ -101,12 +101,25 @@ class CarsTest {
          cfg.load(new java.io.InputStreamReader(stream,java.nio.charset.StandardCharsets.UTF_8));
       }
       when(plugin.getConfig()).thenReturn(cfg);
-      hold("gasoline");click();
-      for(int i=0;i<5;i++)cars.tick();
       when(inventory.getItemInMainHand()).thenReturn(null);
       when(seat.addPassenger(player)).thenReturn(true);
       click();verify(seat).addPassenger(player);
       when(player.getVehicle()).thenReturn(seat);
+      when(player.isInsideVehicle()).thenReturn(true);
+      var cuffs=mock(nl.minetopia.Cuffs.class);
+      when(plugin.cuffs()).thenReturn(cuffs);
+      try(var api=mockStatic(Bukkit.class)){
+         api.when(()->Bukkit.getPlayer(owner)).thenReturn(player);
+         for(int i=0;i<5;i++)cars.tick();
+      }
+      hold("gasoline");
+      var fuel=mock(org.bukkit.event.player.PlayerInteractEvent.class);
+      when(fuel.getPlayer()).thenReturn(player);
+      when(fuel.getHand()).thenReturn(EquipmentSlot.HAND);
+      when(fuel.getAction()).thenReturn(org.bukkit.event.block.Action.RIGHT_CLICK_AIR);
+      cars.fuel(fuel);cars.fuel(fuel);
+      verify(inventory,times(1)).setItem(0,(ItemStack)null);
+      assertTrue(cars.dashboard(player).contains("5.00 L"));
       cars.shift(new org.bukkit.event.player.PlayerSwapHandItemsEvent(player,null,null));
       try(var api=mockStatic(Bukkit.class)){
          api.when(()->Bukkit.getPlayer(owner)).thenReturn(player);
@@ -158,7 +171,7 @@ class CarsTest {
       for(var m:Motor.Model.values()){
          double pivot=Cars.cushion(m),eye=1.62-.6+pivot;
          double sill=switch(m){case RAM->1.19;case COMPACT->.82;default->1.03;};
-         double roof=switch(m){case RAM->1.72;case MUSTANG->1.60;case COMPACT->1.58;case CHARGER->1.55;case ROYAL->1.69;case GTO->1.59;case CORVETTE,FORMULA,ATLAS,SUMMIT,FALCON,RESCUE->2;};
+         double roof=switch(m){case RAM->1.72;case MUSTANG->1.60;case COMPACT->1.58;case CHARGER->1.55;case ROYAL->1.69;case GTO->1.59;case RIVIERA,SPRINT->3;case CORVETTE,FORMULA,ATLAS,SUMMIT,FALCON,RESCUE->2;};
          assertTrue(eye>sill+.07,m.id());
          assertTrue(1.91-.60+pivot+.065<roof,m.id());
          for(double angle:new double[]{0,.22,-.22}){
@@ -216,7 +229,7 @@ class CarsTest {
          for(var model:Motor.Model.values()){
             var m=new Motor(model,UUID.randomUUID(),0,0);
             var items=cars.trunks.read(m);
-            assertEquals(switch(model){case COMPACT->9;case CORVETTE->18;case MUSTANG->27;case RAM->54;case ATLAS->45;case SUMMIT->36;case CHARGER->27;case ROYAL->36;case GTO->18;case FORMULA->9;case FALCON->18;case RESCUE->27;},items.length);
+            assertEquals(switch(model){case COMPACT,RIVIERA,SPRINT->9;case CORVETTE->18;case MUSTANG->27;case RAM->54;case ATLAS->45;case SUMMIT->36;case CHARGER->27;case ROYAL->36;case GTO->18;case FORMULA->9;case FALCON->18;case RESCUE->27;},items.length);
             items[items.length-1]=new ItemStack(Material.APPLE,13);
             cars.trunks.save(m,items);
             var trunks=new Trunks(plugin);
@@ -240,7 +253,7 @@ class CarsTest {
       for(var model:Motor.Model.values())for(int yaw:new int[]{0,90,180,270,43}){
          var at=new Location(w,10,65,10,yaw,0);
          var pipes=Cars.exhaust(at,model);
-         assertEquals(model==Motor.Model.COMPACT?1:2,pipes.size());
+         assertEquals(model==Motor.Model.COMPACT||model.scooter()?1:2,pipes.size());
          for(var pos:pipes){
             double along=(pos.getX()-10)*Road.x(yaw)+(pos.getZ()-10)*Road.z(yaw);
             assertEquals(-model.length*.5-.08,along,1e-6);

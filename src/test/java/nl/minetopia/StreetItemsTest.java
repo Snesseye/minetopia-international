@@ -4,6 +4,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StreetItemsTest {
+   @Test void chargeIndicatorTracksTheShotDeadline(){
+      for(int n=0;n<6;n++){
+         assertEquals(n,StreetItems.bars(12000,n*2000));
+         assertEquals(n,StreetItems.bars(12000,n*2000+1999));
+      }
+      assertEquals(6,StreetItems.bars(12000,12000));
+      assertEquals(6,StreetItems.bars(12000,12345));
+   }
    @Test void switchingItemsDoesNotBypassTheSharedCooldown(){
       var times=new HashMap<UUID,Long>();
       UUID a=UUID.randomUUID(),b=UUID.randomUUID();

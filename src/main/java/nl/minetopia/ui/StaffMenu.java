@@ -279,7 +279,7 @@ public final class StaffMenu implements Listener {
       var models=nl.minetopia.model.Motor.Model.values();
       for(int i=0;i<models.length;i++){
          var model=models[i];
-         ui.button(s,10+i+3*(i/6),cars.newCar(model),c -> give(p,cars.newCar(model)));
+         ui.button(s,10+i+2*(i/7),cars.newCar(model),c -> give(p,cars.newCar(model)));
       }
       add(s,30,COMPARATOR,"Tuning & fuel","Parts and gasoline cans",()->parts(p));
       add(s,32,COMPARATOR,"Driving settings","Fuel, handling and performance",()->group(p,"cars"));
@@ -480,7 +480,7 @@ public final class StaffMenu implements Listener {
       for (String key : cfg.getDefaults().getConfigurationSection(group).getKeys(false)) {
          String path = group+"."+key;
          Object value = cfg.get(path);
-         int slot = 10 + i + 2*(i/7);
+         int slot = group.equals("cars") ? 9+i : 10 + i + 2*(i/7);
          i++;
          if (key.equals("denominations")) {
             int moneySlot = 28;

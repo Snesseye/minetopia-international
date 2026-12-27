@@ -14,7 +14,10 @@ public record Motor(Model model,UUID serial,long fuel,int installed) {
       CHARGER("Charger 70",5.04,1.79,27,1.60125,1.28625,.328125,2.83f),
       ROYAL("Rolls-Royce",5.35,2.16,36,1.55318,1.83983,.38233,2.52f),
       GTO("250 GTO",4.55,1.95,18,1.524,1.04775,.34493,3.06f),
-      FALCON("Falcon helicopter",5.7,2.1,18,1.5,1.5,.36,2.4f), RESCUE("Rescue helicopter",5.7,2.1,27,1.5,1.5,.36,2.4f);
+      FALCON("Falcon helicopter",5.7,2.1,18,1.5,1.5,.36,2.4f), RESCUE("Rescue helicopter",5.7,2.1,27,1.5,1.5,.36,2.4f),
+      RIVIERA("Riviera scooter",2.14,.86,9,.7095,.6225,.285,2.4f),
+      SPRINT("Sprint scooter",2.14,.86,9,.7095,.6225,.285,2.4f);
+      public boolean scooter(){return this==RIVIERA||this==SPRINT;}
       public boolean aircraft(){return this==FALCON || this==RESCUE;}
       public int seats(){return this==ATLAS || this==SUMMIT?4:1;}
       public final String title;
@@ -68,7 +71,9 @@ public record Motor(Model model,UUID serial,long fuel,int installed) {
    }
 
    public long capacity(ConfigurationSection c) {
-      return (c.getLong("cars.tank-litres",40)+(has(Part.TANK)?c.getLong("cars.extra-tank-litres",20):0))*LITRE;
+      long tank=c.getLong("cars.tank-litres",40),extra=c.getLong("cars.extra-tank-litres",20);
+      if(model.scooter()){tank=Math.min(tank,6);extra=Math.min(extra,3);}
+      return (tank+(has(Part.TANK)?extra:0))*LITRE;
    }
    public Motor fit(Part part,boolean install,ConfigurationSection c) {
       if(has(part)==install) throw new IllegalArgumentException(install?"Already fitted.":"This part is not fitted.");
@@ -91,7 +96,7 @@ public record Motor(Model model,UUID serial,long fuel,int installed) {
          c.getDouble("cars.acceleration")*(has(Part.V8)?c.getDouble("cars.engine-multiplier"):1),
          c.getDouble("cars.braking")*(has(Part.BRAKES)?c.getDouble("cars.brake-multiplier"):1),
          c.getDouble("cars.steering-degrees")*(has(Part.SPOILER)?c.getDouble("cars.spoiler-multiplier"):1),
-         c.getDouble("cars.blocks-per-litre")*(has(Part.INJECTION)?c.getDouble("cars.efficiency-multiplier"):1));
+         c.getDouble("cars.blocks-per-litre")*(model.scooter()?1.8:1)*(has(Part.INJECTION)?c.getDouble("cars.efficiency-multiplier"):1));
    }
    public Motor travel(double distance,Specs specs) {
       if(distance<=0 || fuel==0) return this;

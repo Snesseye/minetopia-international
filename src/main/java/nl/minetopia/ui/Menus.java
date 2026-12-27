@@ -103,7 +103,7 @@ public final class Menus implements Listener {
             22,
             Style.item(
                Material.ENDER_CHEST,
-               "&a&l" + Style.money(var3.balance),
+               "&a&l" + Style.balance(var3),
                "&7Available bank balance",
                "",
                "&fClick to deposit or withdraw",
@@ -143,7 +143,7 @@ public final class Menus implements Listener {
                4,
                Style.item(
                   Material.PAPER,
-                  "&a&l" + Style.money(this.plugin.profile(var1).balance),
+                  "&a&l" + Style.balance(this.plugin.profile(var1)),
                   "&7Available balance",
                   "",
                   "&aLeft click &7→ deposit one",
@@ -292,7 +292,7 @@ public final class Menus implements Listener {
          "&7Land  &f"+quote.area()+" m²","&7Region  &f"+quote.blocks()+" blocks"));
       inv.setItem(11,Style.item(Material.MAP,"&bLocal market","&7Available  &f"+quote.listed()+" / "+quote.total(),
          "&7Prices reflect city supply, plot size","&7and wealth per player."));
-      inv.setItem(15,Style.item(Material.GOLD_INGOT,"&bYour bank account","&7Available  &f"+Style.money(plugin.profile(player).balance),
+      inv.setItem(15,Style.item(Material.GOLD_INGOT,"&bYour bank account","&7Available  &f"+Style.balance(plugin.profile(player)),
          "&7Purchase price  &f"+cost));
       button(s,22,Style.item(confirm?Material.LIME_CONCRETE:Material.EMERALD,(confirm?"&aConfirm purchase  ":"&aBuy plot  ")+"&f"+cost,
          confirm?"&7Pay from your bank and become the owner.":"&7Review the price before paying."),click->{

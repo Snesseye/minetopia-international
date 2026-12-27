@@ -32,6 +32,7 @@ public final class CashJournal {
          throw new IllegalStateException("This account has a pending cash exchange; reconnect to recover it.");
       } else {
          YamlConfiguration y = new YamlConfiguration();
+         plugin.store().prepare(y,"bank",plugin.store().profiles.get(p.getUniqueId()),balance);
          y.set("balance", balance);
          y.set("net-cash-issued",cash);
          y.set("size", contents.length);
@@ -46,6 +47,12 @@ public final class CashJournal {
             AtomicFiles.write(this.path(p.getUniqueId()), y.saveToString());
          } catch (Exception var7) {
             throw new IllegalStateException("Could not prepare cash exchange. Nothing was changed.", var7);
+         }
+         try{plugin.store().apply(y,"bank",p.getUniqueId());}
+         catch(nl.minetopia.integration.Accounts.Refused ex){complete(p.getUniqueId());throw ex;}
+         catch(RuntimeException failure){
+            p.kickPlayer("Cash exchange pending. Contact staff before changing your balance.");
+            throw failure;
          }
       }
    }
@@ -65,7 +72,7 @@ public final class CashJournal {
             y.load(this.path(player.getUniqueId()).toFile());
             int size = y.getInt("size");
             long balance = y.getLong("balance", -1L);
-            if (size == player.getInventory().getStorageContents().length && balance >= 0L && balance <= this.plugin.maximumBalance()) {
+            if (size == player.getInventory().getStorageContents().length && balance >= 0L && (y.contains("bank-before") || balance <= this.plugin.maximumBalance())) {
                ItemStack[] after = new ItemStack[size];
 
                for (int i = 0; i < size; i++) {
@@ -74,7 +81,9 @@ public final class CashJournal {
 
                Profile profile = this.plugin.store().profile(player.getUniqueId(), player.getName());
                profile.netCashIssued=y.getLong("net-cash-issued",profile.netCashIssued);
+               plugin.store().apply(y,"bank",profile.id);
                profile.balance = balance;
+               plugin.store().refreshBalance(profile);
                this.plugin.store().saveProfile(profile);
                player.getInventory().setStorageContents(after);
                player.saveData();

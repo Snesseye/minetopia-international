@@ -12,6 +12,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import nl.minetopia.integration.Accounts;
 import nl.minetopia.model.Bounds;
 import nl.minetopia.model.City;
 import nl.minetopia.model.Plot;
@@ -34,6 +35,31 @@ public final class Store implements AutoCloseable {
       for(var p:profiles.values()){bank+=p.balance;cash+=p.netCashIssued;}
       return new Economy(offline.size()+profiles.size(),bank+Math.max(0,cash));
    }
+   public Accounts accounts;
+
+   public void prepare(ConfigurationSection record,String key,Profile profile,long next){
+      if(accounts!=null)accounts.plan(record,key,profile,next);
+   }
+   public void apply(ConfigurationSection record,String key,UUID id){
+      if(record.contains(key+"-before")!=(accounts!=null))
+         throw new IllegalStateException("Recover this journal with the original economy provider.");
+      if(accounts!=null)accounts.apply(record,key,id,false);
+   }
+   public void refreshBalance(Profile profile){
+      if(accounts!=null)accounts.refresh(profile);
+   }
+   // Changes which only affect one profile (staff balance edit and level upgrades).
+   public void saveWithBalance(Profile p,long previous,boolean absolute){
+      if(accounts==null){saveProfile(p);return;}
+      var before=p.exact;
+      var next=java.math.BigDecimal.valueOf(p.balance);
+      if(!absolute)next=before.add(next.subtract(java.math.BigDecimal.valueOf(previous)));
+      accounts.move(p.id,before,next);
+      try{accounts.refresh(p);saveProfile(p);}
+      catch(RuntimeException failure){
+         accounts.move(p.id,next,before);accounts.refresh(p);throw failure;
+      }
+   }
    public double start;
    private final Consumer<String> errors;
    private final ExecutorService writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "Minetopia-storage"));
@@ -46,13 +72,13 @@ public final class Store implements AutoCloseable {
 
    public void load() throws Exception {
       Files.createDirectories(this.directory.resolve("players"));
-      try(var accounts=Files.newDirectoryStream(directory.resolve("players"),"*.yml")){
-         for(Path path:accounts){
+      try(var accountFiles=Files.newDirectoryStream(directory.resolve("players"),"*.yml")){
+         for(Path path:accountFiles){
             UUID id;
             try{id=UUID.fromString(path.getFileName().toString().replace(".yml",""));}
             catch(IllegalArgumentException ex){continue;}
             var record=read(path);
-            long balance=record.getLong("balance",0), cash=record.getLong("net-cash-issued",0);
+            long balance=record.getLong(accounts==null?"balance":"essentials-snapshot",0), cash=record.getLong("net-cash-issued",0);
             offline.put(id,new long[]{balance,cash});
             offlineBank=Math.addExact(offlineBank,balance);
             offlineCash=Math.addExact(offlineCash,cash);
@@ -122,6 +148,7 @@ public final class Store implements AutoCloseable {
             cached.dirty = true;
          }
 
+         refreshBalance(cached);
          return cached;
       } else {
          try {
@@ -155,6 +182,8 @@ public final class Store implements AutoCloseable {
                      p.selectedPrefix = "";
                   }
 
+                  p.localBalance=p.balance;
+                  refreshBalance(p);
                   p.dirty = true;
                   long[] prior=offline.remove(id);
                   if(prior!=null){offlineBank-=prior[0];offlineCash-=prior[1];}
@@ -173,7 +202,8 @@ public final class Store implements AutoCloseable {
    public String profileData(Profile p) {
       YamlConfiguration y = new YamlConfiguration();
       y.set("name", p.name);
-      y.set("balance", p.balance);
+      y.set("balance", accounts==null?p.balance:p.localBalance);
+      if(accounts!=null)y.set("essentials-snapshot",p.balance);
       y.set("net-cash-issued",p.netCashIssued);
       y.set("fitness", p.fitness);
       y.set("level",p.level);
@@ -203,7 +233,9 @@ public final class Store implements AutoCloseable {
          long amount = data.getLong(key + "-balance", -1);
          if (amount < 0) throw new IllegalStateException("Invalid bank transfer record.");
          Profile p = profile(id, null);
+         apply(data,key,id);
          p.balance = amount;
+         refreshBalance(p);
          saveProfile(p);
       }
       Files.delete(file);
@@ -212,6 +244,7 @@ public final class Store implements AutoCloseable {
    public void transfer(Profile payer, Profile recipient, long amount, long maximum) {
       if (payer.id.equals(recipient.id)) throw new IllegalArgumentException("Select another player.");
       if (!locked.isEmpty()) throw new IllegalArgumentException("Transfers are awaiting storage recovery.");
+      refreshBalance(payer);refreshBalance(recipient);
       long debit = nl.minetopia.model.Progression.debit(payer.balance, amount);
       long credit = nl.minetopia.model.Progression.credit(recipient.balance, amount, maximum);
       Path file = directory.resolve("transfer.yml");
@@ -220,11 +253,23 @@ public final class Store implements AutoCloseable {
       data.set("recipient", recipient.id.toString());
       data.set("payer-balance", debit);
       data.set("recipient-balance", credit);
+      prepare(data,"payer",payer,debit);
+      prepare(data,"recipient",recipient,credit);
       writeSync(file, data.saveToString());
       locked.add(payer.id);
       locked.add(recipient.id);
+      boolean paid=false;
+      try{
+         apply(data,"payer",payer.id);paid=true;
+         apply(data,"recipient",recipient.id);
+      }catch(Accounts.Refused ex){
+         if(paid)accounts.apply(data,"payer",payer.id,true);
+         clearRejected(file);
+         locked.clear();throw ex;
+      }
       payer.balance = debit;
       recipient.balance = credit;
+      refreshBalance(payer);refreshBalance(recipient);
       payer.dirty = recipient.dirty = true;
       try {
          saveProfile(payer);
@@ -234,6 +279,10 @@ public final class Store implements AutoCloseable {
       } catch (Exception ex) {
          throw new IllegalStateException("Transfer committed. Repair storage and restart to unlock accounts.", ex);
       }
+   }
+
+   private void clearRejected(Path file){
+      try{Files.delete(file);}catch(Exception failure){throw new IllegalStateException("Cannot clear rejected transaction.",failure);}
    }
 
    public void unload(Profile p) {
@@ -273,13 +322,19 @@ public final class Store implements AutoCloseable {
       if(!locked.isEmpty() || salePending)throw new IllegalArgumentException("Bank storage needs recovery.");
       if(plots.get(plot.id)!=plot || !plot.vacant() || profiles.get(buyer.id)!=buyer)
          throw new IllegalArgumentException("This property is no longer available.");
+      refreshBalance(buyer);
       long balance=nl.minetopia.model.Progression.debit(buyer.balance,price);
       var record=new YamlConfiguration();
       record.set("plot",plot.id);
       record.set("region",plot.bounds.toString());
       record.set("buyer",buyer.id.toString());
       record.set("balance",balance);
-      writeSync(directory.resolve("property-sale.yml"),record.saveToString());
+      prepare(record,"buyer",buyer,balance);
+      Path sale=directory.resolve("property-sale.yml");
+      writeSync(sale,record.saveToString());
+      salePending=true;locked.add(buyer.id);
+      try{apply(record,"buyer",buyer.id);}
+      catch(Accounts.Refused ex){clearRejected(sale);locked.remove(buyer.id);salePending=false;throw ex;}
       finishSale(plot,buyer,balance);
    }
 
@@ -293,6 +348,7 @@ public final class Store implements AutoCloseable {
       if(plot==null||!plot.bounds.toString().equals(record.getString("region"))||balance<0||
          !plot.members.isEmpty()||!plot.owners.isEmpty()&&!plot.owners.equals(java.util.Set.of(buyer)))
          throw new IllegalStateException("Conflicting property sale. Preserve the journal and restore matching world data.");
+      apply(record,"buyer",buyer);
       finishSale(plot,profile(buyer,null),balance);
    }
 
@@ -300,6 +356,7 @@ public final class Store implements AutoCloseable {
       salePending=true;
       locked.add(buyer.id);
       buyer.balance=balance;
+      refreshBalance(buyer);
       buyer.dirty=true;
       plot.owners.add(buyer.id);
       try {

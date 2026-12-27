@@ -34,7 +34,7 @@ public final class Payments implements Listener {
       if (!plugin.active(p.getWorld()) || p.getInventory().getItemInMainHand().getType() != Material.LIME_DYE) return false;
       long now = System.currentTimeMillis();
       if (now - punches.getOrDefault(p.getUniqueId(), 0L) >= 500) {
-         plugin.tell(p, "&aBank balance &8• &f" + money(plugin.profile(p).balance));
+         plugin.tell(p, "&aBank balance &8• &f" + Style.balance(plugin.profile(p)));
          punches.put(p.getUniqueId(), now);
       }
       return true;

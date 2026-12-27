@@ -9,6 +9,8 @@ public final class Profile {
    public final UUID id;
    public String name;
    public long balance;
+   public long localBalance;
+   public java.math.BigDecimal exact;
    public long netCashIssued;
    public int level;
    public double fitness;

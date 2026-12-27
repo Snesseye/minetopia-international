@@ -526,6 +526,12 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
       }
       if (a.length != 0 && !a[0].equalsIgnoreCase("help")) {
          this.staff(sender);
+         if(a.length==2 && a[0].equalsIgnoreCase("balance")){
+            OfflinePlayer who=this.known(a[1]);
+            var account=plugin.store().profile(who.getUniqueId(),who.getName());
+            plugin.tell(sender,"&f"+account.name+" &7• "+(account.exact==null?"Minetopia":"Essentials")+" &f"+nl.minetopia.ui.Style.balance(account));
+            return;
+         }
          this.need(a, 3, "/mt mint|balance|fitness <player> <value>");
          OfflinePlayer target = this.known(a[1]);
          String var4 = a[0].toLowerCase(Locale.ROOT);
@@ -574,7 +580,8 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
                }
 
                try {
-                  this.plugin.store().saveProfile(profile);
+                  if(a[0].equalsIgnoreCase("balance"))this.plugin.store().saveWithBalance(profile,oldBalance,true);
+                  else this.plugin.store().saveProfile(profile);
                } catch (RuntimeException var13) {
                   profile.balance = oldBalance;
                   profile.fitness = oldFitness;
