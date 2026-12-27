@@ -3,10 +3,10 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 const {PNG}=createRequire(import.meta.url)(process.env.PNGJS || 'pngjs');
 function vehicleMaterial(bytes) {
-  // 26.x splits item quads by UV opacity. Use one blended pass for body,
-  // glass and wheels so shader packs do not drop the cutout layer.
+  // Give solid panels a depth-writing surface. Preserve actual alpha holes
+  // (cutouts), but avoid partially translucent paint behind glass.
   const texture=PNG.sync.read(bytes);
-  for(let i=3;i<texture.data.length;i+=4) if(texture.data[i]===255)texture.data[i]=254;
+  for(let i=3;i<texture.data.length;i+=4) if(texture.data[i]>=245)texture.data[i]=255;
   return PNG.sync.write(texture);
 }
 import path from 'node:path';
@@ -399,15 +399,15 @@ for(let i=0;i<3;i++){
 finish('cuffs',.97,.45);
 const poses={
  // Rotation, translation in model pixels and scale for a resting first-person view.
- pass:[[-6,-8,-10],[-1.28,3.0,-2.5],.36],
- suitcase:[[6,32,1],[-1.95,3.6,-3.9],.39],
+ pass:[[-6,-8,-10],[-.72,3.65,-2.8],.33],
+ suitcase:[[8,29,1],[-1.28,3.8,-3.9],.35],
  kit:[[14,36,-4],[-1.95,3.6,-2.9],.39],
- gasoline:[[5,33,-7],[-2,3.4,-3.7],.4],
+ gasoline:[[12,-31,1],[-1.25,3.78,-3.7],.36],
  ammo:[[9,22,-12],[-2,3.6,-2.8],.38],
  wand:[[1,21,-24],[-1.7,3.4,-3.2],.54],
  cuffs:[[7,6,-13],[-1.7,2.95,-2.2],.445],
- pistol:[[0,101,-3],[-2.05,4.35,-3.85],.60],
- carbine:[[0,103,-3],[-2.35,3.85,-6.5],.55]
+ pistol:[[0,97,-2],[-1.82,4.47,-3.86],.6],
+ carbine:[[0,99,-2],[-2.23,4.05,-6.5],.54]
 };
 const pipes={mustang:[4.48,.56,.235,2.94],ram:[4.85,.82,.35,2.4],corvette:[4.36,.35,.21,2.72],compact:[3.46,.48,.235,2.4]};
 for(const id of Object.keys(models)) {
@@ -447,7 +447,7 @@ for(const id of Object.keys(models)) {
  }
  // Minecraft mirrors left-hand rotations/translations automatically.
  for(const side of ['righthand','lefthand']){
-    const pose=car?[[7,37,5],[-1.5,2.18,-3.4],.193*4.48/car[0]]:
+    const pose=car?[[2,33,1],[-1.05,2.5,-3.25],.184*4.48/car[0]]:
        tool?[[16,35,-6],[-2,3.56,-3.1],.42]:poses[id];
     m.display['firstperson_'+side]=display(...pose);
     let third=car?[[74,55,0],[0,1.15,.85],.17*4.48/car[0]]:
@@ -666,6 +666,25 @@ box.last=n=>parts.slice(-n);
 export const machines=expansion(models,box,()=>{let result=parts;parts=[];return result;},display);
 import {cityArt} from './city-art.mjs';
 cityArt(models,extras,png,display);
+// Remove neighbor-culling hints from free-standing meshes. Imported planes
+// need a reverse face too, especially wings and door panels viewed from inside.
+const processed=new Set();
+for(const m of Object.values(models)){
+ if(!Object.values(m.textures||{}).some(v=>v.includes('item/garage/')))continue;
+ for(const part of m.elements){
+   if(processed.has(part))continue;
+   processed.add(part);
+   for(const f of Object.values(part.faces)){delete f.cullface;delete f.tintindex;}
+   for(const [axis,a,b] of [[0,'east','west'],[1,'up','down'],[2,'south','north']]){
+      if(part.from[axis]!==part.to[axis])continue;
+      if(!part.faces[a]&&!part.faces[b])continue;
+      part.faces[a]??=structuredClone(part.faces[b]);
+      part.faces[b]??=structuredClone(part.faces[a]);
+      part.from[axis]=Math.max(-16,part.from[axis]-.008);
+      part.to[axis]=Math.min(32,part.to[axis]+.008);
+   }
+ }
+}
 const extra=JSON.parse(fs.readFileSync('expansion.json'));
 for(const [id,base] of Object.entries(extra)){
   if(!models[id] || ids.includes(id))throw Error('Missing or duplicate '+id);
@@ -680,10 +699,43 @@ for(const [id,base] of Object.entries(extra)){
   sounds(put);
   for(const [id,machine] of Object.entries(machines)){
     const variants={};
-    for(const [face,y] of Object.entries({north:0,east:90,south:180,west:270}))
-      variants['facing='+face]={model:'minetopia:block/'+id,y:id==='red_sandstone_stairs'?(y+90)%360:y};
+    // A stair can occlude the support block, the wall on its high side,
+    // and a second wall on an inside corner. Cover those planes only on
+    // placed blocks. Inventory models remain compact.
+    const atm=id==='red_sandstone_stairs';
+    for(const half of ['bottom','top'])for(const shape of ['straight','inner_left','inner_right','outer_left','outer_right']){
+      const name=id+'_'+half+(shape.startsWith('inner')?'_'+shape:'');
+      for(const [face,y] of Object.entries({north:0,east:90,south:180,west:270}))
+        variants['facing='+face+',half='+half+',shape='+shape]={model:'minetopia:block/'+name,y:atm?(y+90)%360:y};
+      if(shape.startsWith('outer'))continue;
+      box('graphite',0,0,0,16,.18,16);
+      if(half==='top'||atm)box('steel',0,15.95,0,16,.05,16);
+      if(atm){
+         box('graphite',0,0,0,.09,16,16);
+         box('graphite',15.91,0,0,.09,16,16);
+         box('carbon',0,0,0,16,16,.08);
+         for(const x of [.09,14.61])box('steel',x,.18,14.65,1.3,15.77,1.35);
+      }else{
+         box('ink',0,0,0,16,16,.13);
+         box('graphite',.25,.18,.13,15.5,15.54,.12);
+         box('teal',.3,14.99,.25,15.4,.51,.07);
+         for(const x of [.4,15.29])box('steel',x,.19,.33,.31,.05,15.2);
+         // A backlit contactless mark above the counter.
+         for(let i=0;i<3;i++){
+            const x=6.1+i*1.61;
+            box('mint',x,10.48-i*.48,.25,.58,1.28+i*.96,.07);
+            for(const y of [9.97-i*.48,11.76+i*.48])box('mint',x-.49,y,.25,.54,.51,.07);
+         }
+      }
+      if(shape.startsWith('inner')){
+         const left=shape==='inner_left';
+         if(atm)box('carbon',0,0,left?15.98:0,16,16,.02);
+         else box('graphite',left?0:15.94,0,0,.06,16,16);
+      }
+      put('assets/minetopia/models/block/'+name+'.json',{textures:{skin:'minetopia:block/bin',particle:'minetopia:block/bin'},elements:[...machine.elements,...parts]});
+      parts=[];
+    }
     put('assets/minecraft/blockstates/'+id+'.json',{variants});
-    put('assets/minetopia/models/block/'+id+'.json',{textures:{skin:'minetopia:block/bin',particle:'minetopia:block/bin'},elements:machine.elements});
     put('assets/minetopia/models/item/'+id+'.json',machine);
     put('assets/minecraft/items/'+id+'.json',{model:{type:'minecraft:model',model:'minetopia:item/'+id}});
     put('legacy/assets/minecraft/models/item/'+id+'.json',{parent:'minetopia:item/'+id});
@@ -693,22 +745,28 @@ for(const [id,base] of Object.entries(extra)){
     variants['facing='+facing]={model:'minetopia:block/trashcan',y};
   put('assets/minecraft/blockstates/dropper.json',{variants});
   put('assets/minetopia/textures/block/bin.png',images);
-  put('assets/minetopia/models/block/trashcan.json',{textures:{skin:'minetopia:block/bin',particle:'minetopia:block/bin'},elements:bin.elements});
+  box('ink',0,0,0,16,.28,16);
+  box('graphite',0,15.97,0,16,.03,16);
+  for(const x of [0,15.54])for(const z of [0,15.54])box('steel',x,.28,z,.46,15.69,.46);
+  put('assets/minetopia/models/block/trashcan.json',{textures:{skin:'minetopia:block/bin',particle:'minetopia:block/bin'},elements:[...bin.elements,...parts]});
+  parts=[];
   put('assets/minetopia/models/item/trashcan.json',bin);
   put('assets/minecraft/items/dropper.json',{model:{type:'minecraft:model',model:'minetopia:item/trashcan'}});
   put('legacy/assets/minecraft/models/item/dropper.json',{parent:'minetopia:item/trashcan'});
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.9.1 • City services • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.9.2 • City services • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });
   put('assets/minetopia/textures/item/palette.png',vehicleMaterial(images));
   put('assets/minetopia/textures/item/garage/trim.png',vehicleMaterial(images));
   // Bake the supplied CIT paint masks once, avoiding coplanar faces on displays.
-  for(const [id,body,tyre] of [['atlas','319778','f8bd56'],['summit','3596eb','d4e5ef'],['formula','ff3c26','ffcf3d']]){
+  for(const [id,body,tyre] of [['atlas','319778','f8bd56'],['summit','3596eb','d4e5ef'],['formula','ff3c26','ffcf3d'],['gto','da3022','f7eacf'],['falcon','245977',''],['rescue','fef4ef','']]){
     for(const [part,tint] of [['body',body],['tyre',tyre]]){
-      const src=id==='formula'?'f1_2023_'+(part==='body'?'base':'weels')+'_base':'urusmodelnewtexture_'+(part==='body'?'base':'wheels');
+      if(!tint)continue;
+      const src=id==='gto'?'ferrari_250_gto'+(part==='tyre'?'_weels':''):
+        ['falcon','rescue'].includes(id)?'heli_base_front':id==='formula'?'f1_2023_'+(part==='body'?'base':'weels')+'_base':'urusmodelnewtexture_'+(part==='body'?'base':'wheels');
       const read=s=>PNG.sync.read(fs.readFileSync('garage/'+src+s+'.png'));
       const paint=read('_color'),detail=read('_non_color'),rgb=Buffer.from(tint,'hex');
       if(detail.width!==paint.width||detail.height!==paint.height)throw Error(src);
@@ -721,8 +779,10 @@ for(const [id,base] of Object.entries(extra)){
       put('assets/minetopia/textures/item/garage/'+id+'_'+part+'.png',vehicleMaterial(PNG.sync.write(detail)));
     }
   }
+  for(const [name,source] of Object.entries({charger_body:'dodge_charger_70_base_original_black',charger_tyre:'dodge_charger_70_weels_original_black',royal_body:'rollsroyce_body_red',royal_tyre:'rollsroyce_wheels'}))
+    put('assets/minetopia/textures/item/garage/'+name+'.png',vehicleMaterial(fs.readFileSync('garage/'+source+'.png')));
   for(const file of fs.readdirSync('garage').filter(s=>s.endsWith('.png'))) {
-    if(/^(f1_2023_|urusmodelnewtexture_)/.test(file))continue;
+    if(/^(f1_2023_|urusmodelnewtexture_|ferrari_|heli_|dodge_charger|rollsroyce)/.test(file))continue;
     const bytes=fs.readFileSync('garage/'+file);
     put('assets/minetopia/textures/item/garage/'+file,/^(ford_|corvette_|dodge_|eend)/.test(file)?vehicleMaterial(bytes):bytes);
   }

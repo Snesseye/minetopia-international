@@ -102,7 +102,7 @@ for key,body,wheels in [
     ('touring','urusnew/urusmodelnew_base','urusnew/urusmodelnew_wheels'),
     ('single','f1_2023/f1_2023_base_base','f1_2023/f1_2023_weels_base')]:
     formula=key=='single'
-    scale=.74 if formula else .82
+    scale=.84 if formula else .82
     origin=[8,-.14,9.25] if formula else [8,.617,7.83]
     direction=-1 if formula else 1
     def shell(source,layer):
@@ -118,7 +118,7 @@ for key,body,wheels in [
             steering=not formula and layer=='body' and index in [121,122]
             for pt in [e['from'],e['to']]+([e['rotation']['origin']] if 'rotation' in e else []):
                 if steering:pt[0]+=3.2;pt[1]-=.72
-                pt[:]=[round(8+(p-origin[i])*scale*(1 if i==1 else direction),5) for i,p in enumerate(pt)]
+                pt[:]=[round(8+(p-origin[i])*scale*(1.09 if formula and i==0 else 1)*(1 if i==1 else direction),5) for i,p in enumerate(pt)]
             if formula:
                 for i in [0,2]:e['from'][i],e['to'][i]=e['to'][i],e['from'][i]
                 if 'rotation' in e and e['rotation']['axis']!='y':e['rotation']['angle']*=-1
@@ -151,4 +151,47 @@ for key,body,wheels in [
                 pt[1]=round(pt[1]-y,5);pt[2]=round(pt[2]-z,5)
         doc['front' if front else 'rear']={'elements':es,'y':y,'z':z}
         print(key,front,'offsets',round(y*.15,5),round(z*.15,5))
+    (dest/(key+'.json')).write_text(json.dumps(doc,separators=(',',':'))+'\n')
+
+# Additional paired body and axle assets from the user-supplied vehicle pack.
+# Align the steering controls with the rider and keep the hubs at local zero.
+for key,body,tyres,scale,origin,rim in [
+    ('charger','dodge/dodge_charger_70_base','dodge/dodge_charger_70_weels',.70,(8,.025,7.5),[28,37]),
+    ('royal','rollsroyce/rollsroyce_body','rollsroyce/rollsroyce_weels',.78,(8,-2.3,8.5),[42,43,44]),
+    ('gto','250gto/ferrari_250_gto_base','250gto/ferrari_250_gto_weels',.635,(8,-1,8.5),[3,4,5]),
+    ('rotor','heli/heli_base_front_color',None,.60,(8,-.03,4),[])
+]:
+    def convert(path,layer):
+        pieces=read('vehicles_nbt/'+path,{})
+        result=[]
+        seen=set()
+        for i,e in enumerate(pieces):
+            signature=json.dumps([e['from'],e['to'],e.get('rotation'),[v['uv'] for v in e['faces'].values()]])
+            if signature in seen:continue
+            seen.add(signature)
+            if key=='rotor' and i in range(70,77):continue
+            for pt in [e['from'],e['to']]+([e['rotation']['origin']] if 'rotation' in e else []):
+                if layer=='body' and i in rim:
+                    pt[0]+={'royal':3.5,'charger':3.75,'gto':0}[key]
+                    if key=='gto':pt[2]-=4
+                pt[:]=[round(8+(p-origin[j])*scale,5) for j,p in enumerate(pt)]
+            for f in e['faces'].values():
+                f['texture']='#'+layer
+                f.pop('tintindex',None)
+                for j in [0,1]:
+                    if f['uv'][j]==f['uv'][j+2]:f['uv'][j+2]+=.001 if f['uv'][j]<16 else -.001
+            result.append(e)
+        return result
+    doc={'frame':convert(body,'body')}
+    if tyres:
+        wheels=convert(tyres,'tyre')
+        for side in ['front','rear']:
+            es=[copy.deepcopy(e) for e in wheels if (sum(p[2] for p in corners([e]))/8<8)==(side=='front')]
+            lo,hi=limits(es)
+            y,z=[(lo[i]+hi[i])/2-8 for i in [1,2]]
+            for e in es:
+                for pt in [e['from'],e['to']]+([e['rotation']['origin']] if 'rotation' in e else []):
+                    pt[1]=round(pt[1]-y,5);pt[2]=round(pt[2]-z,5)
+            doc[side]={'elements':es,'y':y,'z':z}
+            print(key,side,'offsets',round(y*.15,5),round(z*.15,5))
     (dest/(key+'.json')).write_text(json.dumps(doc,separators=(',',':'))+'\n')

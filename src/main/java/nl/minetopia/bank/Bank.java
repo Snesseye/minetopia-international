@@ -66,10 +66,15 @@ public final class Bank {
          throw new IllegalArgumentException("Use survival or adventure mode to place an order.");
       var profile=plugin.profile(player);
       long next=Progression.debit(profile.balance,cost);
-      var after=Cash.copy(player.getInventory().getStorageContents());
-      if(!nl.minetopia.Luggage.transfer(new ItemStack[]{meal},after,0,1))
-         throw new IllegalArgumentException("Make room in your inventory first.");
+      var after=planOrder(player.getInventory().getStorageContents(),meal);
       commitOrder(player,profile,next,after);
+   }
+   static ItemStack[] planOrder(ItemStack[] current,ItemStack meal){
+      var after=Cash.copy(current);
+      var batch=new ItemStack[]{meal.clone()};
+      if(!nl.minetopia.Luggage.transfer(batch,after,0,meal.getAmount()) || batch[0]!=null)
+         throw new IllegalArgumentException("Make room in your inventory first.");
+      return after;
    }
    private void commitOrder(Player player,Profile profile,long next,ItemStack[] after){
       journal.begin(player,next,profile.netCashIssued,after);

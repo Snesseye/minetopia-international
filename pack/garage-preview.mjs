@@ -17,7 +17,7 @@ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
 const rot=(x,y,a)=>[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)];
 const rad=x=>x*Math.PI/180;
 function render(id,cx,cy,scale,yaw,roll=0,pitch=16,dy=0,dz=0){
-  if(id.endsWith('_sport')){
+  if(id.endsWith('_sport')&&axles[id.slice(0,-6)]){
     const car=id.slice(0,-6),[front,rear,radius]=axles[car];
     render('axle_'+car+'_front',cx,cy,scale,yaw,roll,pitch,radius/.15,-front/.15);
     render('axle_'+car+'_rear',cx,cy,scale,yaw,roll,pitch,radius/.15,rear/.15);
@@ -34,6 +34,8 @@ function render(id,cx,cy,scale,yaw,roll=0,pitch=16,dy=0,dz=0){
         if(r.axis==='z'){[x,y]=rot(x-u,y-v,rad(r.angle));x+=u;y+=v}
       }
       y+=dy;z+=dz;
+      const base=id.replace(/^(axle|drive)_/,'').split('_')[0];
+      y=8+(y-8)*(({mustang:2.94,corvette:2.72,charger:2.83,royal:2.52,gto:3.06,atlas:2.76,summit:2.76})[base]||2.4)/2.4;
       [x,y]=rot(x-8,y-8,rad(roll));
       [x,z]=rot(x,z-8,rad(-yaw));
       [y,z]=rot(y,z,rad(pitch));
@@ -92,9 +94,25 @@ w=1536;h=1260;
 buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
 for(let i=0;i<w*h;i++)buf.set([25,36,49,255],i*4);
 for(let [id,x,y,k,yaw] of [
- ['atlas',258,242,14,133],['summit',750,242,14,225],['formula',1262,232,15,134],
+ ['atlas',258,242,14,133],['summit',750,242,14,225],['formula',1262,232,13,134],
  ['falcon',370,576,14,137],['rescue',1134,576,14,225],
  ['red_sandstone_stairs',173,777,14,26],['purpur_stairs',487,708,23,35],['lucky_kit',783,912,13,157],['lucky_bag',1073,780,16,152],['compact_ammo',1360,780,13,155],
  ['smg',254,1090,17,161],['marksman',750,1090,17,162],['knife',1091,1087,15,151],['combat_knife',1254,1087,15,151],['baton',1421,1089,15,155]
 ])render(id,x,y,k,yaw,0,18);
 fs.writeFileSync('../target/Minetopia-Expansion.png',png(w,h,buf));
+
+const fleet=['mustang','corvette','ram','compact','atlas','summit','formula','charger','royal','gto','falcon','rescue'];
+w=1440;h=2160;
+buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
+buf.fill(Buffer.from([25,36,49,255]));
+for(const [row,id] of fleet.entries()){
+ const scale=['rescue','falcon'].includes(id)?7.4:id==='formula'?8.1:9;
+ for(const [col,angle] of [135,225,315,45].entries()){
+   const x=180+360*col,y=128+row*180;
+   render(id,x,y,scale,angle,0,15);
+   let count=0;
+   for(let j=y-128;j<y+52;j++)for(let i=x-180;i<x+180;i++)if(zbuf[j*w+i]>-1e8)count++;
+   if(count<2300)throw Error('Missing silhouette '+id+' / '+angle);
+ }
+}
+fs.writeFileSync('../target/Minetopia-Fleet.png',png(w,h,buf));

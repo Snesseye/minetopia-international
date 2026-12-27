@@ -87,7 +87,7 @@ public final class LuckyBags implements Listener {
          d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
          d.setItemStack(Gear.model(new ItemStack(Material.PAPER),"lucky_machine"));
          d.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(1.5f),new Quaternionf()));
-         d.setDisplayWidth(1.2f);d.setDisplayHeight(2.1f);
+         d.setDisplayWidth(0);d.setDisplayHeight(0);
       }));
    }
    private static final Particle.DustOptions[] SPARKS={

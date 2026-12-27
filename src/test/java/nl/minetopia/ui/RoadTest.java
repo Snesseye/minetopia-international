@@ -61,6 +61,25 @@ class RoadTest {
       when(surface.getType()).thenReturn(Material.OAK_FENCE);
       assertFalse(road.clear(p,here,Model.RAM,false));
    }
+   @Test void coveredCurbsAreTraversableInBothDirections(){
+      var curb=mock(Block.class);var cover=mock(Block.class);
+      when(world.getBlockAt(anyInt(),eq(65),intThat(z->z>=6))).thenReturn(curb);
+      when(curb.getBoundingBox()).thenReturn(new BoundingBox(0,65,6,16,66,16));
+      when(world.getBlockAt(anyInt(),eq(66),intThat(z->z>=6))).thenReturn(cover);
+      when(cover.isPassable()).thenReturn(true);
+      when(cover.getType()).thenReturn(Material.WHITE_CARPET);
+      when(cover.getBoundingBox()).thenReturn(new BoundingBox(0,66,6,16,66.0625,16));
+      assertEquals(66.0625,road.surface(p,here.clone().add(0,0,1),Model.COMPACT,false));
+      var layers=mock(org.bukkit.block.data.type.Snow.class);
+      when(cover.getType()).thenReturn(Material.SNOW);when(cover.getBlockData()).thenReturn(layers);
+      when(cover.getY()).thenReturn(66);
+      for(int i=1;i<=4;i++){
+         when(layers.getLayers()).thenReturn(i);
+         assertEquals(65,road.surface(p,here,Model.FORMULA,false));
+         assertEquals(66+i/8.0,road.surface(p,here.clone().add(0,0,1),Model.FORMULA,false));
+         assertEquals(66+i/8.0,Road.ground(world,5.5,66,6.5,1.26,1.13));
+      }
+   }
    @Test void pickupCrossesDownACurbWithRearTyresOnHigherRoad(){
       var curb=mock(Block.class);
       when(curb.getBoundingBox()).thenReturn(new BoundingBox(0,65,0,16,66,5));

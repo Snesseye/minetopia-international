@@ -209,10 +209,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.9.1.yml");
+      var backup=file.resolveSibling("config.before-1.9.2.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.9.1.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.9.2.yml.");
    }
 
    private void schedule() {

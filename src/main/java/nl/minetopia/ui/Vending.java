@@ -36,6 +36,8 @@ public final class Vending implements Listener {
       }
    }
    public static void validate(ConfigurationSection cfg){
+      int discount=cfg.getInt("vending.warehouse-discount-percent",25);
+      if(discount<0 || discount>90)throw new IllegalArgumentException("Warehouse discount must be between 0 and 90 percent.");
       for(var m:Meal.values())if(cfg.getLong(m.path())<1 || cfg.getLong(m.path())>1000000)
          throw new IllegalArgumentException("Set each snack price between 1 and 1,000,000.");
    }

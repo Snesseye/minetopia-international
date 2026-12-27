@@ -157,10 +157,13 @@ final class Road {
             if(plot!=null && !plot.allows(driver.getUniqueId()) && !nl.minetopia.plot.Plots.bypasses(driver))return Double.NaN;
             Block block=w.getBlockAt(bx,by,bz);
             if(block.isLiquid())return Double.NaN;
-            if(block.isPassable())continue;
+            if(skip(block))continue;
             BoundingBox bounds=block.getBoundingBox();
             if(!inside(bounds,px,pz))continue;
-            if(bounds.getMaxY()>floor+(placing?.13:1.13) && bounds.getMinY()<Math.max(floor,y)+1.9)return Double.NaN;
+            double limit=floor+(placing?.13:1.13);
+            // A snow layer sitting on a curb is a thin cover, not a second wall.
+            if(top(block,bounds)>limit+.001 && (!cover(block) || by>limit+.001)
+               && bounds.getMinY()<Math.max(floor,y)+1.9)return Double.NaN;
             if(bounds.getMaxY()>floor+.13 && barrier(block))return Double.NaN;
          }
          if(placing && (i==0 || i==slices) && Math.abs(j)==1 &&
@@ -195,11 +198,12 @@ final class Road {
             }
             Block block=w.getBlockAt(bx,by,bz);
             if(block.isLiquid()){if(by+1>y+.001)return Double.NaN;landing=Math.max(landing,by+1);continue;}
-            if(block.isPassable())continue;
+            if(skip(block))continue;
             var bounds=block.getBoundingBox();
             if(!inside(bounds,px,pz)||bounds.getMinY()>=y+1.93)continue;
-            if(bounds.getMaxY()>y+.001)return Double.NaN;
-            landing=Math.max(landing,bounds.getMaxY());
+            double top=top(block,bounds);
+            if(top>y+.001)return Double.NaN;
+            landing=Math.max(landing,top);
          }
       }
       return Math.min(y,landing);
@@ -214,15 +218,26 @@ final class Road {
    private static boolean inside(BoundingBox b,double x,double z) {
       return x>=b.getMinX() && x<=b.getMaxX() && z>=b.getMinZ() && z<=b.getMaxZ();
    }
+   static boolean cover(Block b){
+      Material m=b.getType();
+      return m==Material.SNOW || m!=null && m.name().endsWith("_CARPET");
+   }
+   private static boolean skip(Block b){return b.isPassable() && !cover(b);}
+   static double top(Block b,BoundingBox bounds){
+      if(b.getType()==Material.SNOW && b.getBlockData() instanceof org.bukkit.block.data.type.Snow snow)
+         return b.getY()+snow.getLayers()/8.0;
+      return bounds.getMaxY();
+   }
    static double ground(World w,double x,double y,double z,double maxDrop,double maxRise) {
       for(int by=(int)Math.floor(y+maxRise);by>=Math.floor(y-maxDrop-.04);by--) {
          Block b=w.getBlockAt((int)Math.floor(x),by,(int)Math.floor(z));
          if(b.isLiquid())return Double.NaN;
-         if(b.isPassable())continue;
+         if(skip(b))continue;
          BoundingBox box=b.getBoundingBox();
          if(!inside(box,x,z))continue;
-         if(barrier(b) || box.getMaxY()>y+maxRise+.001)return Double.NaN;
-         if(box.getMaxY()>=y-maxDrop)return box.getMaxY();
+         double h=top(b,box);
+         if(barrier(b) || h>y+maxRise+.001 && (!cover(b) || by>y+maxRise+.001))return Double.NaN;
+         if(h>=y-maxDrop)return h;
       }
       return Double.NaN;
    }

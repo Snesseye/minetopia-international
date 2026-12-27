@@ -1,18 +1,18 @@
-# Minetopia 1.9.1
+# Minetopia 1.9.2
 
 Menus keep the vanilla chest frame and use small colored item icons. Only unused menu slots are hidden. Storage, both trade offers and the nine-slot **Trash** tray keep their normal slots.
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.9.1) or find both files in [release](release/).
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.9.2) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
 
-**Server version 1.9.1 requires the 1.9.1 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Server version 1.9.2 requires the 1.9.2 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
 
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.9.1.jar` in that directory. Keep the existing data folder and restart.
-3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.9.1.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.9.2.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.9.2.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
 
@@ -20,15 +20,15 @@ To roll back after players have used the upgrade, stop the server and restore th
 
 ## Install the Java 1.21–26.4 overlay
 
-Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/813218d7047aa9392fad245bee11438346d863dc/Minetopia-1.9.1-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
+Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/71420d24d47296aee0aef44c2d94beffba28e3ee/Minetopia-1.9.2-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
 
-Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `07ce0c3041ef8a77265ca2ff4cca70a07956f701`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
+Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `9cce3e526e343a8eb0d0f0d3ee20e7d6cf30c9a7`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
 
 The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62292. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef golden carrot, piston, iron and stone swords and the eight cash block materials. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward custom items use Minetopia namespaced definitions. The overlay changes all droppers into trash cans, red sandstone stairs into ATMs and purpur stairs into PIN terminals. This visual change also applies outside registered cities. Only piston and barrier pairs in registered cities get a Lucky Bag machine display. Dispensers keep their usual appearance. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
 
 Minecraft's Java 1.21, 26.2 and 26.4 client parsers accepted the pack metadata and model files. This is a client resource-pack compatibility range. The server plugin still targets Spigot 1.21 and Java 21. Server startup was verified on Paper 26.4.1. Mixed-version protocol translation, multiplayer controls and final in-game views still need playtesting.
 
-The eight original models and the new gasoline can use a small shared palette. The four original cars, the SUV and Formula bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the menu icons, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
+The eight original models and the new gasoline can use a small shared palette. The original fleet, the SUV and Formula bodies, helicopter cabins, Charger, Rolls-Royce, 250 GTO, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the menu icons, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
 
 ## Player commands
 
@@ -48,6 +48,23 @@ For a public sign, aim at a floor block in a registered city as staff. The sign 
 | `/cityguide townhall guide` | Registration and level instructions |
 | `/cityguide bank guide Lobby open \| Ask for a card` | Custom lines after the command, separated by a vertical bar |
 | `/cityguide remove` | Remove the displays anchored to the targeted floor block |
+
+### Institution directory
+
+Open **Item cabinet → City guides**, choose an illustration and place the board, the five-line guide or both. Use `/cityguide warehouse both` to put both above the same floor. Repeating the command fills missing displays. Staff can remove them from the original floor with `/cityguide remove`. For console placement, run `cityguide warehouse both at graydale X Y Z` with the coordinates of the floor block.
+
+| ID | Visitors can read about |
+| --- | --- |
+| `bank` | ATM deposits, withdrawals and cards |
+| `townhall` | Registration, levels, property and permits |
+| `fire` | Reporting fires and keeping access clear |
+| `permit` | Applications, signed books and inspections |
+| `police` | Incident reports, witnesses and cameras |
+| `prison` | Check-in, visiting and escorts |
+| `building` | Plot selection, applications and access |
+| `warehouse` | Wholesale food orders for shops |
+
+**Wholesale food** — Right-click the warehouse sign or hologram, select a case size of 16, 32 or 64, then a food and confirm. Staff sneak-click to remove the display. The case price is the vending price multiplied by quantity with a 25% discount by default, rounded up once. Change `vending.warehouse-discount-percent` from 0 to 90. The whole order must fit. Food matches Night Bite stacks so it can be resold or traded. Changes in price or leaving the counter cancel the quote.
 
 ## Lucky Bags
 
@@ -208,8 +225,8 @@ The plugin saves the map pixels, position and map IDs in **plugins/Minetopia/boa
 Staff can open **/mt config → Vehicle garage** to issue cars and supplies. The original four cars seat one driver each. The compact is 3.46 blocks long, the Corvette 4.36, the Mustang 4.48 and the Ram pickup 4.85. Top speeds default to 11, 18, 16 and 13 blocks per second respectively.
 
 1. Hold a car item in your main hand and right-click the top of a flat road in a registered city. The car faces your direction. Leave room around it, clear of walls, other cars and plots you cannot access.
-2. New cars start empty. Right-click a parked car with a gasoline can. The 40 L tank accepts only what fits. A partially used can shows its remaining litres and a completely used can disappears. A litre normally covers 250 blocks. Idling costs no fuel.
-3. Right-click with an empty hand to take the driver's seat. Press **W** to accelerate and **S** to brake and reverse. Steer with **A/D**, brake with **Space** and park by pressing **Shift**. Try **F5** for a better view. Speed and remaining litres appear beside the clock. An empty tank stops the car.
+2. New cars start empty. You can sit in the driver's seat while empty. Exit before refueling. Right-click a parked car with a gasoline can. The 40 L tank accepts only what fits. A partially used can shows its remaining litres and a completely used can disappears. A litre normally covers 250 blocks. Idling costs no fuel.
+3. Right-click with an empty hand to take the driver's seat. Press **W** to accelerate and **S** to brake and reverse. Steer with **A/D**, brake with **Space** and park by pressing **Shift**. Try **F5** for a better view. Speed and remaining litres appear beside the clock. An empty tank stops propulsion and leaves you seated. Cars roll over carpet, snow, slabs and single-block curbs.
 4. On older servers without the player input API, use the swap-hand key (**F** by default) to cycle through drive, brake, reverse and brake. Steer by looking in the desired direction. The message on boarding identifies the available controls.
 5. Right-click a parked car with a part to install it. Sneak and right-click to open the garage, inspect the range and performance, install or remove parts, refuel or select **Pack car**. Leave an empty inventory slot for a returned part or car.
 
@@ -218,7 +235,8 @@ Drive over a ledge to leave the road. Once the underside clears the lip, gravity
 ### Extra vehicles
 
 - **Atlas and Summit SUVs** seat four. Board as driver first. While stopped, three passengers can right-click to join the rear bench. Shift exits. Parking releases passengers.
-- **Formula 1** has a single centered cockpit and defaults to 22 blocks per second.
+- **Charger 70, Rolls-Royce and 250 GTO** are single-driver models with working axles and individual trunk sizes.
+- **Formula 1** has a 5.80 × 2.20 block footprint, a centered cockpit and defaults to 22 blocks per second.
 - **Falcon and Rescue helicopters** use gasoline, including while hovering. Allow space for the rotor. Use W/S to fly, A/D to turn, Space or look up to climb and look down to descend. Level your view to hover. Land before pressing Shift. Flight needs direct seat movement on a mapped server. An unattended aircraft descends until obstructed.
 - Get upgrades and cans under **Vehicle garage → Tuning & fuel**.
 
@@ -235,6 +253,9 @@ Sneak and right-click a parked car, then choose **Trunk**. The car owner or staf
 | Atlas SUV | 45 |
 | Summit SUV | 36 |
 | Formula 1 | 9 |
+| Charger 70 | 27 |
+| Rolls-Royce | 36 |
+| 250 GTO | 18 |
 | Falcon helicopter | 18 |
 | Rescue helicopter | 27 |
 

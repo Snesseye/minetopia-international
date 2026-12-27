@@ -279,7 +279,7 @@ public final class StaffMenu implements Listener {
       var models=nl.minetopia.model.Motor.Model.values();
       for(int i=0;i<models.length;i++){
          var model=models[i];
-         ui.button(s,i<5?11+i:19+2*(i-5),cars.newCar(model),c -> give(p,cars.newCar(model)));
+         ui.button(s,10+i+3*(i/6),cars.newCar(model),c -> give(p,cars.newCar(model)));
       }
       add(s,30,COMPARATOR,"Tuning & fuel","Parts and gasoline cans",()->parts(p));
       add(s,32,COMPARATOR,"Driving settings","Fuel, handling and performance",()->group(p,"cars"));
@@ -354,18 +354,24 @@ public final class StaffMenu implements Listener {
    }
    private void guides(Player p){
       var s=page(p,"City guides",()->cabinet(p));
-      int slot=11;
-      for(String kind:List.of("bank","townhall")){
-         String title=kind.equals("bank")?"Bank":"Town hall";
-         for(String type:List.of("board","guide")){
-            add(s,slot,type.equals("board")?PAINTING:BOOK,title+" "+type,"Place above the block in your sights",()->{
-               p.closeInventory();p.performCommand("cityguide "+kind+" "+type);
-            });
-            slot+=2;
-         }
-         slot=29;
+      int i=0;
+      for(var site:CityGuides.Site.values()){
+         int slot=10+2*(i%4)+18*(i/4);i++;
+         ui.button(s,slot,Gear.model(item(PAPER,"&f"+site.title,"&fChoose board, guide or both"),site.art),click->placement(p,site));
       }
-      add(s,33,BARRIER,"Remove guide","Aim at the floor below it",()->{p.closeInventory();p.performCommand("cityguide remove");});
+      add(s,40,BARRIER,"Remove displays","Aim at the floor below them",()->{p.closeInventory();p.performCommand("cityguide remove");});
+      ui.show(p,s);
+   }
+   private void placement(Player p,CityGuides.Site site){
+      var s=page(p,site.title,()->guides(p));
+      int slot=20;
+      for(var type:List.of("board","both","guide")){
+         String label=switch(type){case "board"->"Illustrated board";case "both"->"Board and guide";default->"Floating guide";};
+         var icon=item(type.equals("guide")?BOOK:PAPER,"&a"+label,"&fPlace above the targeted floor");
+         if(!type.equals("guide"))Gear.model(icon,site.art);
+         ui.button(s,slot,icon,click->{p.closeInventory();p.performCommand("cityguide "+site.id()+" "+type);});
+         slot+=2;
+      }
       ui.show(p,s);
    }
    private void supplies(Player p){

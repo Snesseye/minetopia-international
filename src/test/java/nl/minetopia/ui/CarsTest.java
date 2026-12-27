@@ -158,7 +158,7 @@ class CarsTest {
       for(var m:Motor.Model.values()){
          double pivot=Cars.cushion(m),eye=1.62-.6+pivot;
          double sill=switch(m){case RAM->1.19;case COMPACT->.82;default->1.03;};
-         double roof=switch(m){case RAM->1.72;case MUSTANG->1.60;case COMPACT->1.58;case CORVETTE,FORMULA,ATLAS,SUMMIT,FALCON,RESCUE->2;};
+         double roof=switch(m){case RAM->1.72;case MUSTANG->1.60;case COMPACT->1.58;case CHARGER->1.55;case ROYAL->1.69;case GTO->1.59;case CORVETTE,FORMULA,ATLAS,SUMMIT,FALCON,RESCUE->2;};
          assertTrue(eye>sill+.07,m.id());
          assertTrue(1.91-.60+pivot+.065<roof,m.id());
          for(double angle:new double[]{0,.22,-.22}){
@@ -216,7 +216,7 @@ class CarsTest {
          for(var model:Motor.Model.values()){
             var m=new Motor(model,UUID.randomUUID(),0,0);
             var items=cars.trunks.read(m);
-            assertEquals(switch(model){case COMPACT->9;case CORVETTE->18;case MUSTANG->27;case RAM->54;case ATLAS->45;case SUMMIT->36;case FORMULA->9;case FALCON->18;case RESCUE->27;},items.length);
+            assertEquals(switch(model){case COMPACT->9;case CORVETTE->18;case MUSTANG->27;case RAM->54;case ATLAS->45;case SUMMIT->36;case CHARGER->27;case ROYAL->36;case GTO->18;case FORMULA->9;case FALCON->18;case RESCUE->27;},items.length);
             items[items.length-1]=new ItemStack(Material.APPLE,13);
             cars.trunks.save(m,items);
             var trunks=new Trunks(plugin);
@@ -268,9 +268,29 @@ class CarsTest {
       verify(data,never()).set(eq(Gear.key("vehicle")),eq(STRING),anyString());
       verify(inventory,never()).setItem(anyInt(),any());
    }
-   @Test void emptyTankPreventsBoarding() {
-      click();
+   @Test void emptyTankAllowsSeatingWithoutEngineOrMovement() {
+      var world=seat.getWorld();var mount=new Mount(seat.getLocation());
+      when(seat.getHandle()).thenReturn(mount);when(seat.getLocation()).thenAnswer(call->mount.at.clone());
+      when(plugin.plots()).thenReturn(mock(nl.minetopia.plot.Plots.class));
+      var border=mock(WorldBorder.class);
+      when(world.getWorldBorder()).thenReturn(border);when(border.isInside(any())).thenReturn(true);
+      when(world.isChunkLoaded(anyInt(),anyInt())).thenReturn(true);when(world.getMaxHeight()).thenReturn(320);
+      var air=mock(org.bukkit.block.Block.class);var ground=mock(org.bukkit.block.Block.class);
+      when(air.isPassable()).thenReturn(true);
+      when(ground.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(20,64,20,60,65,60));
+      when(world.getBlockAt(anyInt(),anyInt(),anyInt())).thenAnswer(call->(int)call.getArgument(1)==64?ground:air);
+      when(seat.addPassenger(player)).thenReturn(true);
+      click();verify(seat).addPassenger(player);
+      when(player.getVehicle()).thenReturn(seat);
+      cars.shift(new org.bukkit.event.player.PlayerSwapHandItemsEvent(player,null,null));
+      var initial=mount.at.clone();
+      try(var api=mockStatic(Bukkit.class)){
+         api.when(()->Bukkit.getPlayer(owner)).thenReturn(player);
+         for(int i=0;i<15;i++)cars.tick();
+      }
       verify(plugin).tell(eq(player),contains("Empty tank"));
-      verify(seat,never()).addPassenger(player);
+      verify(seat,times(1)).eject();
+      assertEquals(initial,mount.at);
+      verify(world,never()).playSound(any(Location.class),anyString(),any(SoundCategory.class),anyFloat(),anyFloat());
    }
 }

@@ -25,7 +25,7 @@ assert re.findall(r'"([a-z0-9_]+)"',declared)==list(extra)
 ids+=list(extra)
 materials+=list(extra.values())
 source = output / 'universal'
-target = output / 'Minetopia-1.9.1-Overlay-1.21-26.4.zip'
+target = output / 'Minetopia-1.9.2-Overlay-1.21-26.4.zip'
 def data(relative):
     return json.loads((source/relative).read_text(encoding="utf-8-sig"))
 
@@ -105,15 +105,27 @@ bin_item=assets+'models/item/trashcan.json'
 blockstate='assets/minecraft/blockstates/dropper.json'
 entries.update({bin_block,bin_item,blockstate,assets+'textures/block/bin.png','assets/minecraft/items/dropper.json','legacy/assets/minecraft/models/item/dropper.json'})
 assert set(data(blockstate)['variants'])=={'facing='+k for k in ['north','east','south','west','up','down']}
-assert data(bin_block)['elements']==data(bin_item)['elements']
+assert data(bin_block)['elements'][:len(data(bin_item)['elements'])]==data(bin_item)['elements']
 assert all(0<=v<=16 for e in data(bin_item)['elements'] for v in e['from']+e['to'])
 machine_paths=set()
 for key in ['red_sandstone_stairs','purpur_stairs']:
     state='assets/minecraft/blockstates/'+key+'.json'
     item='assets/minecraft/items/'+key+'.json'
     machine_paths.update({state,item})
-    entries.update({state,item,assets+'models/block/'+key+'.json',assets+'models/item/'+key+'.json','legacy/assets/minecraft/models/item/'+key+'.json'})
-    assert [data(state)['variants']['facing='+f]['y'] for f in ('north','east','south','west')]==([90,180,270,0] if key=='red_sandstone_stairs' else [0,90,180,270])
+    entries.update({state,item,assets+'models/item/'+key+'.json','legacy/assets/minecraft/models/item/'+key+'.json'})
+    variants=data(state)['variants']
+    assert len(variants)==40
+    base=data(assets+'models/item/'+key+'.json')['elements']
+    for statekey,variant in variants.items():
+        name=assets+'models/'+variant['model'].split(':')[1]+'.json'
+        entries.add(name)
+        props=dict(pair.split('=') for pair in statekey.split(','))
+        yaw=['north','east','south','west'].index(props['facing'])*90
+        assert variant['y']==(yaw+(90 if key=='red_sandstone_stairs' else 0))%360
+        blocks=data(name)['elements']
+        assert blocks[:len(base)]==base
+        assert any(e['from']==[0,0,0] and e['to']==[16,.18,16] for e in blocks)
+        if props['half']=='top':assert any(e['to']==[16,16,16] and e['from']==[0,15.95,0] for e in blocks)
     if key=='purpur_stairs':
         import math
         def top(e):
@@ -122,8 +134,7 @@ for key in ['red_sandstone_stairs','purpur_stairs']:
             _,oy,oz=e['rotation']['origin']
             a=math.radians(e['rotation']['angle'])
             return oy+(y-oy)*math.cos(a)-(z-oz)*math.sin(a)
-        assert max(map(top,data(assets+'models/block/'+key+'.json')['elements']))<=6.5
-    assert data(assets+'models/block/'+key+'.json')['elements']==data(assets+'models/item/'+key+'.json')['elements']
+        assert max(map(top,base))<=6.5
 with ZipFile(target,'w',compression=ZIP_DEFLATED,compresslevel=9) as pack:
     for name in sorted(entries):
         pack.writestr(ZipInfo(name,(2026,1,1,0,0,0)),(source/name).read_bytes(),compress_type=ZIP_DEFLATED,compresslevel=9)

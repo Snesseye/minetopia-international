@@ -41,7 +41,11 @@ public final class Gear {
       "falcon_sport", "drive_falcon", "drive_falcon_sport", "axle_falcon_front",
       "axle_falcon_rear", "rescue", "rescue_sport", "drive_rescue",
       "drive_rescue_sport", "axle_rescue_front", "axle_rescue_rear",
-      "note_1", "note_50", "note_100", "note_500", "note_2500", "note_5000", "note_10000", "bank_board", "hall_board", "note_1000", "combat_knife");
+      "note_1", "note_50", "note_100", "note_500", "note_2500", "note_5000", "note_10000", "bank_board", "hall_board", "note_1000", "combat_knife",
+      "charger", "charger_sport", "drive_charger", "drive_charger_sport", "axle_charger_front", "axle_charger_rear",
+      "royal", "royal_sport", "drive_royal", "drive_royal_sport", "axle_royal_front", "axle_royal_rear",
+      "gto", "gto_sport", "drive_gto", "drive_gto_sport", "axle_gto_front", "axle_gto_rear",
+      "fire_board", "permit_board", "police_board", "prison_board", "building_board", "warehouse_board");
    private static final NamespacedKey KIND = key("gear");
    public static NamespacedKey key(String id) { return new NamespacedKey("minetopia",id); }
    private Gear() {}

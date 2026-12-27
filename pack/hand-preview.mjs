@@ -87,5 +87,14 @@ function render(id,index,paint=true,side=1){
 for(const id in models)if(!/^(trash|drive|axle|tile|ui)_/.test(id) && !id.includes('mayor')&&!id.includes('level')&&id!=='bullet'){
   render(id,0,false);render(id,0,false,-1);
 }
-['smg','marksman','lucky_bag','note_1000_bundle'].forEach((id,index)=>render(id,index));
-fs.writeFileSync('../target/Minetopia-In-Hand.png',png(w,h,buf));
+const empty=Buffer.from(buf);
+for(const [label,items] of Object.entries({
+ 'In-Hand':['smg','marksman','lucky_bag','note_1000_bundle'],
+ 'Hand-Vehicles':['formula','royal','rescue','charger'],
+ 'Hand-Items':['pass','suitcase','gasoline','purpur_stairs'],
+ 'Hand-Tools':['pistol','carbine','knife','combat_knife']
+})){
+  empty.copy(buf);zbuf.fill(-1e8);
+  items.forEach((id,index)=>render(id,index));
+  fs.writeFileSync('../target/Minetopia-'+label+'.png',png(w,h,buf));
+}

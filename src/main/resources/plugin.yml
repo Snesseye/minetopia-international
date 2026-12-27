@@ -1,5 +1,5 @@
 name: Minetopia
-version: 1.9.1
+version: 1.9.2
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
@@ -13,7 +13,7 @@ commands:
   cityguide:
     description: Place a city board or a floating guide on the targeted floor
     permission: minetopia.staff
-    usage: /cityguide bank|townhall board|guide [line one | line two] or /cityguide remove
+    usage: /cityguide <institution> both|board|guide [line one | line two] or /cityguide remove
   permit:
     aliases: [permits]
     description: Create, sign or inspect a city permit

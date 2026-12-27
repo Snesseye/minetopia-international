@@ -123,7 +123,7 @@ export function expansion(models,box,take,display){
  }
  models.lucky_bag=mesh(take(),.82,0,.4);
  for(const hand of ['righthand','lefthand']){
-   models.lucky_bag.display['firstperson_'+hand]=display([8,-27,-5],[.36,3.17,-3.6],.36);
+   models.lucky_bag.display['firstperson_'+hand]=display([-1,-18,9],[1.14,3.68,-3.8],.32);
    models.lucky_bag.display['thirdperson_'+hand]=display([21,-23,-5],[0,.2,1.3],.38);
  }
  // Twin-sided candy cabinet around the existing piston. The animated strips
@@ -132,7 +132,8 @@ export function expansion(models,box,take,display){
    box('gold',...args);
    for(const f of Object.values(box.last(1)[0].faces)){f.texture='#strip';f.uv=[0,0,16,16];}
  };
- box('berry',2.52,8,2.52,10.96,20.78,10.96);
+ box('berry',2.52,7.94,2.52,10.96,20.84,10.96);
+ box('carbon',2.46,7.95,2.46,11.08,1.44,11.08);
  box('plum',2.39,8,2.39,11.22,1.29,11.22);
  box('race',2.33,26.06,2.33,11.34,2.91,11.34);
  for(const y of [9.28,26.04,28.96])box('gold',2.29,y,2.29,11.42,.24,11.42);
@@ -250,38 +251,28 @@ export function expansion(models,box,take,display){
      for(let i=0;i<5;i++)b(i===4?'ruby':'mint',-1+i*.5,y-.23,-5.1,.28,.28,.2);
    };
    if(heli){
-     b('carbon',0,1.21,.09,10.6,2.06,15);
-     b(body,0,2.51,-3.6,11.8,2.5,12.6);
-     b(body,0,3.2,-10,10.8,2.4,2.8);
-     b(trim,0,3.69,-11.92,8.65,1.46,1.28);
-     b('graphite',0,4.78,-10.07,10.7,1.73,2.01);
-     b(body,0,4.3,4,11.68,8.7,6.3);
-     b(body,0,12.8,-1.76,11.38,.98,13.43);
-     b(trim,0,13.78,-.75,9.12,.52,10.92);
-     b('steel',0,14.23,0,2,2.1,2);b('carbon',0,15.46,0,3.65,.83,3.65);
+     // The supplied cabin includes its skids and engine. Finish the rotor
+     // mast, tapered tail boom and lamps around the live rotor pivots.
+     b('steel',0,13,0,1.6,3.54,1.6);
+     b('carbon',0,15.46,0,3.65,.83,3.65);
+     b(body,0,8.17,10.48,2.44,2.85,6.41);
+     b(body,0,9.12,14.6,1.76,1.94,5.25);
+     b(trim,0,9.71,14.6,1.84,.46,5.21);
+     b(body,0,8.08,16.45,1.07,6.3,2.93);
+     b(trim,0,14.31,16.45,1.11,.8,2.93);
+     b('ruby',0,15.09,16.3,.77,.37,.79);
+     b('graphite',0,9.31,13.46,8,.45,1.55);
      for(const sign of [-1,1]){
-       let x=5.56*sign;
-       b('graphite',x,0,.7,.61,.52,18);
-       for(let z of [-5,5])b('steel',sign*4.85,.3,z,1.63,1.9,.55);
-       b(body,x,4.1,-3.77,.57,1.78,11);
-       b(trim,x,5.86,-3.77,.62,.34,11);
-       for(let z of [-8.81,.9])b(body,x,5.81,z,.48,7.16,.65);
-       b('carbon',x,6.1,-8.29,.35,6.95,.36);
-       b('snow',sign*3.4,4.1,-12.59,1.19,.55,.34);
-       b('graphite',sign*3.3,12.83,6.22,2.44,1.3,4.14);
-       b('ink',sign*3.3,13.04,8.31,1.74,.94,.18);
-       for(let i=0;i<5;i++)b('carbon',sign*5.91,11,2.66+i*.73,.14,1.27,.41);
+       b(sign>0?'mint':'ruby',sign*4,9.29,13.46,.44,.51,1.53);
+       b('graphite',sign*1.86,11.44,6.64,1.61,1.23,3.35);
+       b('ink',sign*1.86,11.57,8.36,1.29,.91,.16);
        if(rescue){
-         b('ruby',sign*5.96,7.3,4.27,.18,1.06,4.14);
-         b('ruby',sign*5.96,5.8,4.27,.18,4,1.19);
-       }else for(let k=0;k<3;k++)b(trim,sign*5.96,6.72+k*.57,4.16,.14,.33,3-k*.5);
+         b('ruby',sign*1.25,9.16,10.52,.14,.56,2.26);
+         b('ruby',sign*1.26,8.42,10.52,.14,2.15,.59);
+       }else for(let k=0;k<3;k++)b(trim,sign*1.25,8.77,10.28+k*.61,.14,1.77,.31);
      }
-     b(body,0,7.88,11.22,3.05,2.91,9.66);b(trim,0,9.67,12,3.12,.51,8.22);
-     b(body,0,7.36,16.45,1.07,7,2.93);b(trim,0,14.26,16.45,1.11,.8,2.93);
-     b('ruby',0,15.06,16.3,.77,.37,.79);b('graphite',0,8.41,13.46,8,.45,1.55);
-     b('steel',0,4.87,-6,8.89,1.4,1.87);dash(7.44);
-     b('leather',0,4.97,1.33,4.7,1.2,1.26);
-   }else if(!f1){
+     dash(7.44);
+   }else if(id==='atlas'||id==='summit'){
      b('leather',0,3.8,1.88,3.3,3.35,.72);
      b('carbon',0,7.14,1.88,2.4,.85,.66);
      if(id==='atlas'){
@@ -292,11 +283,12 @@ export function expansion(models,box,take,display){
        for(let z of [1.32,3.28,5.24])b('graphite',0,12.16,z,8.58,.15,.41);
      }
    }
-   const donor=heli?null:JSON.parse(fs.readFileSync('garage/'+(f1?'single':'touring')+'.json','utf8'));
-   let chassis=[...(donor?.frame||[]),...stock()];
+   const base=heli?'rotor':f1?'single':['atlas','summit'].includes(id)?'touring':id;
+   const donor=JSON.parse(fs.readFileSync('garage/'+base+'.json','utf8'));
+   let chassis=[...donor.frame,...stock()];
    if(heli)b(trim,0,11.55,13.88,7.52,.57,1.83);
    else{
-     const y=f1?7.53:9.66,z=f1?15.96:13.12;
+     const [y,z]=({formula:[8.35,18.35],royal:[8.6,15],gto:[7.25,12.25],charger:[6,14]})[id]||[9.66,13.12];
      for(let x of [-3.6,3.6])b('steel',x,y-.81,z,.36,1.57,.79);
      b('carbon',0,y+.61,z,12.44,.45,2.86);b(trim,0,y+.97,z,12.48,.16,2.84);
    }
@@ -305,6 +297,7 @@ export function expansion(models,box,take,display){
      if(heli){
        if(front){
          for(let s of [-1,1]){
+           b('silver',s*2.7,-.29,0,3.22,.53,1.46);b('silver',0,-.29,s*2.7,1.46,.53,3.22);
            b('carbon',s*9,-.17,0,17.99,.29,1.31);b('glow',s*16.72,-.21,0,.85,.39,1.32);
            b('steel',0,-.17,s*9,1.31,.3,17.99);b('glow',0,-.2,s*16.72,1.32,.38,.85);
          }
@@ -320,12 +313,12 @@ export function expansion(models,box,take,display){
    const all=heli?[...shift(a,16.6,0),...shift(r,1.55/.15,2.48/.15)]:[...shift(a,donor.front.y,donor.front.z),...shift(r,donor.rear.y,donor.rear.z)];
    function car(elements){
       let m=mesh(elements,heli?.305:.37,heli?-2.64:f1?-1.42:-2.05,heli?.153:.182,32);
+      m.textures.body='minetopia:item/garage/'+id+'_body';
       if(!heli){
-        m.textures.body='minetopia:item/garage/'+id+'_body';
         m.textures.tyre='minetopia:item/garage/'+id+'_tyre';
       }
       for(let hand of ['lefthand','righthand']){
-         m.display['firstperson_'+hand]=display([9,37,5],[-1.54,heli?1.77:f1?2.55:2.07,-3.6],heli?.144:.168);
+         m.display['firstperson_'+hand]=display([2,33,1],[-1.05,heli?2.19:f1?2.87:2.48,-3.25],heli?.14:f1?.146:.174);
          m.display['thirdperson_'+hand]=display([72,55,0],[0,1.1,.82],heli?.13:.158);
       }
       return m;
@@ -338,6 +331,7 @@ export function expansion(models,box,take,display){
    models['axle_'+id+'_front']=car(a);models['axle_'+id+'_rear']=car(r);
  }
  vehicle('atlas','forest','brass');vehicle('summit','ocean','silver');vehicle('formula','race','gold');
+ vehicle('charger','carbon','silver');vehicle('royal','ruby','gold');vehicle('gto','race','snow');
  vehicle('falcon','navy','sky');vehicle('rescue','snow','ruby');
  return blocks;
 }

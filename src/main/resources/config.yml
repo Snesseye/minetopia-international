@@ -146,6 +146,9 @@ cars:
   atlas-speed: 14.0
   summit-speed: 16.0
   formula-speed: 22.0
+  charger-speed: 17.0
+  royal-speed: 14.0
+  gto-speed: 19.0
   falcon-speed: 18.0
   rescue-speed: 15.0
   tank-litres: 40
@@ -188,6 +191,7 @@ security:
 
 # Whole bank dollars per serving.
 vending:
+  warehouse-discount-percent: 25
   enabled: true
   apple: 3
   bread: 4

@@ -3,6 +3,9 @@
 export function cityArt(models,assets,png,display){
  const font={
   A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],
+  D:[30,17,17,17,17,17,30],E:[31,16,16,30,16,16,31],F:[31,16,16,30,16,16,16],
+  G:[15,16,16,19,17,17,15],M:[17,27,21,21,17,17,17],P:[30,17,17,30,16,16,16],
+  R:[30,17,17,30,20,18,17],S:[15,16,16,14,1,1,30],U:[17,17,17,17,17,17,14],
   H:[17,17,17,31,17,17,17],I:[31,4,4,4,4,4,31],K:[17,18,20,24,20,18,17],
   L:[16,16,16,16,16,16,31],N:[17,25,25,21,19,19,17],O:[14,17,17,17,17,17,14],
   T:[31,4,4,4,4,4,4],W:[17,17,17,21,21,21,10],Y:[17,17,10,4,4,4,4],
@@ -75,9 +78,19 @@ export function cityArt(models,assets,png,display){
    edge.rect(x,y,1,1,x>=11?['91451a','ec9032','ffd27a','ffb342','b1531d'][x-11]:
      y>=10?(x%2?'f6e8c1':'b6b28f'):(y%2?'d4d7b8':'ffffdc'));
  assets['assets/minetopia/textures/item/bundle_edge.png']=png(16,16,edge.data);
- for(let bank of [true,false]){
+ // Each building has a paired emblem and a distinct letter gradient.
+ for(const [id,upper,lower,accent,deep,pict] of [
+   ['bank'],['hall'],
+   ['fire','FIRE','STATION','ff6534','a11634',['....r....','...ry....','.r.ryr...','.rryyrr..','rrywwyr.r','rywwwyyrr','rywwwyyr.','.rywwyr..','..ryyr...']],
+   ['permit','PERMIT','CENTER','74e8c1','127577',['.wwwwww..','.wddddww.','.wwwwwww.','.wdddwww.','.wwwwyww.','.wdwyyyw.','.wwyryyw.','....rrr..','....r.r..']],
+   ['police','CITY','POLICE','6acbff','2353b2',['....y....','yyywwwyyy','ydddwyddy','ydyyyyydy','yddwwwddy','.ydwwwdy.','.ydwdwdy.','..ydddy..','...yyy...']],
+   ['prison','CITY','PRISON','e7a667','9c4a26',['..wwwww..','.ww...ww.','.w.....w.','yyyyyyyyy','yrrrrrrry','yrrrddrry','yrrrddrry','yrrrrrrry','yyyyyyyyy']],
+   ['building','BUILDING','CENTER','ffbc3d','b45115',['.....ww..','....wwww.','...wwddww','..wwdddw.','...yd.w..','..yy.....','.yy......','yy.......','y........']],
+   ['warehouse','WARE','HOUSE','a5e861','34704a',['...yy....','..yrry...','...gg....','wwwwwwwww','ydddddddy','yydddddyw','ydyydyyry','yddyydddy','yyyyyyyyy']]
+ ]){
+   const bank=id==='bank';
    const img=canvas(128,64),{rect:r,letter}=img;
-   const border=bank?'102e3e':'332145',shadow=bank?'18575c':'7c3724',glow=bank?'87f7de':'fff281';
+   const border=bank?'102e3e':'332145',shadow=deep||(bank?'18575c':'7c3724'),glow=bank?'87f7de':'fff281';
    function sparkle(x,y,c){r(x-2,y,5,1,c);r(x,y-2,1,5,c);r(x,y,1,1,'fffbe3');}
    function word(text,y,size,colors){
      let start=Math.floor((128-(text.length*6-1)*size)/2);
@@ -118,7 +131,7 @@ export function cityArt(models,assets,png,display){
      word('BANK',22,4,['bafff7','7ef5d6','50e6cf','2bd7ba','18bbaa','11a499','00848c']);
      coin(3,50,3);coin(108,50,4);coin(15,53,2);coin(96,53,2);
      r(29,55,70,2,'c8902c');r(30,55,68,1,'fff59a');
-   }else{
+   }else if(id==='hall'){
      for(let i=0;i<20;i++){r(62-i*2,3+i,4+i*4,2,border);r(63-i*2,4+i,2+i*4,1,'a64940');}
      for(let x of [18,100]){
        r(x,20,10,34,border);r(x+1,20,8,33,'dd9963');r(x+3,22,3,32,'fff3c9');
@@ -128,8 +141,21 @@ export function cityArt(models,assets,png,display){
      word('TOWN',10,3,['fffec9','fff188','ffe358','ffcf35','ffb729','f59627','eb7520']);
      word('HALL',31,3,['fffbe2','fff1cf','ffcf85','ffaf52','f78d35','f47228','e45230']);
      for(const x of [5,105])for(let i=0;i<4;i++){r(x+i*2,49-i*3,10,9,'286045');r(x+i*2,49-i*3,9,3,'8db53a');}
+   }else{
+     const gradient=(a,b)=>Array.from({length:7},(_,i)=>Buffer.from([...Buffer.from(a,'hex')].map((v,c)=>Math.round(v+(Buffer.from(b,'hex')[c]-v)*i/6))).toString('hex'));
+     r(17,21,94,29,border);r(18,23,92,27,deep);
+     r(20,25,88,23,'17243a');r(25,51,78,3,border);r(28,52,72,1,accent);
+     for(const x of [3,107]){
+        r(x-1,21,20,23,border);r(x,22,18,21,deep);r(x,22,18,1,accent);
+        pict.forEach((row,j)=>[...row].forEach((ch,i)=>{
+           if(ch!=='.')r(x+2*i,24+j*2,2,2,({d:'1a2941',r:'ed452d',w:'fffbe1',y:'ffd44c',g:'78c352'})[ch]);
+        }));
+     }
+     word(upper,6,2,gradient('fffde4','ffd175'));
+     word(lower,25,lower.length>5?2:3,gradient('ffffff',accent));
+     if(lower.length>5)for(let i=0;i<5;i++)r(34+i*13,45,8,2,accent);
    }
    for(const [x,y] of [[6,13],[37,8],[91,7],[121,26],[4,32],[114,9],[64,59]])sparkle(x,y,glow);
-   save(bank?'bank_board':'hall_board',img,false);
+   save(id+'_board',img,false);
  }
 }

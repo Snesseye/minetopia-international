@@ -25,7 +25,7 @@ class SettingsTest {
       assertEquals("play.example.net",saved.getString("scoreboard.footer"));
       try(var stream=getClass().getResourceAsStream("/plugin.yml")) {
          var manifest=new PluginDescriptionFile(stream);
-         assertEquals("1.9.1",manifest.getVersion());
+         assertEquals("1.9.2",manifest.getVersion());
          assertTrue(manifest.getCommands().containsKey("payment"));
          assertTrue(manifest.getCommands().containsKey("mthelp"));
          assertFalse(manifest.getCommands().get("mthelp").containsKey("permission"));

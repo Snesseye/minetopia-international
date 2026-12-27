@@ -119,8 +119,23 @@ class ExpansionTest {
       guard.openSign(e);verify(e,never()).setCancelled(true);
    }
    @Test void guideLines(){
-      assertEquals("§3§lCITY BANK\n\n§fATM\n§fCards",CityGuides.lines(true,"§3","ATM | Cards"));
-      assertTrue(CityGuides.lines(false,"§b","").contains("mayor"));
-      assertThrows(IllegalArgumentException.class,()->CityGuides.lines(true,"§b","a|b|c|d|e|f"));
+      assertEquals("§3§lCITY BANK\n\n§fATM\n§fCards",CityGuides.lines(CityGuides.Site.BANK,"§3","ATM | Cards"));
+      assertTrue(CityGuides.lines(CityGuides.Site.TOWNHALL,"§b","").contains("mayor"));
+      assertThrows(IllegalArgumentException.class,()->CityGuides.lines(CityGuides.Site.BANK,"§b","a|b|c|d|e|f"));
+   }
+
+   @Test void institutionsHaveCompleteGuidesAndBulkPricesRoundUp(){
+      var art=new java.util.HashSet<String>();
+      for(var site:CityGuides.Site.values()){
+         assertTrue(art.add(site.art));
+         assertEquals(7,CityGuides.lines(site,"§a","").split("\n").length);
+         assertSame(site,CityGuides.Site.find(site.id()));
+      }
+      assertEquals(8,art.size());
+      assertEquals(120,CityGuides.wholesale(10,16,25));
+      assertEquals(22,CityGuides.wholesale(1,32,33));
+      assertEquals(64000000,CityGuides.wholesale(1000000,64,0));
+      assertThrows(IllegalArgumentException.class,()->CityGuides.wholesale(1,65,20));
+      assertThrows(IllegalArgumentException.class,()->CityGuides.wholesale(1,16,100));
    }
 }

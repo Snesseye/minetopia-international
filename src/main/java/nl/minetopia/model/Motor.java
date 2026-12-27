@@ -10,7 +10,10 @@ public record Motor(Model model,UUID serial,long fuel,int installed) {
       MUSTANG("Mustang",4.48,1.86,27,1.540,1.259,.3049,2.94f), CORVETTE("Corvette",4.36,1.82,18,1.404,1.185,.365,2.72f),
       RAM("Ram pickup",4.85,2.1,54,1.671,1.455,.3903,2.4f), COMPACT("City compact",3.46,1.78,9,1.027,1.247,.3184,2.4f),
       ATLAS("Atlas SUV",4.98,2.28,45,1.51764,1.51735,.39001,2.76f), SUMMIT("Summit SUV",4.98,2.28,36,1.51764,1.51735,.39001,2.76f),
-      FORMULA("Formula 1",5.1,2.00,9,1.40415,1.92585,.32079,2.4f),
+      FORMULA("Formula 1",5.80,2.20,9,1.5939,2.1861,.36414,2.4f),
+      CHARGER("Charger 70",5.04,1.79,27,1.60125,1.28625,.328125,2.83f),
+      ROYAL("Rolls-Royce",5.35,2.16,36,1.55318,1.83983,.38233,2.52f),
+      GTO("250 GTO",4.55,1.95,18,1.524,1.04775,.34493,3.06f),
       FALCON("Falcon helicopter",5.7,2.1,18,1.5,1.5,.36,2.4f), RESCUE("Rescue helicopter",5.7,2.1,27,1.5,1.5,.36,2.4f);
       public boolean aircraft(){return this==FALCON || this==RESCUE;}
       public int seats(){return this==ATLAS || this==SUMMIT?4:1;}
