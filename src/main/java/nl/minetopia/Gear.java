@@ -1,6 +1,7 @@
 package nl.minetopia;
 
 import java.util.UUID;
+import java.util.List;
 import org.bukkit.*;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -29,6 +30,18 @@ public final class Gear {
       "tile_terminal", "tile_garage", "tile_wardrobe", "tile_security", "tile_storage", "tile_snacks",
       "tile_property", "tile_identity", "food_apple", "food_bread", "food_cookie", "food_baked_potato",
       "food_cooked_beef", "food_golden_carrot"};
+   private static final List<String> EXTRA=List.of(
+      "smg", "marksman", "compact_ammo", "heavy_ammo",
+      "knife", "baton", "lucky_bag", "lucky_machine",
+      "lucky_kit", "atlas", "atlas_sport", "drive_atlas",
+      "drive_atlas_sport", "axle_atlas_front", "axle_atlas_rear", "summit",
+      "summit_sport", "drive_summit", "drive_summit_sport", "axle_summit_front",
+      "axle_summit_rear", "formula", "formula_sport", "drive_formula",
+      "drive_formula_sport", "axle_formula_front", "axle_formula_rear", "falcon",
+      "falcon_sport", "drive_falcon", "drive_falcon_sport", "axle_falcon_front",
+      "axle_falcon_rear", "rescue", "rescue_sport", "drive_rescue",
+      "drive_rescue_sport", "axle_rescue_front", "axle_rescue_rear",
+      "note_1", "note_50", "note_100", "note_500", "note_2500", "note_5000", "note_10000", "bank_board", "hall_board");
    private static final NamespacedKey KIND = key("gear");
    public static NamespacedKey key(String id) { return new NamespacedKey("minetopia",id); }
    private Gear() {}
@@ -50,6 +63,7 @@ public final class Gear {
          int part=java.util.Arrays.asList(ART).indexOf(id);
          if(part>=0)index=MODELS.length+28+DRIVE.length+SECURITY.length+part;
       }
+      if(index<0 && EXTRA.contains(id))index=MODELS.length+28+DRIVE.length+SECURITY.length+ART.length+EXTRA.indexOf(id);
       if (index < 0) throw new IllegalArgumentException("Unknown item model");
       meta.setCustomModelData(62101 + index);
       meta.getPersistentDataContainer().set(KIND,PersistentDataType.STRING,id);

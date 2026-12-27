@@ -49,7 +49,7 @@ final class Road {
    static boolean overlaps(Location a,Model first,Location b,Model second) {
       if(a.getWorld()!=b.getWorld() || Math.abs(a.getY()-b.getY())>1.8) return false;
       double dx=b.getX()-a.getX(),dz=b.getZ()-a.getZ();
-      if(dx*dx+dz*dz>36)return false;
+      if(dx*dx+dz*dz>49)return false;
       double ax=x(a.getYaw()),az=z(a.getYaw()),bx=x(b.getYaw()),bz=z(b.getYaw());
       double cos=Math.abs(ax*bx+az*bz),sin=Math.abs(ax*bz-az*bx);
       return Math.abs(dx*ax+dz*az)*2 < first.length+cos*second.length+sin*second.width
@@ -103,6 +103,35 @@ final class Road {
       }
       if(!Double.isFinite(front)||!Double.isFinite(rear))return new Stance(y,0);
       return fit(type,center,front,rear);
+   }
+
+   // Check the whole swept cabin and the rotor disc, keeping clear of unloaded chunks and locked plots.
+   boolean airspace(Player pilot,Location at,Model type){
+      return airspace(pilot.getUniqueId(),pilot.hasPermission("minetopia.bypass"),at);
+   }
+   boolean airspace(java.util.UUID id,boolean bypass,Location at){
+      var w=at.getWorld();
+      if(at.getY()<w.getMinHeight()+1 || at.getY()+2.72>=w.getMaxHeight())return false;
+      double dx=x(at.getYaw()),dz=z(at.getYaw());
+      var probe=at.clone();
+      for(int i=-5;i<=5;i++)for(int j=-5;j<=5;j++){
+         double along=i*.55,across=j*.54;
+         boolean cabin=Math.abs(across)<1.07;
+         if(!cabin && along*along+across*across>7.5)continue;
+         double px=at.getX()+dx*along+dz*across,pz=at.getZ()+dz*along-dx*across;
+         probe.setX(px);probe.setZ(pz);
+         int bx=probe.getBlockX(),bz=probe.getBlockZ();
+         if(!w.isChunkLoaded(bx>>4,bz>>4)||!w.getWorldBorder().isInside(probe))return false;
+         double bottom=at.getY()+(cabin?.01:2.33);
+         for(int by=(int)Math.floor(bottom);by<=Math.floor(at.getY()+2.68);by++){
+            probe.setY(by+.01);
+            var plot=plugin.plots().at(probe);
+            if(plot!=null && !plot.allows(id) && !bypass)return false;
+            Block block=w.getBlockAt(bx,by,bz);
+            if(block.isLiquid()||!block.isPassable() && block.getBoundingBox().getMaxY()>bottom)return false;
+         }
+      }
+      return true;
    }
 
    double surface(Player driver,Location pos,Model type,boolean placing) {

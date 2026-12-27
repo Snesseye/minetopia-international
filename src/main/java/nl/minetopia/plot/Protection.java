@@ -161,6 +161,11 @@ public final class Protection implements Listener {
       priority = EventPriority.HIGH,
       ignoreCancelled = true
    )
+   public void openSign(org.bukkit.event.player.PlayerSignOpenEvent e) {
+      if(!plugin.plots().allowed(e.getPlayer(),e.getSign().getLocation()))e.setCancelled(true);
+   }
+
+   @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
    public void sign(SignChangeEvent var1) {
       if (this.denied(var1.getPlayer(), var1.getBlock().getLocation())) {
          var1.setCancelled(true);
@@ -195,10 +200,14 @@ public final class Protection implements Listener {
       Material type = block.getType();
       Location here = block.getLocation();
       boolean right = event.getAction() == Action.RIGHT_CLICK_BLOCK;
+      if(right && type.name().endsWith("_SIGN") && !plugin.plots().allowed(player,here)){
+         event.setCancelled(true);
+         return;
+      }
       if (right && type==Material.WATER_CAULDRON && event.getItem()!=null) {
          if (event.getItem().getType()==Material.GLASS_BOTTLE && plugin.getConfig().getBoolean("protection.endless-water-bottles",true))return;
       }
-      if (right && (type == Material.RED_SANDSTONE_STAIRS || type == Material.PURPUR_STAIRS || (type == Material.DROPPER && plugin.getConfig().getBoolean("services.trashcans",true)))) {
+      if (right && (plugin.getConfig().getBoolean("lucky-bags.enabled",true) && nl.minetopia.ui.LuckyBags.base(block)!=null || type == Material.RED_SANDSTONE_STAIRS || type == Material.PURPUR_STAIRS || (type == Material.DROPPER && plugin.getConfig().getBoolean("services.trashcans",true)))) {
          // The device handler cancels ordinary use. Never undo another plugin's denial.
          return;
       }

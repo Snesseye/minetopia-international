@@ -1,4 +1,5 @@
 package nl.minetopia;
+import nl.minetopia.ui.LuckyBags;
 
 import java.util.List;
 import java.util.Map;
@@ -62,6 +63,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    private Cuffs cuffs;
    public Cuffs cuffs(){return cuffs;}
    private Guns guns;
+   private LuckyBags bags;
    private Luggage luggage;
    private nl.minetopia.ui.Citizens citizens;
    public Guns guns() { return guns; }
@@ -90,10 +92,11 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
       this.saveDefaultConfig();
 
       try {
-         // Do not merge the four example currencies into a server's custom cash list.
+         // Expand the original four-note default once. Preserve custom and edited currency tables.
+         if(!getConfig().contains("lucky-bags",true)) Cash.upgradeNotes(getConfig());
          if (getConfig().contains("bank.denominations",true))
             getConfig().getDefaults().createSection("bank.denominations");
-         this.getConfig().options().copyDefaults(true);
+         fillDefaults(getConfig());
          this.validateConfig();
          upgradeConfig();
          this.chatEnabled = this.getConfig().getBoolean("chat.enabled");
@@ -111,6 +114,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          payments = new Payments(this);
          cuffs=new Cuffs(this);
          guns = new Guns(this);
+         bags = new LuckyBags(this);
          boards=new nl.minetopia.boards.Boards(this);
          cars = new nl.minetopia.ui.Cars(this);
          trading = new nl.minetopia.ui.Trading(this);
@@ -126,6 +130,9 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
             this.getCommand(name).setTabCompleter(commands);
          }
 
+         var guideCommand=Objects.requireNonNull(getCommand("cityguide"));
+         var guides=new nl.minetopia.ui.CityGuides(this);
+         guideCommand.setExecutor(guides);guideCommand.setTabCompleter(guides);
          permits=new nl.minetopia.ui.Permits(this);
          var desk=Objects.requireNonNull(getCommand("permit"));
          desk.setExecutor(permits);desk.setTabCompleter(permits);
@@ -133,7 +140,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          var station=Objects.requireNonNull(getCommand("teleporter"));
          station.setExecutor(teleporters);station.setTabCompleter(teleporters);
          var pack=new CityPack(this);
-         for (Listener listener : List.of(pack,cuffs,permits,teleporters, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
+         for (Listener listener : List.of(pack,cuffs,permits,bags,teleporters, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
             this.getServer().getPluginManager().registerEvents(listener, this);
          }
 
@@ -141,6 +148,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          boards.load();
          Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(trading::tick), 5L, 5L);
          vending.load();
+         Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(bags::tick), 8L, 10L);
          Bukkit.getScheduler().runTaskTimer(this, () -> safeTick(vending::tick), 5L, 20L);
          security.load();
          for(Player online:Bukkit.getOnlinePlayers())security.recover(online);
@@ -178,6 +186,17 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
       }
    }
 
+   // Bukkit getters with an explicit fallback bypass the attached YAML defaults.
+   // Materialize missing settings before validation, leaving custom notes untouched.
+   public static void fillDefaults(org.bukkit.configuration.file.FileConfiguration cfg){
+      var defaults=cfg.getDefaults();
+      for(String key:defaults.getKeys(true)){
+         if(defaults.isConfigurationSection(key) || key.startsWith("bank.denominations.") || cfg.contains(key,true))continue;
+         cfg.set(key,defaults.get(key));
+      }
+      cfg.options().copyDefaults(true);
+   }
+
    private void upgradeConfig() throws Exception {
       var file = getDataFolder().toPath().resolve("config.yml");
       var raw = new org.bukkit.configuration.file.YamlConfiguration();
@@ -186,10 +205,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.8.0.yml");
+      var backup=file.resolveSibling("config.before-1.9.0.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.8.0.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.9.0.yml.");
    }
 
    private void schedule() {
@@ -228,6 +247,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    private void validateConfig() {
       var cfg = getConfig();
       Guns.validate(cfg);
+      LuckyBags.validate(cfg);
       Progression.Plan.from(cfg);
       String tabTitle=cfg.getString("scoreboard.tablist-title","Minetopia International");
       if(tabTitle.isBlank() || tabTitle.length()>48 || tabTitle.chars().anyMatch(Character::isISOControl))
@@ -247,7 +267,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
       if(cfg.getInt("boards.max-download-mb")<1 || cfg.getInt("boards.max-download-mb")>16)
          throw new IllegalArgumentException("Use 1–16 MB per board download.");
       nl.minetopia.model.Motor.validate(cfg);
-      for (String id : List.of("pistol","carbine","ammo","kit","pass","wand","cuffs")) {
+      for (String id : List.of("pistol","carbine","smg","marksman","ammo","kit","pass","wand","cuffs")) {
          String name=cfg.getString("items."+id,"");
          if (name.isBlank() || name.length()>36 || name.contains("§") || name.contains("&")) throw new IllegalArgumentException("Use an item name of 1–36 plain characters.");
       }
@@ -311,6 +331,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
       Bukkit.getServicesManager().unregisterAll(this);
       if(cuffs!=null)safeTick(cuffs::shutdown);
       if(trading!=null)safeTick(trading::shutdown);
+      if(bags!=null)safeTick(bags::shutdown);
       if(vending!=null)safeTick(vending::shutdown);
       if(security!=null)safeTick(security::shutdown);
       if(boards!=null)safeTick(boards::shutdown);
@@ -530,6 +551,7 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          security.recover(e.getPlayer());
          this.profile(e.getPlayer());
          this.bank.recover(e.getPlayer());
+         this.cash.refreshNotes(e.getPlayer().getInventory());
          trading.recover(e.getPlayer());
          this.refresh(e.getPlayer());
       } catch (RuntimeException var3) {

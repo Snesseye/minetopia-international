@@ -28,7 +28,7 @@ export function interfaceArt(models,assets,png,display){
      }
    };
    paintIcon(r,art);
-   if(!flat){
+   if(!flat || name.startsWith("food_")){
      // A one-pixel silhouette and top lighting, like a small inventory sprite.
      const src=Buffer.from(pixels);
      const filled=(x,y)=>x>=0&&x<16&&y>=0&&y<16&&src[(y*16+x)*4+3]>0;
@@ -44,10 +44,14 @@ export function interfaceArt(models,assets,png,display){
    serial++;
    let tex='minetopia:item/interface/'+name;
    assets['assets/minetopia/textures/item/interface/'+name+'.png']=png(16,16,pixels);
-   const poses={gui:display([0,0,0],[0,0,0],flat?1.5:1),ground:display([0,0,0],[0,3,0],.49),fixed:display([0,180,0],[0,0,0],1)};
+   const poses={gui:display([0,0,0],[0,0,0],flat?1.18:1),ground:display([0,0,0],[0,3,0],.49),fixed:display([0,180,0],[0,0,0],1)};
    for(const hand of ['lefthand','righthand']){
      poses['firstperson_'+hand]=display([0,-24,0],[0,3,-2],.46);
      poses['thirdperson_'+hand]=display([0,0,0],[0,3,1],.48);
+   }
+   if(flat)for(const hand of ['lefthand','righthand']){
+     poses['firstperson_'+hand]=display([0,-17,-5],[-1.95,3.8,-4.1],.54);
+     poses['thirdperson_'+hand]=display([0,0,0],[0,2.4,.78],.87);
    }
    const face={uv:[0,0,16,16],texture:'#icon'};
    models[name]={gui_light:'front',textures:{particle:tex,icon:tex},display:poses,

@@ -1,0 +1,115 @@
+// Pixel illustrations for treasury notes and public wayfinding. They live in
+// the item atlas, so holding a banknote never changes a building block.
+export function cityArt(models,assets,png,display){
+ const font={
+  A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],
+  H:[17,17,17,31,17,17,17],I:[31,4,4,4,4,4,31],K:[17,18,20,24,20,18,17],
+  L:[16,16,16,16,16,16,31],N:[17,25,25,21,19,19,17],O:[14,17,17,17,17,17,14],
+  T:[31,4,4,4,4,4,4],W:[17,17,17,21,21,21,10],Y:[17,17,10,4,4,4,4],
+  $:[4,15,20,14,5,30,4],1:[2,6,2,2,7],2:[7,1,7,4,7],5:[7,4,7,1,7],0:[7,5,5,5,7]
+ };
+ function canvas(w,h){
+   const data=Buffer.alloc(w*h*4);
+   function rect(x,y,a,b,c){
+     const rgba=Buffer.from(c+'ff','hex');
+     for(let v=y;v<y+b;v++)for(let u=x;u<x+a;u++)if(u>=0&&v>=0&&u<w&&v<h)rgba.copy(data,4*(v*w+u));
+   }
+   function letter(k,x,y,scale,c){
+     const rows=font[k], width=rows.length===7?5:3;
+     rows.forEach((bits,j)=>{for(let i=0;i<width;i++)if(bits&(1<<(width-i-1)))rect(x+i*scale,y+j*scale,scale,scale,c);});
+   }
+   return {data,rect,letter,w,h};
+ }
+ function save(id,img,note){
+   const key='minetopia:item/'+id;
+   assets['assets/minetopia/textures/item/'+id+'.png']=png(img.w,img.h,img.data);
+   const face={uv:[0,0,16,16],texture:'#skin'};
+   const poses={gui:display([0,0,0],[0,0,0],1),fixed:display([0,180,0],[0,0,0],1),ground:display([15,0,0],[0,3,0],.52)};
+   for(let side of ['lefthand','righthand']){
+     poses['firstperson_'+side]=display([-5,-19,-9],[-1.42,3.98,-3.38],.45);
+     poses['thirdperson_'+side]=display([14,8,-9],[0,1.22,0],.42);
+   }
+   models[id]={gui_light:'front',textures:{skin:key,particle:key},display:poses,
+     elements:[{from:[0,4,7.94],to:[16,12,8.06],shade:false,faces:{south:face,north:face}}]};
+ }
+ for(const [amount,ink,mid,light] of [
+   ['1','174135','51a86b','c8f494'],['50','773517','e79030','ffe291'],['100','365578','6e9ade','cef6ff'],
+   ['500','52236a','a060c7','f3cdff'],['2500','7b2843','da5271','ffcfac'],['5000','0b505f','239ca0','a1ffe3'],
+   ['10000','71410d','cf8b19','fff9a4']]){
+   const img=canvas(64,32),{rect:r,letter}=img;
+   r(0,0,64,32,ink);r(1,1,62,30,light);r(2,2,60,28,mid);
+   for(let i=3;i<61;i+=4){r(i,3,2,1,light);r(i,28,2,1,ink);}
+   for(let y=5;y<28;y++)for(let x=3;x<61;x++)if((x+y*2)%7===0)r(x,y,1,1,light);
+   const scale=amount.length<=3?4:3;
+   const width=(amount.length*4-1)*scale;
+   let x=Math.floor((64-width)/2),y=amount.length<=3?6:8;
+   if(amount.length<4){
+     x+=6;
+     for(let i=-6;i<=6;i++){let q=Math.min(6,10-Math.abs(i));r(9-q,15+i,2*q+1,1,ink);}
+     letter('$',7,12,1,light);
+   }
+   r(x-1,y-2,width+2,scale*5+4,light);
+   for(let c of amount){
+     letter(c,x,y+1,scale,mid);letter(c,x,y,scale,ink);x+=4*scale;
+   }
+   for(let xx of [2,59])for(let yy of [2,27])r(xx,yy,3,3,ink);
+   save('note_'+amount,img,true);
+ }
+ for(let bank of [true,false]){
+   const img=canvas(128,64),{rect:r,letter}=img;
+   const border=bank?'102e3e':'332145',shadow=bank?'18575c':'7c3724',glow=bank?'87f7de':'fff281';
+   function sparkle(x,y,c){r(x-2,y,5,1,c);r(x,y-2,1,5,c);r(x,y,1,1,'fffbe3');}
+   function word(text,y,size,colors){
+     let start=Math.floor((128-(text.length*6-1)*size)/2);
+     const shape=(dx,dy,color)=>[...text].forEach((ch,i)=>letter(ch,start+i*6*size+dx,y+dy,size,color));
+     for(let a=-2;a<=2;a++)for(let b=-2;b<=size+3;b++)shape(a,b,border);
+     for(let a=1;a<=size+1;a++)shape(0,a,shadow);
+     for(let i=0;i<text.length;i++)for(let j=0;j<7;j++){
+       const bits=font[text[i]][j];
+       for(let k=0;k<5;k++)if(bits&(16>>k)){
+         const u=start+(i*6+k)*size,v=y+j*size;
+         r(u,v,size+1,size+1,colors[j]);
+         if(j===0 || !(font[text[i]][j-1]&(16>>k)))r(u,v,size+1,1,'fffbe5');
+         r(u,v,1,size,glow);
+       }
+     }
+   }
+   function coin(x,y,k){
+     for(let i=0;i<k;i++){
+       let v=y-4*i;r(x,v,17,6,'633316');r(x+1,v,15,5,'cf6c13');r(x+1,v,15,2,'ffd938');
+       r(x+4,v+1,3,3,'fffba0');r(x+13,v+1,1,4,'a55411');
+     }
+     r(x+2,y-k*4+3,13,2,'fff67b');
+   }
+   if(bank){
+     for(let x=19;x<110;x+=7){
+       let y=14+((x*13)%14);r(x,y,7,51-y,border);r(x+1,y+1,5,25,'266983');
+       for(let j=0;j<4;j++)r(x+2,y+2+j*3,2,1,'90edfa');
+     }
+     for(const side of [0,1]){
+       let x=side?100:10;
+       for(let y=-10;y<=10;y++){
+         let q=Math.min(10,15-Math.abs(y));
+         r(x+9-q,22+y,2*q+1,1,'8f4e1f');r(x+10-q,21+y,2*q-1,1,'ffdc39');
+       }
+       letter('$',x+5,15,2,'af5816');
+     }
+     word('CITY',5,2,['fffbb0','fff180','ffea5b','ffd143','ffb62c','f49723','ee821f']);
+     word('BANK',22,4,['bafff7','7ef5d6','50e6cf','2bd7ba','18bbaa','11a499','00848c']);
+     coin(3,50,3);coin(108,50,4);coin(15,53,2);coin(96,53,2);
+     r(29,55,70,2,'c8902c');r(30,55,68,1,'fff59a');
+   }else{
+     for(let i=0;i<20;i++){r(62-i*2,3+i,4+i*4,2,border);r(63-i*2,4+i,2+i*4,1,'a64940');}
+     for(let x of [18,100]){
+       r(x,20,10,34,border);r(x+1,20,8,33,'dd9963');r(x+3,22,3,32,'fff3c9');
+       r(x-3,19,16,3,'ffa331');r(x-4,51,18,4,'f7c074');
+     }
+     r(17,54,94,4,border);r(15,54,98,2,'eda647');r(18,53,92,1,glow);
+     word('TOWN',10,3,['fffec9','fff188','ffe358','ffcf35','ffb729','f59627','eb7520']);
+     word('HALL',31,3,['fffbe2','fff1cf','ffcf85','ffaf52','f78d35','f47228','e45230']);
+     for(const x of [5,105])for(let i=0;i<4;i++){r(x+i*2,49-i*3,10,9,'286045');r(x+i*2,49-i*3,9,3,'8db53a');}
+   }
+   for(const [x,y] of [[6,13],[37,8],[91,7],[121,26],[4,32],[114,9],[64,59]])sparkle(x,y,glow);
+   save(bank?'bank_board':'hall_board',img,false);
+ }
+}

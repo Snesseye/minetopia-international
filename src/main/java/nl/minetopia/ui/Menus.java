@@ -52,6 +52,7 @@ public final class Menus implements Listener {
       Menus.Screen var5 = new Menus.Screen(var1, var4);
       var5.theme=MenuArt.theme(var3);
       var5.title=MenuArt.title(var3);
+      if(var5.theme!=11)var5.accent=accent(var1);
       var5.inventory = Bukkit.createInventory(var5, var2, var5.title);
       return var5;
    }
@@ -94,7 +95,7 @@ public final class Menus implements Listener {
          String var4 = this.accent(var1);
          Menus.Screen var5 = this.screen(var1, 45, "&8BANK &8/ " + var4 + "Your account", var2);
 
-         var5.inventory.setItem(4, Style.item(Material.CLOCK, var4 + "&lCITY TREASURY", "&7A place for your next chapter."));
+         var5.inventory.setItem(4, Style.item(Material.CLOCK, var4 + "&lCITY TREASURY", "&7Accounts and cash services."));
          ItemStack var10 = this.head(var1.getUniqueId(), "&f" + var1.getName(), "&7Personal current account", "&8" + var3.account());
          var5.inventory.setItem(20, var10);
          this.button(
@@ -158,15 +159,15 @@ public final class Menus implements Listener {
             this.button(
                var3,
                var4++,
-               Style.item(
+               nl.minetopia.bank.Cash.art(Style.item(
                   var7,
                   "&f&l" + Style.money(var8),
                   "&7Official treasury cash",
                   "",
                   "&aLeft click: &fdeposit " + Style.money(var8),
                   "&cRight click: &fwithdraw " + Style.money(var8),
-                  "&eShift: &f64 blocks • " + Style.money(var8 * 64L)
-               ),
+                  "&eShift: &f64 notes • " + Style.money(var8 * 64L)
+               ),var8),
                var4x -> {
                   boolean var5 = var4x == ClickType.LEFT || var4x == ClickType.SHIFT_LEFT;
                   this.plugin.bank().exchange(var1, var7, var4x.isShiftClick() ? 64 : 1, var5);
@@ -179,7 +180,7 @@ public final class Menus implements Listener {
          var3.inventory
             .setItem(
                40,
-               Style.item(Material.SUNFLOWER, "&eCash is physical", "&7Only marked treasury blocks are currency.", "&7Keep them safe just like a real wallet.")
+               Style.item(Material.SUNFLOWER, "&eCash is physical", "&7Only marked treasury notes are currency.", "&7Keep them safe just like a real wallet.")
             );
          this.show(var1, var3);
       }
@@ -202,7 +203,8 @@ public final class Menus implements Listener {
 
    public void plot(Player var1, Plot var2, int var3, int var4) {
       if(var2.vacant()){listing(var1,var2,false);return;}
-      Menus.Screen var5 = this.screen(var1, 18, "&8PROPERTY &8/ " + this.accent(var1) + var2.id, null);
+      boolean manage=var2.owners.contains(var1.getUniqueId());
+      Menus.Screen var5 = this.screen(var1, manage?36:18, "&8PROPERTY &8/ " + this.accent(var1) + var2.id, null);
       var5.inventory
          .setItem(
             0, Style.item(Material.PAPER, "&6&lOwners", "&7" + var2.owners.size() + " property owners", "&7Owners can manage house keys.", "&8" + var2.id)
@@ -238,9 +240,47 @@ public final class Menus implements Listener {
          );
       }
 
+      if(manage){
+         button(var5,29,Style.item(Material.NAME_TAG,"&aAdd member","&7Give someone a house key"),click->chooseKey(var1,var2,false,0));
+         button(var5,33,Style.item(Material.GOLD_INGOT,"&6Add owner","&7Give full control of this plot"),click->chooseKey(var1,var2,true,0));
+      }
       this.show(var1, var5);
    }
 
+   private void requireOwner(Player p,Plot plot){
+      if(plugin.plots().standing(p)!=plot || !plot.owners.contains(p.getUniqueId()))
+         throw new IllegalArgumentException("Stand inside a property you own.");
+   }
+   private void chooseKey(Player p,Plot plot,boolean owner,int page){
+      requireOwner(p,plot);
+      var s=screen(p,54,owner?"Add owner":"Add member",null);
+      var players=Bukkit.getOnlinePlayers().stream().filter(other->p.canSee(other)&&!plot.owners.contains(other.getUniqueId())
+         && (owner||!plot.members.contains(other.getUniqueId()))).sorted(java.util.Comparator.comparing(Player::getName)).toList();
+      if(players.isEmpty())s.inventory.setItem(22,Style.item(Material.BOOK,"&fNo eligible players online","&7For offline players use","&f/plot "+(owner?"owner":"member")+" add <name>"));
+      for(int i=0;i<28 && page*28+i<players.size();i++){
+         var other=players.get(page*28+i);
+         button(s,10+i+2*(i/7),head(other.getUniqueId(),"&f"+other.getName(),owner?"&7Grant full control":"&7Give house key"),
+            click->confirmKey(p,plot,owner,other));
+      }
+      button(s,49,Style.item(Material.ARROW,"&fBack to property"),c->plot(p,plot,0,0));
+      if(page>0)button(s,45,Style.item(Material.ARROW,"&fPrevious"),c->chooseKey(p,plot,owner,page-1));
+      if((page+1)*28<players.size())button(s,53,Style.item(Material.ARROW,"&fNext"),c->chooseKey(p,plot,owner,page+1));
+      show(p,s);
+   }
+   private void confirmKey(Player p,Plot plot,boolean owner,Player other){
+      requireOwner(p,plot);
+      var s=screen(p,27,owner?"Confirm co-owner":"Confirm house key",null);
+      s.inventory.setItem(4,head(other.getUniqueId(),"&f"+other.getName(),"&7Plot  &f"+plot.id));
+      button(s,11,Style.item(Material.EMERALD,owner?"&aConfirm co-owner":"&aConfirm member",
+         owner?"&cCan change owners, including you":"&7Can build and open storage"),click->{
+         requireOwner(p,plot);
+         if(!other.isOnline() || !p.canSee(other))throw new IllegalArgumentException("That player has left.");
+         new nl.minetopia.Commands(plugin).access(p,new String[]{owner?"owner":"member","add",other.getName()});
+         plot(p,plot,0,0);
+      });
+      button(s,15,Style.item(Material.BARRIER,"&cCancel"),click->plot(p,plot,0,0));
+      show(p,s);
+   }
    private void listing(Player player,Plot plot,boolean confirm) {
       if(plugin.plots().standing(player)!=plot || !plot.vacant())throw new IllegalArgumentException("Stand on a vacant plot.");
       var quote=nl.minetopia.plot.Market.quote(plugin,plot);
@@ -469,7 +509,7 @@ public final class Menus implements Listener {
       final Map<Integer, Consumer<ClickType>> actions = new HashMap<>();
       private Inventory inventory;
       int theme;
-      String title;
+      String title,accent;
       final java.util.BitSet openSlots = new java.util.BitSet(54);
       boolean staff;
       Runnable live;

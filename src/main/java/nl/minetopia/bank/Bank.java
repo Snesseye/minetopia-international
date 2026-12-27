@@ -42,15 +42,36 @@ public final class Bank {
       }catch(RuntimeException ex){player.kickPlayer("Cash issue pending. Reconnect to recover it.");throw ex;}
    }
 
-   public void purchaseFood(Player player,ItemStack meal,long cost) {
+   public void purchaseFood(Player player,ItemStack meal,long cost) {purchase(player,meal,cost);}
+   public void openBag(Player player,ItemStack reward,long credit){
+      if(pending(player.getUniqueId()))throw new IllegalArgumentException("Account awaiting recovery.");
+      int slot=player.getInventory().getHeldItemSlot();
+      var after=Cash.copy(player.getInventory().getStorageContents());
+      var bag=after[slot];
+      if(!nl.minetopia.Gear.kind(bag).equals("lucky_bag") || credit<0)throw new IllegalArgumentException("Hold a Lucky Bag.");
+      var profile=plugin.profile(player);
+      long next=Math.addExact(profile.balance,credit);
+      if(next>plugin.maximumBalance())throw new IllegalArgumentException("Your bank balance would exceed its limit.");
+      if(bag.getAmount()==1)after[slot]=null;else bag.setAmount(bag.getAmount()-1);
+      if(reward!=null){
+         var from=new ItemStack[]{reward};
+         if(!nl.minetopia.Luggage.transfer(from,after,0,reward.getAmount()) || from[0]!=null)
+            throw new IllegalArgumentException("Make room in your inventory first.");
+      }
+      commitOrder(player,profile,next,after);
+   }
+   public void purchase(Player player,ItemStack meal,long cost) {
       if(pending(player.getUniqueId()))throw new IllegalArgumentException("Account awaiting recovery.");
       if(player.getGameMode()!=GameMode.SURVIVAL && player.getGameMode()!=GameMode.ADVENTURE)
-         throw new IllegalArgumentException("Use survival or adventure mode to order food.");
+         throw new IllegalArgumentException("Use survival or adventure mode to place an order.");
       var profile=plugin.profile(player);
       long next=Progression.debit(profile.balance,cost);
       var after=Cash.copy(player.getInventory().getStorageContents());
       if(!nl.minetopia.Luggage.transfer(new ItemStack[]{meal},after,0,1))
          throw new IllegalArgumentException("Make room in your inventory first.");
+      commitOrder(player,profile,next,after);
+   }
+   private void commitOrder(Player player,Profile profile,long next,ItemStack[] after){
       journal.begin(player,next,profile.netCashIssued,after);
       try{
          profile.balance=next;

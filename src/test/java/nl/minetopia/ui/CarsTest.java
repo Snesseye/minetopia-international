@@ -130,12 +130,13 @@ class CarsTest {
       for(var m:Motor.Model.values()){
          double pivot=Cars.cushion(m),eye=1.62-.6+pivot;
          double sill=switch(m){case RAM->1.19;case COMPACT->.82;default->1.03;};
-         double roof=switch(m){case RAM->1.72;case MUSTANG->1.60;case COMPACT->1.58;case CORVETTE->2;};
+         double roof=switch(m){case RAM->1.72;case MUSTANG->1.60;case COMPACT->1.58;case CORVETTE,FORMULA,ATLAS,SUMMIT,FALCON,RESCUE->2;};
          assertTrue(eye>sill+.07,m.id());
          assertTrue(1.91-.60+pivot+.065<roof,m.id());
          for(double angle:new double[]{0,.22,-.22}){
             var body=Cars.pose(m,0,45,pivot,0,angle);
             assertEquals(0,body.getTranslation().y+pivot,.0001);
+            if(m.aircraft())continue;
             for(int part:new int[]{1,2}){
                var axle=Cars.pose(m,part,45,pivot,1,angle);
                double bottom=axle.getTranslation().y+pivot-m.radius*m.scaleY/2.4*Math.cos(angle);
@@ -153,6 +154,7 @@ class CarsTest {
          assertEquals(0,Cars.wheelStep(model,at,at),1e-5);
          for(int i=0;i<3;i++){
             var pose=Cars.pose(model,i,yaw,.205,1);
+            if(model.aircraft() && i>0){assertEquals(i==1?2.49:1.55,pose.getTranslation().y+.205,1e-5);continue;}
             var pos=pose.getTranslation();
             var along=pos.x*Road.x(yaw)+pos.z*Road.z(yaw);
             assertEquals(i==0?0:i==1?model.front:-model.rear,along,1e-5);
@@ -186,7 +188,7 @@ class CarsTest {
          for(var model:Motor.Model.values()){
             var m=new Motor(model,UUID.randomUUID(),0,0);
             var items=cars.trunks.read(m);
-            assertEquals(switch(model){case COMPACT->9;case CORVETTE->18;case MUSTANG->27;case RAM->54;},items.length);
+            assertEquals(switch(model){case COMPACT->9;case CORVETTE->18;case MUSTANG->27;case RAM->54;case ATLAS->45;case SUMMIT->36;case FORMULA->9;case FALCON->18;case RESCUE->27;},items.length);
             items[items.length-1]=new ItemStack(Material.APPLE,13);
             cars.trunks.save(m,items);
             var trunks=new Trunks(plugin);

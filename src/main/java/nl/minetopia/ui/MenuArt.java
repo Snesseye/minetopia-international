@@ -52,6 +52,12 @@ public final class MenuArt {
    static String icon(Material m,String label,int theme){
       String s=label.toLowerCase(Locale.ROOT);
       if(s.isBlank())return null;
+      if(s.equals("street machines"))return "ui_terminal";
+      if(s.equals("city supplies"))return "ui_case";
+      if(s.equals("currency"))return "ui_coin";
+      if(s.equals("lucky bags"))return "ui_basket";
+      if(s.equals("city guides"))return "ui_map";
+      if(s.equals("tuning & fuel"))return "ui_fuel";
       if(s.equals("service npcs"))return "ui_identity";
       if(s.equals("permit desk"))return "ui_guide";
       if(s.equals("citizens"))return "ui_user";
@@ -113,6 +119,9 @@ public final class MenuArt {
       };
       return symbol==null?null:"ui_"+symbol;
    }
+   static String tint(String line,String accent){
+      return line.replaceAll("(?i)§[78]","§f").replaceAll("(?i)§[1-69a-e]",accent);
+   }
    static void decorate(Menus.Screen screen){
       var inv=screen.getInventory();
       for(int slot=0;slot<inv.getSize();slot++){
@@ -120,6 +129,11 @@ public final class MenuArt {
          var old=inv.getItem(slot);
          if(old==null || !old.hasItemMeta())continue;
          var before=old.getItemMeta();
+         if(screen.accent!=null && before.hasDisplayName() && !Wardrobe.piece(old)){
+            before.setDisplayName(tint(before.getDisplayName(),screen.accent));
+            if(before.hasLore())before.setLore(before.getLore().stream().map(line->tint(line,screen.accent)).toList());
+            old.setItemMeta(before);inv.setItem(slot,old);
+         }
          if(Wardrobe.piece(old) || before.hasCustomModelData() || !before.hasDisplayName() || before instanceof org.bukkit.inventory.meta.SkullMeta skull && skull.getOwnerProfile()!=null)continue;
          String id=icon(old.getType(),ChatColor.stripColor(before.getDisplayName()),screen.theme);
          if(id==null)continue;

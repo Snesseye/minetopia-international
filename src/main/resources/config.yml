@@ -17,9 +17,12 @@ fitness:
 bank:
   # Cash is marked with plugin item data. Ordinary blocks are never money.
   denominations:
+    COAL_BLOCK: 1
+    COPPER_BLOCK: 50
     IRON_BLOCK: 100
     GOLD_BLOCK: 500
     DIAMOND_BLOCK: 2500
+    LAPIS_BLOCK: 5000
     EMERALD_BLOCK: 10000
   maximum-balance: 1000000000000
   # Optional: expose the internal bank to Vault consumers. Will not replace
@@ -84,6 +87,20 @@ guns:
   carbine-delay-ms: 300
   projectile-speed: 3.0
   ammo-bundle: 24
+  smg-power: 3.0
+  smg-capacity: 30
+  smg-durability: 360
+  smg-delay-ms: 160
+  marksman-power: 10.0
+  marksman-capacity: 6
+  marksman-durability: 180
+  marksman-delay-ms: 950
+lucky-bags:
+  enabled: true
+  price: 250
+  season: 1
+  min-money: 50
+  max-money: 350
 services:
   npc-look-distance: 10
   trashcans: true
@@ -105,6 +122,8 @@ items:
   pistol: M1 Pistol
   carbine: C2 Carbine
   ammo: Cartridges
+  smg: Swift SMG
+  marksman: Ridge Marksman
   kit: Service kit
   pass: Bank pass
   wand: City planner
@@ -117,6 +136,11 @@ cars:
   corvette-speed: 18.0
   ram-speed: 13.0
   compact-speed: 11.0
+  atlas-speed: 14.0
+  summit-speed: 16.0
+  formula-speed: 22.0
+  falcon-speed: 18.0
+  rescue-speed: 15.0
   tank-litres: 40
   extra-tank-litres: 20
   starting-litres: 0

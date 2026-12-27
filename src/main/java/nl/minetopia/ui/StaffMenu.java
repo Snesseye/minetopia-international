@@ -21,8 +21,8 @@ public final class StaffMenu implements Listener {
    private final Menus ui;
    private final Map<UUID,Consumer<String>> prompts = new ConcurrentHashMap<>();
    private final Set<UUID> builders = new HashSet<>();
-   private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police","security","vending","trading"};
-   private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS,OBSERVER,COOKIE,ENDER_CHEST};
+   private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police","security","vending","trading","lucky-bags"};
+   private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS,OBSERVER,COOKIE,ENDER_CHEST,PISTON};
 
    public StaffMenu(MinetopiaPlugin plugin, Commands commands) {
       this.plugin = plugin;
@@ -79,7 +79,7 @@ public final class StaffMenu implements Listener {
       },1200);
    }
 
-   @EventHandler(priority=EventPriority.LOWEST)
+   @EventHandler(priority=EventPriority.LOWEST,ignoreCancelled=true)
    public void input(AsyncPlayerChatEvent e) {
       Player p = e.getPlayer();
       Consumer<String> next = prompts.remove(p.getUniqueId());
@@ -286,20 +286,28 @@ public final class StaffMenu implements Listener {
    private void garage(Player p) {
       var s=page(p,"Vehicle garage",()->home(p));
       var cars=plugin.cars();
+      var models=nl.minetopia.model.Motor.Model.values();
+      for(int i=0;i<models.length;i++){
+         var model=models[i];
+         ui.button(s,i<5?11+i:19+2*(i-5),cars.newCar(model),c -> give(p,cars.newCar(model)));
+      }
+      add(s,30,COMPARATOR,"Tuning & fuel","Parts and gasoline cans",()->parts(p));
+      add(s,32,COMPARATOR,"Driving settings","Fuel, handling and performance",()->group(p,"cars"));
+      ui.show(p,s);
+   }
+   private void parts(Player p){
+      var s=page(p,"Tuning & fuel",()->garage(p));
+      var cars=plugin.cars();
       int slot=10;
-      for (var model : nl.minetopia.model.Motor.Model.values()) {
-         ui.button(s,slot,cars.newCar(model),c -> give(p,cars.newCar(model)));
-         slot+=2;
+      for(var part:nl.minetopia.model.Motor.Part.values()){
+         ui.button(s,slot,cars.part(part),c->give(p,cars.part(part)));
+         slot+=slot==12?2:1;
       }
-      slot=19;
-      for (var part : nl.minetopia.model.Motor.Part.values())
-         ui.button(s,slot++,cars.part(part),c -> give(p,cars.part(part)));
       slot=29;
-      for (int litres : new int[]{5,10,20}) {
-         ui.button(s,slot,cars.gasoline(litres*1000000L),c -> give(p,cars.gasoline(litres*1000000L)));
+      for(int litres:new int[]{5,10,20}){
+         ui.button(s,slot,cars.gasoline(litres*1000000L),c->give(p,cars.gasoline(litres*1000000L)));
          slot+=2;
       }
-      add(s,40,COMPARATOR,"Driving settings","Fuel, handling and performance",()->group(p,"cars"));
       ui.show(p,s);
    }
 
@@ -341,32 +349,80 @@ public final class StaffMenu implements Listener {
 
    private void cabinet(Player p) {
       var s = page(p,"Item cabinet",() -> home(p));
-      ItemStack water = new ItemStack(POTION);
-      PotionMeta meta = (PotionMeta)water.getItemMeta();
-      meta.setBasePotionType(PotionType.WATER);
-      water.setItemMeta(meta);
-      ui.button(s,10,plugin.wand(),c -> give(p,plugin.wand()));
-      add(s,12,RED_SANDSTONE_STAIRS,"ATM","Place to open bank accounts",() -> give(p,new ItemStack(RED_SANDSTONE_STAIRS)));
-      add(s,14,PURPUR_STAIRS,"Card terminal","Place to request payment",() -> give(p,new ItemStack(PURPUR_STAIRS)));
-      ui.button(s,16,plugin.payments().pass(),c -> give(p,plugin.payments().pass()));
-      add(s,22,POTION,"Water bottle","Restores hydration",() -> give(p,water));
-      ui.button(s,51,Vending.item(),click->give(p,Vending.item()));
-      add(s,46,LEATHER_CHESTPLATE,"Wardrobe","Browse clothing collections",()->wardrobe(p,0));
-      add(s,52,OBSERVER,"Security","Issue cameras and access computers",()->devices(p));
-      ui.button(s,47,plugin.cuffs().item(),click->give(p,plugin.cuffs().item()));
-      add(s,48,BRICKS,"Board selector","Click two wall corners",()->give(p,plugin.boards().tool()));
-      add(s,50,MINECART,"Vehicle garage","Cars, tuning and fuel",()->garage(p));
-      add(s,20,DROPPER,"Trash can","Place for permanent item disposal",()->give(p,new ItemStack(DROPPER)));
-      var suitcase=plugin.luggage().suitcase();
-      ui.button(s,24,suitcase,c->give(p,plugin.luggage().suitcase()));
-      ui.button(s,37,plugin.guns().issue("pistol"),c->give(p,plugin.guns().issue("pistol")));
-      ui.button(s,39,plugin.guns().issue("carbine"),c->give(p,plugin.guns().issue("carbine")));
-      ui.button(s,41,plugin.guns().ammo(),c->give(p,plugin.guns().ammo()));
-      ui.button(s,43,plugin.guns().kit(),c->give(p,plugin.guns().kit()));
-      int slot=28;
+      add(s,11,CHEST,"City supplies","Tools, storage and water",()->supplies(p));
+      add(s,13,EMERALD,"Street machines","Banking, vending and Lucky Bags",()->machines(p));
+      add(s,15,GOLD_INGOT,"Currency","Issue marked cash",()->currency(p));
+      add(s,20,IRON_SWORD,"Equipment","Weapons, tools and ammunition",()->equipment(p));
+      add(s,22,MINECART,"Vehicle garage","Cars, helicopters, tuning and fuel",()->garage(p));
+      add(s,24,LEATHER_CHESTPLATE,"Wardrobe","Browse seasonal collections",()->wardrobe(p,0));
+      add(s,30,OBSERVER,"Security","Cameras and computers",()->devices(p));
+      add(s,32,PAINTING,"City guides","Aim at the floor before opening",()->guides(p));
+      ui.show(p,s);
+   }
+   private void issue(Menus.Screen s,int slot,Player p,java.util.function.Supplier<ItemStack> make){
+      ui.button(s,slot,make.get(),c->give(p,make.get()));
+   }
+   private void guides(Player p){
+      var s=page(p,"City guides",()->cabinet(p));
+      int slot=11;
+      for(String kind:List.of("bank","townhall")){
+         String title=kind.equals("bank")?"Bank":"Town hall";
+         for(String type:List.of("board","guide")){
+            add(s,slot,type.equals("board")?PAINTING:BOOK,title+" "+type,"Place above the block in your sights",()->{
+               p.closeInventory();p.performCommand("cityguide "+kind+" "+type);
+            });
+            slot+=2;
+         }
+         slot=29;
+      }
+      add(s,33,BARRIER,"Remove guide","Aim at the floor below it",()->{p.closeInventory();p.performCommand("cityguide remove");});
+      ui.show(p,s);
+   }
+   private void supplies(Player p){
+      var s=page(p,"City supplies",()->cabinet(p));
+      issue(s,11,p,plugin::wand);
+      add(s,13,BRICKS,"Board selector","Click two wall corners",()->give(p,plugin.boards().tool()));
+      issue(s,15,p,()->plugin.luggage().suitcase());
+      issue(s,29,p,()->plugin.payments().pass());
+      issue(s,31,p,()->{
+         var water=new ItemStack(POTION);
+         PotionMeta m=(PotionMeta)water.getItemMeta();
+         m.setBasePotionType(PotionType.WATER);water.setItemMeta(m);return water;
+      });
+      issue(s,33,p,()->plugin.cuffs().item());
+      ui.show(p,s);
+   }
+   private void machines(Player p){
+      var s=page(p,"Street machines",()->cabinet(p));
+      add(s,11,RED_SANDSTONE_STAIRS,"Cash machine","ATM • Access bank accounts",()->give(p,new ItemStack(RED_SANDSTONE_STAIRS)));
+      add(s,13,PURPUR_STAIRS,"PIN reader","Request card payments",()->give(p,new ItemStack(PURPUR_STAIRS)));
+      issue(s,15,p,Vending::item);
+      issue(s,29,p,LuckyBags::kit);
+      issue(s,31,p,LuckyBags::bag);
+      issue(s,33,p,()->new ItemStack(DROPPER));
+      ui.show(p,s);
+   }
+   private void equipment(Player p){
+      var s=page(p,"Equipment",()->cabinet(p));
+      int slot=10;
+      for(String id:Guns.TYPES){
+         issue(s,slot,p,()->plugin.guns().issue(id));slot+=2;
+      }
+      slot=20;
+      for(String id:Guns.ROUNDS){
+         issue(s,slot,p,()->plugin.guns().ammo(id));slot+=2;
+      }
+      issue(s,29,p,()->Guns.melee(false));
+      issue(s,31,p,()->plugin.guns().kit());
+      issue(s,33,p,()->Guns.melee(true));
+      ui.show(p,s);
+   }
+   private void currency(Player p){
+      var s=page(p,"Currency",()->cabinet(p));
+      int slot=19;
       for (var entry : plugin.cash().values().entrySet()) {
          Material material = entry.getKey();
-         ui.button(s,slot++,item(material,"&a"+money(entry.getValue()),"&7Mint one • Shift for 64"),click -> {
+         ui.button(s,slot++,nl.minetopia.bank.Cash.art(item(material,"&a"+money(entry.getValue()),"&7Mint one • Shift for 64"),entry.getValue()),click -> {
             String count = click.isShiftClick()?"64":"1";
             confirm(p,"Issue marked cash",count + " × " + money(entry.getValue()),() ->
                commands.manage(p,"mt","mint",p.getName(),material.name(),count),() -> cabinet(p));
@@ -401,8 +457,8 @@ public final class StaffMenu implements Listener {
             int moneySlot = 28;
             for (var en : plugin.cash().values().entrySet()) {
                String cashPath = path+"."+en.getKey().name();
-               ui.button(s,moneySlot++,item(en.getKey(),"&a"+money(en.getValue()),"&7Left click to edit • Right click to remove",
-                     "&eChanging a value invalidates old notes."),click -> {
+               ui.button(s,moneySlot++,nl.minetopia.bank.Cash.art(item(en.getKey(),"&a"+money(en.getValue()),"&7Left click to edit • Right click to remove",
+                     "&eChanging a value invalidates old notes."),en.getValue()),click -> {
                   if (!click.isRightClick()) edit(p,group,cashPath,en.getValue());
                   else confirm(p,"Remove "+en.getKey().name(),"Old notes will no longer be accepted",
                      () -> plugin.changeSetting(cashPath,null),() -> group(p,group));

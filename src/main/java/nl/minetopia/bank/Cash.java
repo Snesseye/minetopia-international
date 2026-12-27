@@ -28,6 +28,29 @@ public final class Cash {
       this(new NamespacedKey(plugin, "cash-value"), denominations(plugin));
    }
 
+   public static void upgradeNotes(ConfigurationSection cfg){
+      if(!cfg.contains("bank.denominations",true))return;
+      var list=cfg.getConfigurationSection("bank.denominations");
+      if(list==null || list.getValues(false).size()!=4 ||
+         list.getLong("IRON_BLOCK")!=100 || list.getLong("GOLD_BLOCK")!=500 ||
+         list.getLong("DIAMOND_BLOCK")!=2500 || list.getLong("EMERALD_BLOCK")!=10000)return;
+      list.set("COAL_BLOCK",1);list.set("COPPER_BLOCK",50);list.set("LAPIS_BLOCK",5000);
+   }
+
+   public static ItemStack art(ItemStack stack,long value){
+      if(Set.of(1L,50L,100L,500L,2500L,5000L,10000L).contains(value))
+         return nl.minetopia.Gear.model(stack,"note_"+value);
+      return stack;
+   }
+
+   public void refreshNotes(org.bukkit.inventory.PlayerInventory inv){
+      for(int i=0;i<inv.getSize();i++){
+         var old=inv.getItem(i);
+         if(old!=null && matches(old,old.getType()) && !old.getItemMeta().hasCustomModelData())
+            inv.setItem(i,art(old,values.get(old.getType())));
+      }
+   }
+
    private static Map<Material, Long> denominations(MinetopiaPlugin plugin) {
       LinkedHashMap<Material, Long> values = new LinkedHashMap<>();
       ConfigurationSection section = Objects.requireNonNull(plugin.getConfig().getConfigurationSection("bank.denominations"));
@@ -43,7 +66,9 @@ public final class Cash {
       }
 
       if (!values.isEmpty() && values.size() <= 7) {
-         return values;
+         var sorted=new LinkedHashMap<Material,Long>();
+         values.entrySet().stream().sorted(Map.Entry.comparingByValue()).forEach(e->sorted.put(e.getKey(),e.getValue()));
+         return sorted;
       } else {
          throw new IllegalArgumentException("Configure between 1 and 7 cash denominations.");
       }
@@ -76,7 +101,7 @@ public final class Cash {
          meta.getPersistentDataContainer().set(this.key, PersistentDataType.LONG, value);
          item.setItemMeta(meta);
          item.setAmount(count);
-         return item;
+         return art(item,value);
       }
    }
 
@@ -102,7 +127,7 @@ public final class Cash {
             }
 
             if (remaining > 0) {
-               throw new IllegalArgumentException("You do not have enough of this cash block.");
+               throw new IllegalArgumentException("You do not have enough of this note.");
             }
          } else {
             ItemStack token = this.item(material, 1);

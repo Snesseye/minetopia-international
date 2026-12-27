@@ -1,6 +1,6 @@
 // Orthographic model proof. Render the same cuboids and UVs as the overlay.
 import fs from 'node:fs';
-import {png,models,atlas,axles,bin} from './models.mjs';
+import {png,models,atlas,axles,bin,machines} from './models.mjs';
 import {createRequire} from 'node:module';
 const {PNG}=createRequire(import.meta.url)(process.env.PNGJS || 'pngjs');
 const textures={'minetopia:item/palette':{data:atlas,width:128,height:128}};
@@ -86,3 +86,15 @@ models.trashcan=bin;
 render('trashcan',183,184,15.5,145,0,19);
 render('trashcan',542,184,15.5,-25,0,15);
 fs.writeFileSync('../target/Minetopia-Trash.png',png(w,h,buf));
+
+Object.assign(models,machines);
+w=1536;h=1260;
+buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
+for(let i=0;i<w*h;i++)buf.set([25,36,49,255],i*4);
+for(let [id,x,y,k,yaw] of [
+ ['atlas',258,242,14,133],['summit',750,242,14,225],['formula',1262,232,15,134],
+ ['falcon',370,576,14,137],['rescue',1134,576,14,225],
+ ['red_sandstone_stairs',173,777,14,26],['purpur_stairs',487,778,14,35],['lucky_kit',783,912,13,157],['lucky_bag',1073,780,16,152],['compact_ammo',1360,780,13,155],
+ ['smg',254,1090,17,161],['marksman',750,1090,17,162],['knife',1155,1087,15,151],['baton',1377,1089,15,155]
+])render(id,x,y,k,yaw,0,18);
+fs.writeFileSync('../target/Minetopia-Expansion.png',png(w,h,buf));

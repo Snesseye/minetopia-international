@@ -1,18 +1,18 @@
-# Minetopia 1.8.1
+# Minetopia 1.9.0
 
 Menus keep the vanilla chest frame and use small colored item icons. Only unused menu slots are hidden. Storage, both trade offers and the nine-slot **Trash** tray keep their normal slots.
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.8.1) or find both files in [release](release/).
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.9.0) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
 
-**Server version 1.8.1 requires the 1.8.1 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Server version 1.9.0 requires the 1.9.0 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
 
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.8.1.jar` in that directory. Keep the existing data folder and restart.
-3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.8.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.9.0.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.9.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
 
@@ -20,15 +20,44 @@ To roll back after players have used the upgrade, stop the server and restore th
 
 ## Install the Java 1.21–26.4 overlay
 
-Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/fdf7d8bd5d19c9d8f5f766c63591839729bfe187/Minetopia-1.8.1-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
+Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/08d79c4144b70402e0bb97d2a85f66bcd6d61a20/Minetopia-1.9.0-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
 
-Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `adb87762ff0429fcf25756379f8252bfa43854ea`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
+Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `59fdb4a8fa140968157e98076467020b2847bcfa`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
 
-The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62242. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef and golden carrot. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward custom items use Minetopia namespaced definitions. The dropper is a deliberate exception across all supported versions. Its block and inventory models are replaced by a 3D trash can, including existing droppers outside cities. Dispensers keep their usual appearance. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
+The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62290. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef golden carrot, piston, iron and stone swords and the seven cash block materials. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward custom items use Minetopia namespaced definitions. The overlay changes all droppers into trash cans, red sandstone stairs into ATMs and purpur stairs into PIN terminals. This visual change also applies outside registered cities. Only piston and barrier pairs in registered cities get a Lucky Bag machine display. Dispensers keep their usual appearance. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
 
-Minecraft's Java 1.21, 26.2 and 26.4 client parsers accepted the pack metadata and model files. This is a client resource-pack compatibility range. The server plugin still targets Spigot 1.21 and Java 21. Mixed-version protocol translation, server runtime compatibility on 26.x and in-game appearance were not tested.
+Minecraft's Java 1.21, 26.2 and 26.4 client parsers accepted the pack metadata and model files. This is a client resource-pack compatibility range. The server plugin still targets Spigot 1.21 and Java 21. Server startup was verified on Paper 26.4.1. Mixed-version protocol translation, multiplayer controls and final in-game views still need playtesting.
 
-The eight original models and the new gasoline can use a small shared palette. The four vehicle bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the menu icons, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
+The eight original models and the new gasoline can use a small shared palette. The four original vehicle bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the menu icons, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
+
+## Finding services
+
+Open **/mt config → Item cabinet**. Choose city supplies, street machines, currency, equipment, the vehicle garage, wardrobe, security or city guides.
+
+For a public sign, aim at a floor block in a registered city as staff. The sign faces visitors. The indoor guide starts one block above the floor and uses the city color. A board and a guide can share the same anchor and persist with the world.
+
+| Staff command | Result |
+| --- | --- |
+| `/cityguide bank board` | Floating City Bank artwork |
+| `/cityguide townhall board` | Floating Town Hall artwork |
+| `/cityguide bank guide` | ATM and card instructions |
+| `/cityguide townhall guide` | Registration and level instructions |
+| `/cityguide bank guide Lobby open \| Ask for a card` | Custom lines after the command, separated by a vertical bar |
+| `/cityguide remove` | Remove the displays anchored to the targeted floor block |
+
+## Lucky Bags
+
+Collect a kit or a sample bag from **Item cabinet → Street machines**. The kit places a piston and a barrier directly above it. Existing pairs are detected near players in registered cities. Right-click either block to review the odds and confirm the purchase. Each order costs **$250** from the buyer’s bank by default. Bags stack. Hold a bag in the main hand and right-click the air to consume one. Leave a spare slot and room for the maximum bank prize.
+
+| Chance | Reward |
+| --- | --- |
+| 45% | One piece from the current clothing season |
+| 25% | $50–$350 in bank credit |
+| 20% | One ammunition bundle |
+| 8% | Field knife or patrol baton |
+| 2% | One firearm |
+
+**Settings → Lucky bags** controls availability, price, season and prize range. The default season is 1. The season at opening determines the clothing pool. Purchases require survival or adventure mode.
 
 ## Government permits
 
@@ -40,9 +69,9 @@ Use **/mt config → Citizens → Permit offices** in the employee’s city. Ent
 | Police service | Parking permit, firearms permit | `minetopia.permit.police` or `minetopia.police` |
 | City hall | Event permit, building permit | `minetopia.permit.city` |
 
-1. Open **/permit** or the staff **Permit desk**. Choose an available template and collect the book and quill. Direct commands include `/permit driving`, `/permit business`, `/permit parking`, `/permit firearms`, `/permit event` and `/permit building`.
-2. Open the book. Enter the holder’s player name after **>** on page one. On page two, enter the vehicle class, business, parking zone, licence class, event or plot. Limit this answer to 40 characters. Page three accepts up to 90 characters of conditions, including “None”. Page four accepts 1–365 days, counting the issue date as day one.
-3. Use **Sign** and enter a short title. You can also choose **Done** and run `/permit sign` while holding the completed draft. Only the original issuer with current authority in the original city can sign.
+1. Open **/permit** or the staff **Permit desk**. Choose a template or use `/permit driving`, `/permit business`, `/permit parking`, `/permit firearms`, `/permit event` or `/permit building`.
+2. Select a field in the book. Enter the answer in the private chat prompt within 60 seconds. Type `cancel` to keep the current value. The draft stays in your inventory. Open it again to resume. Validity defaults to 30 days and accepts 1–365.
+3. Review the details on pages two and three and click **Sign permit**. Only the original issuer with the right office in the original city can sign. For an older book and quill use `/permit sign` while holding the draft. Only its first four pages count.
 4. Give the signed book to the holder or use a trade. It shows the department, holder, terms, dates, issuer and serial. Anyone can use `/permit check` with the original in their main hand to check the book’s metadata and expiry. Permits are roleplay documents. They do not change building or gameplay permissions.
 
 Use **Settings → Services → Permits enabled** to control issuing. Revoking a local appointment stops new signatures unless a separate server permission grants access. Already signed documents retain their expiry.
@@ -141,6 +170,8 @@ Get **Handcuffs** from **/mt config → Item cabinet**. Grant officers **minetop
 
 Use **Properties → Create** and enter only a plot ID, or use **/plot create shop1** after selecting the corners. **/plot create shop1 vert** spans the world height. **/plot create shop1 Alex vert** still assigns a player. Removing the last owner is allowed. A property with members but no owners stays reserved until staff remove the remaining keys.
 
+Owners can stand inside their plot, open **/plotinfo**, choose **Add member** or **Add owner**, select a visible online player and confirm. A co-owner can change ownership. For known offline players use `/plot member add <name>` or `/plot owner add <name>`. Sign editing follows building rights, including staff bypass. Public interaction alone does not grant sign access.
+
 A plot with no owners and no members remains protected. Stand inside it or on its selected floor and run **/plotinfo**. Review the lot size, price and available funds. Click **Buy plot** and **Confirm purchase** to pay with your bank balance. This is a city sale and the payment leaves circulation. The buyer becomes the sole owner. If the price changes, a new review is required. A second buyer cannot buy the same lot.
 
 **Properties → Market settings** controls the following defaults.
@@ -168,13 +199,20 @@ The plugin saves the map pixels, position and map IDs in **plugins/Minetopia/boa
 
 ## Cars and gasoline
 
-Staff can open **/mt config → Vehicle garage** to issue cars and supplies. There are four single-driver models. The compact is 3.46 blocks long, the Corvette 4.36, the Mustang 4.48 and the Ram pickup 4.85. Top speeds default to 11, 18, 16 and 13 blocks per second respectively.
+Staff can open **/mt config → Vehicle garage** to issue cars and supplies. The original four cars seat one driver each. The compact is 3.46 blocks long, the Corvette 4.36, the Mustang 4.48 and the Ram pickup 4.85. Top speeds default to 11, 18, 16 and 13 blocks per second respectively.
 
 1. Hold a car item in your main hand and right-click the top of a flat road in a registered city. The car faces your direction. Leave room around it, clear of walls, other cars and plots you cannot access.
 2. New cars start empty. Right-click a parked car with a gasoline can. The 40 L tank accepts only what fits. A partially used can shows its remaining litres and a completely used can disappears. A litre normally covers 250 blocks. Idling costs no fuel.
 3. Right-click with an empty hand to take the driver's seat. Press **W** to accelerate and **S** to brake and reverse. Steer with **A/D**, brake with **Space** and park by pressing **Shift**. Try **F5** for a better view. Speed and remaining litres appear beside the clock. An empty tank stops the car.
 4. On older servers without the player input API, use the swap-hand key (**F** by default) to cycle through drive, brake, reverse and brake. Steer by looking in the desired direction. The message on boarding identifies the available controls.
 5. Right-click a parked car with a part to install it. Sneak and right-click to open the garage, inspect the range and performance, install or remove parts, refuel or select **Pack car**. Leave an empty inventory slot for a returned part or car.
+
+### Extra vehicles
+
+- **Atlas and Summit SUVs** seat four. Board as driver first. While stopped, three passengers can right-click to join the rear bench. Shift exits. Parking releases passengers.
+- **Formula 1** has a single centered cockpit and defaults to 22 blocks per second.
+- **Falcon and Rescue helicopters** use gasoline, including while hovering. Allow space for the rotor. Use W/S to fly, A/D to turn, Space or look up to climb and look down to descend. Level your view to hover. Land before pressing Shift. Flight needs direct seat movement on a mapped server. An unattended aircraft descends until obstructed.
+- Get upgrades and cans under **Vehicle garage → Tuning & fuel**.
 
 ### Trunks
 
@@ -186,6 +224,11 @@ Sneak and right-click a parked car, then choose **Trunk**. The car owner or staf
 | Corvette | 18 |
 | Mustang | 27 |
 | Ram pickup | 54 |
+| Atlas SUV | 45 |
+| Summit SUV | 36 |
+| Formula 1 | 9 |
+| Falcon helicopter | 18 |
+| Rescue helicopter | 27 |
 
 Contents follow the car ID through packing, tuning, restarts and transfers. **Empty the trunk before selling if you want to keep your items.** Back up **plugins/Minetopia/trunks** with your world and plugin data. Cars placed before this update start with empty storage.
 
@@ -219,6 +262,8 @@ Edit **Settings → Cars** or the **cars** section of the YAML file. Starting li
 
 ## Cash and cards
 
+The ATM and staff currency screen display $1, $50, $100, $500, $2,500, $5,000 and $10,000 banknotes. Their underlying materials are coal, copper, iron, gold, diamond, lapis and emerald blocks. Only marked currency has value. The original four default denominations are expanded on upgrade. Custom tables stay unchanged and custom values outside these seven use the ordinary material with a numeric label.
+
 Right-click **red sandstone stairs** to open an ATM. Use marked cash for deposits and withdrawals. Collect a bank pass there or use any lime dye. Punch the air, a block or an entity with it in the main hand to check your own balance. The account follows the player holding the dye.
 
 1. The seller right-clicks **purpur stairs**. Visible customers within 10 blocks of the terminal appear as heads. The list refreshes twice a second.
@@ -230,14 +275,14 @@ If a storage error occurs during a transfer, stop trading and check the server l
 
 ## Guns and ammunition
 
-The pistol and carbine are both tagged unbreakable iron hoes. Use them in a registered city with world PvP enabled. Normal iron hoes, snowballs and iron nuggets keep their usual behavior.
+All four guns are tagged unbreakable iron hoes. The pistol and carbine share regular cartridges. The Swift SMG takes compact rounds and the Ridge Marksman takes heavy rounds. The field knife and patrol baton use sword mechanics. Use them in a registered city with world PvP enabled. Normal iron hoes, snowballs and iron nuggets keep their usual behavior.
 
-| Default | Pistol | Carbine |
-| --- | ---: | ---: |
-| Damage points before modifiers | 5 | 7 |
-| Magazine | 12 | 24 |
-| Durability | 250 | 500 |
-| Delay between shots | 450 ms | 300 ms |
+| Default | Pistol | Carbine | Swift SMG | Ridge Marksman |
+| --- | ---: | ---: | ---: | ---: |
+| Damage points before modifiers | 5 | 7 | 3 | 10 |
+| Magazine | 12 | 24 | 30 | 6 |
+| Durability | 250 | 500 | 360 | 180 |
+| Delay between shots | 450 ms | 300 ms | 160 ms | 950 ms |
 
 Right-click to fire. A hidden tagged snowball handles the hit. The displayed bullet follows its velocity, including pitch and drop. The shooter sees cyan Ammo and Durability labels with white values. Sneak and right-click with cartridges in your inventory to reload. A gun at zero durability stays in your hand. Sneak and right-click with a service kit to repair it. A fully loaded gun can also be serviced before reaching zero.
 

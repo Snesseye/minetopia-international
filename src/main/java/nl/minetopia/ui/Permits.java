@@ -9,13 +9,15 @@ import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
-import org.bukkit.event.player.PlayerEditBookEvent;
+import org.bukkit.event.player.*;
+import net.md_5.bungee.api.chat.*;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.*;
 import org.bukkit.persistence.PersistentDataType;
 import static nl.minetopia.ui.Style.*;
 
-/** A physical, issuer-bound book and quill becomes an original transferable permit. */
+/** Clickable issuer-bound drafts and compatibility with older books and quills. */
 public final class Permits implements Listener,TabExecutor {
    private static final NamespacedKey FORM=Gear.key("permit-form"), SIGNED=Gear.key("permit-issued");
    private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd-MM-uuuu");
@@ -56,9 +58,9 @@ public final class Permits implements Listener,TabExecutor {
       }
    }
    static Fields parse(List<String> pages){
-      if(pages.size()!=4)throw new IllegalArgumentException("Keep the four template pages. Enter one answer on each.");
+      if(pages.size()<4)throw new IllegalArgumentException("Keep the four template pages. Enter one answer on each.");
       var answers=new ArrayList<String>();
-      for(String page:pages){
+      for(String page:pages.subList(0,4)){
          String answer=page.substring(page.indexOf('>')+1).strip().replaceAll("\\s+"," ");
          if(answer.isEmpty() || answer.contains("§") || answer.chars().anyMatch(Character::isISOControl))
             throw new IllegalArgumentException("Fill in page "+(answers.size()+1)+" after the > mark.");
@@ -88,13 +90,13 @@ public final class Permits implements Listener,TabExecutor {
    public void menu(Player p){
       require(p,null);
       var s=ui.screen(p,45,"City / Permit desk",null);
-      s.getInventory().setItem(4,Gear.model(item(Material.PAPER,"&b&lPermit desk","&7Select a template and open the book.",
-         "&7Answer all four pages after the > mark.","&7Use Sign and enter a short title."),"ui_guide"));
+      s.getInventory().setItem(4,Gear.model(item(Material.PAPER,"&b&lPermit desk","&7Choose a form, then click any field.",
+         "&7Type your answer in the private prompt.","&7Review the form and click Sign."),"ui_guide"));
       int[] slots={11,12,14,15,21,23};
       for(var form:Form.values()){
          boolean allowed=allows(p,form);
          var icon=Gear.model(item(Material.PAPER,(allowed?"&b":"&7")+form.title,"&f"+form.office(),"",
-            "&7Holder  •  "+form.field,"&7Conditions  •  Validity","",allowed?"&aCollect a book and quill":"&8Office permission required"),
+            "&7Holder  •  "+form.field,"&7Conditions  •  Validity","",allowed?"&aOpen this form":"&8Office permission required"),
             allowed?form.icon:"ui_lock");
          ui.button(s,slots[form.ordinal()],icon,c->issue(p,form));
       }
@@ -103,20 +105,118 @@ public final class Permits implements Listener,TabExecutor {
    }
    private void issue(Player p,Form form){
       require(p,form);
-      int slot=p.getInventory().firstEmpty();
-      if(slot<0)throw new IllegalArgumentException("Free one inventory slot.");
+      int slot=p.getInventory().getHeldItemSlot();
+      if(!p.getInventory().getItemInMainHand().getType().isAir()){
+         slot=p.getInventory().firstEmpty();
+         if(slot<0)throw new IllegalArgumentException("Free one inventory slot.");
+      }
       var draft=new Draft(UUID.randomUUID(),p.getUniqueId(),p.getWorld().getUID(),form);
-      var book=new ItemStack(Material.WRITABLE_BOOK);
-      var meta=(WritableBookMeta)book.getItemMeta();
-      meta.setDisplayName(color("&b"+form.title+" &8• &7Draft"));
-      meta.setLore(List.of(color("&7Prepared for &f"+p.getName()),color("&7Fill four pages, then sign.")));
-      meta.setPages(form.template());
-      meta.getPersistentDataContainer().set(FORM,PersistentDataType.STRING,draft.tag());
-      book.setItemMeta(meta);
       p.closeInventory();
+      var book=render(p,draft,new String[]{"","","None","30"});
       p.getInventory().setItem(slot,book);
-      plugin.tell(p,"&b"+form.title+" &7• Open the book. Type after &f> &7on each page, then use &fSign&7.");
+      p.openBook(book);
    }
+   private record Prompt(UUID draft,int field,UUID nonce){}
+   private final Map<UUID,Prompt> pending=new ConcurrentHashMap<>();
+   private static NamespacedKey field(int i){return Gear.key("permit-entry-"+i);}
+   private static String[] labels(Form f){return new String[]{"Holder",f.field,"Conditions","Valid days"};}
+   static String answer(int i,String raw){
+      String v=raw.strip().replaceAll("\\s+"," ");
+      if(v.isEmpty()||v.indexOf('§')>=0||v.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("Enter plain text.");
+      if(i==0 && !v.matches("[a-zA-Z0-9_]{1,16}"))throw new IllegalArgumentException("Enter a Minecraft player name.");
+      if(i==1 && v.length()>40 || i==2 && v.length()>90)throw new IllegalArgumentException("Use at most "+(i==1?40:90)+" characters.");
+      if(i==3 && (!v.matches("[0-9]{1,3}") || Integer.parseInt(v)<1 || Integer.parseInt(v)>365))throw new IllegalArgumentException("Choose 1 to 365 days.");
+      return v;
+   }
+   private static String[] values(ItemStack book){
+      var data=book.getItemMeta().getPersistentDataContainer();
+      String[] answers=new String[4];
+      for(int i=0;i<4;i++)answers[i]=data.getOrDefault(field(i),PersistentDataType.STRING,"");
+      return answers;
+   }
+   private static TextComponent line(String text,String cmd){
+      var t=new TextComponent(text);
+      if(cmd!=null)t.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,cmd));
+      return t;
+   }
+   private ItemStack render(Player p,Draft d,String[] a){
+      var item=new ItemStack(Material.WRITTEN_BOOK);
+      BookMeta m=(BookMeta)item.getItemMeta();
+      m.setAuthor(p.getName());m.setTitle(d.form.title);m.setGeneration(BookMeta.Generation.TATTERED);
+      m.setDisplayName(color("&6"+d.form.title+" &8• &7Unsigned"));
+      var data=m.getPersistentDataContainer();
+      data.set(FORM,PersistentDataType.STRING,d.tag());
+      var page=new ArrayList<BaseComponent>();
+      String ink=d.form.ink;
+      page.add(line(ink+"§l"+d.form.title+"\n§8Select a field\n\n",null));
+      for(int i=0;i<4;i++){
+         data.set(field(i),PersistentDataType.STRING,a[i]);
+         String v=a[i].isBlank()?"§cRequired":"§0"+(a[i].length()>15?a[i].substring(0,14)+"…":a[i]);
+         page.add(line(ink+"§n"+labels(d.form)[i]+"§r\n"+v+"\n","/permit fill "+d.id+" "+i));
+      }
+      boolean ready=!a[0].isBlank()&&!a[1].isBlank();
+      page.add(ready?line("\n§2§l[ Sign permit ]","/permit sign "+d.id):line("\n§8Fill required fields",null));
+      m.spigot().addPage(page.toArray(BaseComponent[]::new));
+      m.spigot().addPage(new BaseComponent[]{line(ink+"§lReview\n\n§8Holder\n§0"+a[0]+"\n\n§8"+d.form.field+"\n§0"+a[1]+"\n\n§8Validity\n§0"+a[3]+" days",null)});
+      m.spigot().addPage(new BaseComponent[]{line(ink+"§lConditions\n\n§0"+a[2],null),
+         ready?line("\n\n§2§l[ Sign permit ]","/permit sign "+d.id):line("\n\n§8Complete page 1",null)});
+      item.setItemMeta(m);
+      return item;
+   }
+   private int find(Player p,UUID id){
+      for(int slot=0;slot<36;slot++){
+         var item=p.getInventory().getItem(slot);
+         if(item==null || item.getType()!=Material.WRITTEN_BOOK)continue;
+         String t=tag(item,FORM);
+         if(t!=null && t.startsWith(id+"|"))return slot;
+      }
+      throw new IllegalArgumentException("Keep this draft in your inventory.");
+   }
+   private void formAction(Player p,UUID id,int index){
+      int slot=find(p,id);
+      var book=p.getInventory().getItem(slot);
+      var draft=authorize(p,tag(book,FORM));
+      pending.remove(p.getUniqueId());
+      if(index==4){
+         String[] a=values(book);
+         for(int i=0;i<4;i++)a[i]=answer(i,a[i]);
+         sign(p,slot,draft,new Fields(a[0],a[1],a[2],Integer.parseInt(a[3])),null);
+         return;
+      }
+      if(index<0||index>=4)throw new IllegalArgumentException("Choose a field.");
+      var prompt=new Prompt(id,index,UUID.randomUUID());
+      pending.put(p.getUniqueId(),prompt);
+      plugin.tell(p,"&e"+labels(draft.form)[index]+" &7• "+List.of("Player name",draft.form.hint+" (40 characters)","Up to 90 characters","1 to 365 days").get(index)
+         +"&7. Type your answer or &fcancel &7in chat within 60s.");
+      Bukkit.getScheduler().runTaskLater(plugin,()->{
+         if(pending.remove(p.getUniqueId(),prompt))plugin.tell(p,"&7Prompt closed. Reopen your draft to continue.");
+      },1200);
+   }
+   @EventHandler(priority=EventPriority.LOWEST)
+   public void reply(AsyncPlayerChatEvent e){
+      var p=e.getPlayer();
+      var prompt=pending.remove(p.getUniqueId());
+      if(prompt==null)return;
+      e.setCancelled(true);
+      var text=e.getMessage();
+      Bukkit.getScheduler().runTask(plugin,()->{
+         if(!p.isOnline())return;
+         try{
+            int slot=find(p,prompt.draft);
+            var original=p.getInventory().getItem(slot);
+            var draft=authorize(p,tag(original,FORM));
+            if(text.strip().equalsIgnoreCase("cancel")){p.openBook(original);return;}
+            var a=values(original);
+            try{a[prompt.field]=answer(prompt.field,text);}
+            catch(IllegalArgumentException ex){plugin.tell(p,"&c"+ex.getMessage());p.openBook(original);return;}
+            var updated=render(p,draft,a);
+            p.getInventory().setItem(slot,updated);
+            p.openBook(updated);
+         }catch(IllegalArgumentException ex){plugin.tell(p,"&7"+ex.getMessage());}
+         catch(RuntimeException ex){plugin.report(p,ex);}
+      });
+   }
+   @EventHandler public void leave(PlayerQuitEvent e){pending.remove(e.getPlayer().getUniqueId());}
    private static String tag(ItemStack stack,NamespacedKey key){
       if(stack==null || !stack.hasItemMeta())return null;
       return stack.getItemMeta().getPersistentDataContainer().get(key,PersistentDataType.STRING);
@@ -211,10 +311,13 @@ public final class Permits implements Listener,TabExecutor {
       if(!(sender instanceof Player p))return true;
       try{
          if(args.length==0)menu(p);
+         else if(args.length==3 && args[0].equals("fill") && args[2].matches("[0-3]"))formAction(p,UUID.fromString(args[1]),Integer.parseInt(args[2]));
+         else if(args.length==2 && args[0].equals("sign"))formAction(p,UUID.fromString(args[1]),4);
          else if(args[0].equalsIgnoreCase("check"))check(p);
          else if(args[0].equalsIgnoreCase("sign")){
             var book=p.getInventory().getItemInMainHand();
             String data=tag(book,FORM);
+            if(data!=null && book.getType()==Material.WRITTEN_BOOK){formAction(p,Draft.read(data).id,4);return true;}
             if(data==null || book.getType()!=Material.WRITABLE_BOOK)throw new IllegalArgumentException("Hold your completed draft.");
             var draft=authorize(p,data);
             sign(p,p.getInventory().getHeldItemSlot(),draft,parse(((WritableBookMeta)book.getItemMeta()).getPages()),null);

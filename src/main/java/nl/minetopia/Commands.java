@@ -383,7 +383,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
       }
    }
 
-   private void access(Player player, String[] a) {
+   public void access(Player player, String[] a) {
       this.need(a, 3, "/plot owner|member add|remove <player> [plot-id]");
       boolean staff = player.hasPermission("minetopia.staff");
       Plot plot = a.length > 3 && staff ? this.byId(a[3]) : this.plugin.plots().standing(player);

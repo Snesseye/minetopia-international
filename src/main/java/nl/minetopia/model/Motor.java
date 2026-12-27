@@ -8,7 +8,12 @@ public record Motor(Model model,UUID serial,long fuel,int installed) {
    public static final long LITRE=1000000L;
    public enum Model {
       MUSTANG("Mustang",4.48,1.86,27,1.540,1.259,.3049,2.94f), CORVETTE("Corvette",4.36,1.82,18,1.404,1.185,.365,2.72f),
-      RAM("Ram pickup",4.85,2.1,54,1.671,1.455,.3903,2.4f), COMPACT("City compact",3.46,1.78,9,1.027,1.247,.3184,2.4f);
+      RAM("Ram pickup",4.85,2.1,54,1.671,1.455,.3903,2.4f), COMPACT("City compact",3.46,1.78,9,1.027,1.247,.3184,2.4f),
+      ATLAS("Atlas SUV",4.8,2.28,45,1.56,1.56,.39,2.4f), SUMMIT("Summit SUV",4.8,2.28,36,1.56,1.56,.39,2.4f),
+      FORMULA("Formula 1",5.1,2.00,9,1.62,1.62,.345,2.4f),
+      FALCON("Falcon helicopter",5.7,2.1,18,1.5,1.5,.36,2.4f), RESCUE("Rescue helicopter",5.7,2.1,27,1.5,1.5,.36,2.4f);
+      public boolean aircraft(){return this==FALCON || this==RESCUE;}
+      public int seats(){return this==ATLAS || this==SUMMIT?4:1;}
       public final String title;
       public final double length,width,front,rear,radius;
       public final float scaleY;

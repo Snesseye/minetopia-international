@@ -21,10 +21,23 @@ public final class Guns implements Listener {
    private static final NamespacedKey POWER=key("shot-power");
 
    public Guns(MinetopiaPlugin plugin) { this.plugin=plugin; }
-   public static boolean gun(String id) { return id.equals("pistol") || id.equals("carbine"); }
+   public static final List<String> TYPES=List.of("pistol","carbine","smg","marksman");
+   public static final List<String> ROUNDS=List.of("ammo","compact_ammo","heavy_ammo");
+   public static boolean gun(String id) { return TYPES.contains(id); }
+   public static String rounds(String id){
+      return switch(id){case "smg"->"compact_ammo";case "marksman"->"heavy_ammo";default->"ammo";};
+   }
+   static String roundName(String id){
+      return switch(id){case "compact_ammo"->"Compact rounds";case "heavy_ammo"->"Heavy rounds";default->"Cartridges";};
+   }
+   public static ItemStack melee(boolean baton){
+      var stack=model(Style.item(baton?Material.STONE_SWORD:Material.IRON_SWORD,baton?"&9Patrol baton":"&fField knife",
+         baton?"&7Wapenstok • Patrol equipment":"&7Utility blade"),baton?"baton":"knife");
+      var meta=stack.getItemMeta();meta.setUnbreakable(true);stack.setItemMeta(meta);return stack;
+   }
 
    static void validate(ConfigurationSection c) {
-      for (String id : List.of("pistol","carbine")) {
+      for (String id : TYPES) {
          bounds(c,id+"-power",0.1,100);
          bounds(c,id+"-capacity",1,1000);
          bounds(c,id+"-durability",1,1000000);
@@ -64,8 +77,11 @@ public final class Guns implements Listener {
       return stack;
    }
 
-   public ItemStack ammo() {
-      ItemStack stack=model(Style.item(Material.IRON_NUGGET,"&6"+plugin.getConfig().getString("items.ammo","Cartridges"),"&7Sneak and right-click with a gun to reload."),"ammo");
+   public ItemStack ammo() {return ammo("ammo");}
+   public ItemStack ammo(String id) {
+      if(!ROUNDS.contains(id))throw new IllegalArgumentException("Invalid ammunition.");
+      String fit=switch(id){case "compact_ammo"->"SMG";case "heavy_ammo"->"Marksman";default->"Pistol / Carbine";};
+      ItemStack stack=model(Style.item(Material.IRON_NUGGET,"&6"+plugin.getConfig().getString("items."+id,roundName(id)),"&7Fits  &f"+fit,"&7Sneak and right-click with a gun to reload."),id);
       stack.setAmount(plugin.getConfig().getInt("guns.ammo-bundle",24));
       return stack;
    }
@@ -92,7 +108,7 @@ public final class Guns implements Listener {
       c.set(key("maximum"),PersistentDataType.INTEGER,state.maximum);
       c.set(POWER,PersistentDataType.DOUBLE,state.power);
       meta.setLore(List.of(Style.color("&7Power  &f"+state.power),Style.color("&bAmmo  &f"+state.ammo+"/"+state.capacity),
-         Style.color("&bDurability  &f"+state.wear+"/"+state.maximum),"",Style.color("&fRight-click &7to fire"),Style.color("&fSneak + right-click &7to reload or repair")));
+         Style.color("&bDurability  &f"+state.wear+"/"+state.maximum),Style.color("&7Supply  &f"+roundName(rounds(kind(stack)))),"",Style.color("&fRight-click &7to fire"),Style.color("&fSneak + right-click &7to reload or repair")));
       stack.setItemMeta(meta);
    }
 
@@ -132,8 +148,8 @@ public final class Guns implements Listener {
             if (consume(p.getInventory(),"kit",1)==0) { plugin.tell(p,"&7Carry a service kit to repair this gun."); return; }
             state=state.repair();
          } else {
-            int amount=consume(p.getInventory(),"ammo",state.capacity-state.ammo);
-            if (amount==0) { plugin.tell(p,state.ammo==state.capacity?"&7Already loaded.":"&7Carry cartridges to reload."); return; }
+            int amount=consume(p.getInventory(),rounds(id),state.capacity-state.ammo);
+            if (amount==0) { plugin.tell(p,state.ammo==state.capacity?"&7Already loaded.":"&7Carry "+roundName(rounds(id))+" to reload."); return; }
             state=state.reload(amount);
          }
          p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,0.45f,1.3f);

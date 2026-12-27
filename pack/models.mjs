@@ -29,7 +29,8 @@ export const swatches={
   ink:'121318', carbon:'232428', graphite:'35363a', steel:'515257', edge:'777980', silver:'adbcc1', ivory:'f5e1bc', snow:'ecf5f2',
   shadow:'2f1e16', leather:'4e2e1a', saddle:'6a4025', cognac:'885233', stitch:'d39b66', bronze:'8b542f', brass:'d4963c', gold:'ffd97b',
   verdant:'184b4a',teal:'167779', mint:'4ddfc1', green:'498827',lime:'96d64a', leaf:'cefb76',orange:'ff783a',ruby:'c44632',
-  copper:'bd5c30',glow:'ffab59', navy:'192c45',denim:'2c4668',blue:'4375a9',sky:'80c6e8',plum:'65396b',pink:'cc7291'
+  copper:'bd5c30',glow:'ffab59', navy:'192c45',denim:'2c4668',blue:'4375a9',sky:'80c6e8',plum:'65396b',pink:'cc7291',
+  race:'dc272c',forest:'386546',ocean:'146089',wine:'813254',berry:'b93e77'
 };
 const names=Object.keys(swatches);
 export const atlas=Buffer.alloc(128*128*4);
@@ -40,6 +41,10 @@ for(let y=0;y<128;y++) for(let x=0;x<128;x++){
   let noise=(seed>>>28)-8;
   if(tile>=8&&tile<=12) noise+=((y%4==0)?-6:1);
   if(tile<6 && x%8===0)noise+=3;
+  // Enamel highlights, woven fabric and brushed metal across the item palette.
+  if(tile>=36)noise+=((y%16)<3?10:(y%16)>12?-9:0)+(x%8===0?4:0);
+  if(tile===39 || tile===40 || tile===9)noise+=(x+y)%3===0?6:-3;
+  if(tile>=3 && tile<=5)noise+=y%4===0?6:-2;
   const i=(128*y+x)*4;
   for(let k=0;k<3;k++)atlas[i+k]=Math.min(255,Math.max(0,parseInt(color.slice(2*k,2*k+2),16)+noise));
   atlas[i+3]=255;
@@ -638,6 +643,16 @@ const ids=Object.keys(models);
 ids.splice(ids.indexOf('cuffs'),0,...Array(27).fill(null));
 ids.splice(ids.indexOf('food_apple'),0,...Array(12).fill(null));
 const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box','lime_dye','blaze_rod','brick',...Array(ids.length-14).fill('paper'),...JSON.parse(fs.readFileSync('interface.json')).food];
+import {expansion} from './expansion.mjs';
+box.last=n=>parts.slice(-n);
+export const machines=expansion(models,box,()=>{let result=parts;parts=[];return result;},display);
+import {cityArt} from './city-art.mjs';
+cityArt(models,extras,png,display);
+const extra=JSON.parse(fs.readFileSync('expansion.json'));
+for(const [id,base] of Object.entries(extra)){
+  if(!models[id] || ids.includes(id))throw Error('Missing or duplicate '+id);
+  ids.push(id);bases.push(base);
+}
 {
   const root='../target/universal/';
   function put(file,content) {
@@ -645,6 +660,16 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
     fs.writeFileSync(root+file,Buffer.isBuffer(content)?content:JSON.stringify(content,(_,v)=>typeof v==='number'?Math.round(v*10000)/10000:v));
   }
   sounds(put);
+  for(const [id,machine] of Object.entries(machines)){
+    const variants={};
+    for(const [face,y] of Object.entries({north:0,east:90,south:180,west:270}))
+      variants['facing='+face]={model:'minetopia:block/'+id,y};
+    put('assets/minecraft/blockstates/'+id+'.json',{variants});
+    put('assets/minetopia/models/block/'+id+'.json',{textures:{skin:'minetopia:block/bin',particle:'minetopia:block/bin'},elements:machine.elements});
+    put('assets/minetopia/models/item/'+id+'.json',machine);
+    put('assets/minecraft/items/'+id+'.json',{model:{type:'minecraft:model',model:'minetopia:item/'+id}});
+    put('legacy/assets/minecraft/models/item/'+id+'.json',{parent:'minetopia:item/'+id});
+  }
   const variants={};
   for(const [facing,y] of Object.entries({north:0,east:90,south:180,west:270,up:0,down:180}))
     variants['facing='+facing]={model:'minetopia:block/trashcan',y};
@@ -656,7 +681,7 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
   put('legacy/assets/minecraft/models/item/dropper.json',{parent:'minetopia:item/trashcan'});
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.8.1 • City services • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.9.0 • City services • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });
@@ -671,8 +696,8 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
     put('assets/minetopia/items/'+id+'.json',{model:{type:'minecraft:model',model:'minetopia:item/'+id}});
   }
   for(const base of new Set(bases)){
-    const vanilla=base==='brown_shulker_box'?{parent:'minecraft:item/template_shulker_box',textures:{particle:'minecraft:block/brown_shulker_box'}}:
-      {parent:base==='iron_hoe'?'minecraft:item/handheld':'minecraft:item/generated',textures:{layer0:'minecraft:item/'+base}};
+    const vanilla=base.endsWith('_block')?{parent:'minecraft:block/'+base}:base==='piston'?{parent:'minecraft:block/piston_inventory'}:base==='brown_shulker_box'?{parent:'minecraft:item/template_shulker_box',textures:{particle:'minecraft:block/brown_shulker_box'}}:
+      {parent:base==='iron_hoe'||base.endsWith('_sword')?'minecraft:item/handheld':'minecraft:item/generated',textures:{layer0:'minecraft:item/'+base}};
     put('legacy/assets/minetopia/models/item/base_'+base+'.json',vanilla);
     const overrides=[];
     for(const [index,b] of bases.entries())if(b===base){

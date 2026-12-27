@@ -16,8 +16,16 @@ ids+=['camera','computer','camera_base']
 catalog=json.loads((root/'pack/interface.json').read_text())
 ids+=['vending','computer_shell']+['ui_'+i for i in catalog['themes']+catalog['icons']]+['tile_'+i for i in catalog['themes']]+['food_'+i for i in catalog['food']]
 materials+=['paper']*(len(ids)-14)+catalog['food']
+extra=json.loads((root/'pack/expansion.json').read_text())
+# Cross-check the inventory model IDs used by the server, including retired slots.
+import re
+gear=(root/'src/main/java/nl/minetopia/Gear.java').read_text()
+declared=gear.split('EXTRA=List.of(',1)[1].split(');',1)[0]
+assert re.findall(r'"([a-z0-9_]+)"',declared)==list(extra)
+ids+=list(extra)
+materials+=list(extra.values())
 source = output / 'universal'
-target = output / 'Minetopia-1.8.1-Overlay-1.21-26.4.zip'
+target = output / 'Minetopia-1.9.0-Overlay-1.21-26.4.zip'
 def data(relative):
     return json.loads((source/relative).read_text(encoding="utf-8-sig"))
 
@@ -86,11 +94,19 @@ entries.update({bin_block,bin_item,blockstate,assets+'textures/block/bin.png','a
 assert set(data(blockstate)['variants'])=={'facing='+k for k in ['north','east','south','west','up','down']}
 assert data(bin_block)['elements']==data(bin_item)['elements']
 assert all(0<=v<=16 for e in data(bin_item)['elements'] for v in e['from']+e['to'])
+machine_paths=set()
+for key in ['red_sandstone_stairs','purpur_stairs']:
+    state='assets/minecraft/blockstates/'+key+'.json'
+    item='assets/minecraft/items/'+key+'.json'
+    machine_paths.update({state,item})
+    entries.update({state,item,assets+'models/block/'+key+'.json',assets+'models/item/'+key+'.json','legacy/assets/minecraft/models/item/'+key+'.json'})
+    assert len(data(state)['variants'])==4
+    assert data(assets+'models/block/'+key+'.json')['elements']==data(assets+'models/item/'+key+'.json')['elements']
 with ZipFile(target,'w',compression=ZIP_DEFLATED,compresslevel=9) as pack:
     for name in sorted(entries):
         pack.writestr(ZipInfo(name,(2026,1,1,0,0,0)),(source/name).read_bytes(),compress_type=ZIP_DEFLATED,compresslevel=9)
 with ZipFile(target) as pack:
     assert pack.testzip() is None
     assert set(pack.namelist()) == entries
-    assert {n for n in entries if n.startswith('assets/minecraft/')}=={'assets/minecraft/font/default.json',blockstate,'assets/minecraft/items/dropper.json'}
+    assert {n for n in entries if n.startswith('assets/minecraft/')}==machine_paths|{'assets/minecraft/font/default.json',blockstate,'assets/minecraft/items/dropper.json'}
 print(target.name, len(entries), 'files,', target.stat().st_size, 'bytes')
