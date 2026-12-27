@@ -10,6 +10,26 @@ export function interfaceArt(models,assets,png,display){
  assets['assets/minetopia/textures/font/menus/blank.png']=png(18,18,cell);
  for(let row=0;row<6;row++)providers.push({type:'bitmap',file:'minetopia:font/menus/blank.png',
    ascent:-4-18*row,height:18,chars:[String.fromCharCode(0xe610+row)]});
+ // A 64-unit title glyph, centered on the sight line. Leave the bore clear
+ // for the vanilla crosshair. Six radius steps give a knurled outer ring.
+ const lens=Buffer.alloc(128*128*4);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+   const a=x-63.5,b=y-63.5,r=Math.hypot(a,b),u=Math.abs(a),v=Math.abs(b);
+   const dial=(Math.atan2(b,a)+Math.PI)*24/Math.PI;
+   let c=null;
+   if(r>=61 && r<64)c=[0,0,0,Math.round((64-r)*45)];
+   if(r>=51 && r<61)c=r<53||r>59?[10,13,16,255]:
+      Math.floor(dial)%2?[33,40,47,255]:[48,58,66,255];
+   if(r>49 && r<51)c=[5,14,19,238];
+   if(r>42 && r<49)c=[14,68,87,Math.round((r-42)*12)];
+   if(r>=46 && r<51 && Math.abs(dial-Math.round(dial))<.09)c=[135,231,227,255];
+   if(r<50 && r>4 && (Math.min(u,v)<1 || (r>31 && Math.min(u,v)<2)))c=[6,10,14,248];
+   if(r<34 && r>5 && Math.min(u,v)<3 && Math.max(u,v)%6<1)c=[7,12,16,255];
+   if(r<1)c=[255,75,47,255];
+   if(c)lens.set(c,4*(128*y+x));
+ }
+ assets['assets/minetopia/textures/font/scope.png']=png(128,128,lens);
+ providers.push({type:'bitmap',file:'minetopia:font/scope.png',height:64,ascent:29,chars:['\uE5A0']});
  const atlas=Buffer.alloc(16*16*16*4*4);
  const rgb=hex=>[...Buffer.from(hex,'hex'),255];
  const ink='101929',deep='1f3247',white='fff4df',gold='ffb733',sky='72def9',red='f24b57',lime='65eaa1',steel='859bb4';

@@ -24,7 +24,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
-public final class Commands implements CommandExecutor, TabCompleter {
+public final class Commands implements CommandExecutor, TabCompleter, org.bukkit.event.Listener {
    private final MinetopiaPlugin plugin;
 
    public Commands(MinetopiaPlugin plugin) {
@@ -91,6 +91,7 @@ public final class Commands implements CommandExecutor, TabCompleter {
       try {
          String e = command.getName();
          switch (e) {
+            case "mthelp": help(sender,args.length==0?"1":args[0]);break;
             case "city":
                this.city(sender, args);
                break;
@@ -569,18 +570,60 @@ public final class Commands implements CommandExecutor, TabCompleter {
                throw new IllegalArgumentException("Unknown action. Use /mt help.");
          }
       } else {
-         this.plugin
-            .tell(
-               sender,
-               "&b&lMINETOPIA &7• Make this city yours.\n&f/plottp &7Plot directory • &f/plotinfo &7Property keys • &f/prefix &7Your titles • &f/city register <world> &7Your home\n&7Use red sandstone stairs to access your bank.\n&7Staff: /mt config • /mt mint <player> <material> <1–64>, /mt balance <player> <amount>, /mt fitness <player> <value>"
-            );
+         help(sender,a.length>1?a[1]:"1");
       }
+   }
+
+   // Other servers may already own the vanilla /help label. Preserve topic lookups.
+   @org.bukkit.event.EventHandler(ignoreCancelled=true)
+   public void playerHelp(org.bukkit.event.player.PlayerCommandPreprocessEvent e){
+      var cmd=e.getMessage().strip();
+      if(!cmd.matches("(?i)/help( [1-3])?"))return;
+      e.setCancelled(true);help(e.getPlayer(),cmd.length()==5?"1":cmd.substring(6));
+   }
+
+   private void help(CommandSender sender,String page){
+      if(!page.matches("[1-3]"))throw new IllegalArgumentException("Use /mthelp 1, 2 or 3.");
+      var entries=switch(page){
+         case "1"->List.of("city list|Cities and mayors","city register <world>|Choose your home",
+            "prefix|Select a title","plottp list|Browse properties","plottp free|Find a vacant plot",
+            "plottp info <id>|Inspect keys","plottp <id>|Travel","plotinfo|Review or buy this plot");
+         case "2"->List.of("payment confirm <player>|Approve a request","payment decline <player>|Refuse a request",
+            "trade accept <player>|Start trading","trade decline <player>|Refuse a trade","trade cancel|Cancel your trade",
+            "plot member add <player>|Give a key","plot member remove <player>|Take back a key",
+            "plot owner add <player>|Add a co-owner","plot owner remove <player>|Remove a co-owner");
+         default->List.of("permit|Permit desk","permit check|Inspect a permit","permit sign|Sign your draft",
+            "cctv play|Resume footage","cctv pause|Pause footage","cctv back|Rewind","cctv forward|Skip ahead",
+            "cctv restart|Replay from start","cctv exit|Return to the computer");
+      };
+      sender.sendMessage("§b§lMINETOPIA   §f"+List.of("City & travel","Payments, trade & keys","Permits & replay").get(Integer.parseInt(page)-1)+"  §7"+page+"/3");
+      for(var entry:entries){
+         int split=entry.indexOf('|');
+         String command="/"+entry.substring(0,split),label=entry.substring(split+1);
+         boolean fill=command.contains("<") || command.equals("/permit sign") || command.equals("/trade cancel");
+         link(sender,"§b"+command+"  §f"+label,fill?command.split("<")[0]:command,fill);
+      }
+      if(page.equals("3") && sender instanceof Player p && plugin.active(p.getWorld())){
+         var forms=plugin.permits().templates(p);
+         if(!forms.isEmpty())link(sender,"§b/permit §f"+String.join(" · ",forms),"/permit ",true);
+      }
+      for(int i=1;i<=3;i++)if(i!=Integer.parseInt(page))
+         link(sender,"§e› "+List.of("City & travel","Payments, trade & keys","Permits & replay").get(i-1),"/mthelp "+i,false);
+   }
+   private static void link(CommandSender sender,String label,String command,boolean fill){
+      if(!(sender instanceof Player p)){sender.sendMessage(label);return;}
+      var text=new net.md_5.bungee.api.chat.TextComponent(net.md_5.bungee.api.chat.TextComponent.fromLegacyText(label));
+      text.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(fill?
+         net.md_5.bungee.api.chat.ClickEvent.Action.SUGGEST_COMMAND:
+         net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND,command));
+      p.spigot().sendMessage(text);
    }
 
    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] a) {
       List<String> options = new ArrayList<>();
       boolean staff = sender.hasPermission("minetopia.staff");
       String name = command.getName();
+      if(name.equals("mthelp"))return a.length==1?List.of("1","2","3"):List.of();
       if(name.equals("plottp")){
          if(a.length==1)options.addAll(List.of("list","free","info","go"));
          if(a.length==1 || a.length==2 && (a[0].equalsIgnoreCase("info") || a[0].equalsIgnoreCase("go")))

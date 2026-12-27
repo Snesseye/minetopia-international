@@ -27,7 +27,7 @@ public final class Payments implements Listener {
    }
 
    public ItemStack pass() {
-      return nl.minetopia.Gear.model(item(Material.LIME_DYE, "&a&l"+plugin.getConfig().getString("items.pass","Bank pass"), "&7Punch to check your balance.", "&7Carry this to approve a card payment.","&7Available at city ATMs."),"pass");
+      return nl.minetopia.Gear.model(item(Material.LIME_DYE, "&a&l"+plugin.getConfig().getString("items.pass","Bank pass"), "&7Punch to check your balance.", "&7Confirm payment requests in chat.","&7Available at city ATMs."),"pass");
    }
 
    private boolean balance(Player p) {
@@ -60,11 +60,19 @@ public final class Payments implements Listener {
       event.setCancelled(true);
       Player p = event.getPlayer();
       if (valid(p, b.getLocation())) people(p,b.getLocation(),0);
+      else plugin.tell(p,"&cOnly owners and members of this terminal’s plot can request payments.");
    }
 
    boolean valid(Player p, Location l) {
       return p != null && p.isOnline() && !p.isDead() && p.getWorld() == l.getWorld() && plugin.active(p.getWorld())
-         && p.getLocation().distanceSquared(l.clone().add(.5,.5,.5)) <= 36 && l.getBlock().getType() == Material.PURPUR_STAIRS;
+         && p.getLocation().distanceSquared(l.clone().add(.5,.5,.5)) <= 36 && l.getBlock().getType() == Material.PURPUR_STAIRS
+         && authorized(p,l);
+   }
+
+   private boolean authorized(Player merchant,Location terminal) {
+      // Building privileges never grant permission to collect money for a shop.
+      var plot=plugin.plots().at(terminal);
+      return plot!=null && plot.allows(merchant.getUniqueId());
    }
 
    boolean nearby(Player seller, Player payer, Location l) {
@@ -169,7 +177,7 @@ public final class Payments implements Listener {
       cooldown.put(seller.getUniqueId(),now+plugin.getConfig().getInt("payments.request-cooldown-seconds",5)*1000L);
       seller.closeInventory();
       plugin.tell(seller,"&7Requested &f" + money(value) + " &7from &f" + buyer.getName() + "&7.");
-      plugin.tell(buyer,"&f" + seller.getName() + " &7requests &f" + money(value) + " &7from your bank. Carry lime dye to pay. &f" + seconds + "s");
+      plugin.tell(buyer,"&f" + seller.getName() + " &7requests &f" + money(value) + " &7from your bank. &f" + seconds + "s");
       TextComponent yes = new TextComponent(color("&a[Confirm] /payment confirm " + seller.getName()));
       TextComponent no = new TextComponent(color("&c[Decline] /payment decline " + seller.getName()));
       yes.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,"/minetopia:payment confirm " + seller.getName()+" "+code));
@@ -201,8 +209,6 @@ public final class Payments implements Listener {
          notifyBoth(id,r,"&cPayment expired or out of range.");
          return;
       }
-      if (!buyer.getInventory().contains(Material.LIME_DYE) && buyer.getInventory().getItemInOffHand().getType()!=Material.LIME_DYE)
-         throw new IllegalArgumentException("Carry a lime dye bank pass to pay. Get one at an ATM.");
       if (plugin.bank().pending(id) || plugin.bank().pending(r.merchant)) throw new IllegalArgumentException("Account awaiting recovery.");
       requests.remove(id);
       try {

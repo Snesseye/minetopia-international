@@ -14,7 +14,7 @@ for (let key of JSON.parse(fs.readFileSync('interface.json')).food){
  const name='food_'+key;
  textures['minetopia:item/interface/'+name]=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/interface/'+name+'.png'));
 }
-for(const id of Object.keys(models))if(id.startsWith('note_')||id.endsWith('_board')){
+for(const id of [...Object.keys(models),'bundle_edge'])if(id==='bundle_edge'||/^note_\d+$/.test(id)||id.endsWith('_board')){
  textures['minetopia:item/'+id]=PNG.sync.read(fs.readFileSync('../target/universal/assets/minetopia/textures/item/'+id+'.png'));
 }
 const cw=576,ch=324,w=cw*2,h=ch*2;
@@ -87,5 +87,5 @@ function render(id,index,paint=true,side=1){
 for(const id in models)if(!/^(trash|drive|axle|tile|ui)_/.test(id) && !id.includes('mayor')&&!id.includes('level')&&id!=='bullet'){
   render(id,0,false);render(id,0,false,-1);
 }
-['smg','marksman','lucky_bag','food_apple'].forEach((id,index)=>render(id,index));
+['smg','marksman','lucky_bag','note_1000_bundle'].forEach((id,index)=>render(id,index));
 fs.writeFileSync('../target/Minetopia-In-Hand.png',png(w,h,buf));

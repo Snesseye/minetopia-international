@@ -28,6 +28,8 @@ public final class LuckyBags implements Listener {
    private boolean enabled(){return plugin.getConfig().getBoolean("lucky-bags.enabled",true);}
    static int season(ConfigurationSection c){return c.getInt("lucky-bags.season",1)-1;}
    public static void validate(ConfigurationSection c){
+      int glow=c.getInt("lucky-bags.glow-percent",20);
+      if(glow<0 || glow>100)throw new IllegalArgumentException("Glow chance must be between 0 and 100.");
       int min=c.getInt("lucky-bags.min-money"),max=c.getInt("lucky-bags.max-money");
       if(season(c)<0||season(c)>=Wardrobe.SEASONS.length || c.getInt("lucky-bags.price")<1 || min<1 || max<min || max>1000000000)
          throw new IllegalArgumentException("Select season 1–6, a positive price and an ordered money range.");
@@ -81,11 +83,30 @@ public final class LuckyBags implements Listener {
       var at=pos.clone().add(.5,0,.5);at.setYaw(yaw);
       displays.put(pos,b.getWorld().spawn(at,ItemDisplay.class,d->{
          d.setPersistent(false);d.setGravity(false);d.setInvulnerable(true);
+         d.setBrightness(new Display.Brightness(15,15));
          d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
          d.setItemStack(Gear.model(new ItemStack(Material.PAPER),"lucky_machine"));
          d.setTransformation(new Transformation(new Vector3f(),new Quaternionf(),new Vector3f(1.5f),new Quaternionf()));
          d.setDisplayWidth(1.2f);d.setDisplayHeight(2.1f);
       }));
+   }
+   private static final Particle.DustOptions[] SPARKS={
+      new Particle.DustOptions(Color.fromRGB(255,198,45),.67f),
+      new Particle.DustOptions(Color.fromRGB(27,255,222),.65f),
+      new Particle.DustOptions(Color.fromRGB(255,61,154),.67f)
+   };
+   private int step;
+   public void effects(){
+      step=(step+1)%120;
+      for(var entry:displays.entrySet()){
+         if(!entry.getValue().isValid())continue;
+         var pos=entry.getKey();
+         for(int i=0;i<3;i++){
+            double t=((step+40*i)%120)/120.0, angle=t*4*Math.PI;
+            pos.getWorld().spawnParticle(Particle.DUST,pos.getX()+.5+.87*Math.cos(angle),
+               pos.getY()+.1+1.98*t,pos.getZ()+.5+.87*Math.sin(angle),1,0,0,0,0,SPARKS[i]);
+         }
+      }
    }
    public void tick(){
       cycle++;
@@ -139,7 +160,8 @@ public final class LuckyBags implements Listener {
       int cost=plugin.getConfig().getInt("lucky-bags.price");
       var s=menus.screen(p,27,"Lucky Bags",null);
       s.getInventory().setItem(4,Gear.model(item(Material.PAPER,"&d"+Wardrobe.SEASONS[season(plugin.getConfig())],
-         "&f45% &7Seasonal clothing","&a25% &7Bank prize","&b20% &7Ammunition","&d8% &7Knife or baton","&62% &7Firearm"),"lucky_bag"));
+         "&f45% &7Seasonal clothing","&a25% &7Bank prize","&b20% &7Ammunition","&d8% &7Knife or baton","&62% &7Firearm",
+         "&d✦ "+plugin.getConfig().getInt("lucky-bags.glow-percent",20)+"% glint chance on items"),"lucky_bag"));
       menus.button(s,11,item(Material.EMERALD,"&aBuy one • "+money(cost),"&7Debited from your bank account"),click->{
          if(!enabled() || p.getWorld()!=b.getWorld() || p.getLocation().distanceSquared(b.getLocation())>49 || base(b)==null ||
             p.isDead() || plugin.cuffs().held(p) || cost!=plugin.getConfig().getInt("lucky-bags.price"))
@@ -167,14 +189,23 @@ public final class LuckyBags implements Listener {
       ItemStack reward=switch(tier){
          case CLOTHING -> Wardrobe.make(Wardrobe.LOOKS.get(season(cfg)*5+random.nextInt(5)),random.nextInt(4));
          case AMMO -> plugin.guns().ammo(Guns.ROUNDS.get(random.nextInt(Guns.ROUNDS.size())));
-         case MELEE -> Guns.melee(random.nextBoolean());
+         case MELEE -> random.nextInt(3)==0?Guns.combatKnife():Guns.melee(random.nextBoolean());
          case GUN -> plugin.guns().issue(Guns.TYPES.get(random.nextInt(Guns.TYPES.size())));
          case MONEY -> null;
       };
       long money=reward==null?random.nextInt(cfg.getInt("lucky-bags.min-money"),1+cfg.getInt("lucky-bags.max-money")):0;
+      boolean radiant=reward!=null && random.nextInt(100)<cfg.getInt("lucky-bags.glow-percent",20);
+      if(radiant){
+         var meta=reward.getItemMeta();
+         meta.setEnchantmentGlintOverride(true);
+         var lore=meta.hasLore()?new ArrayList<String>(meta.getLore()):new ArrayList<String>();
+         lore.add(color("&d✦ &fLucky Bag • Radiant edition"));
+         meta.setLore(lore);
+         reward.setItemMeta(meta);
+      }
       plugin.bank().openBag(p,reward,money);
       String rarity=switch(tier){case CLOTHING->"&fCommon";case MONEY->"&aUncommon";case AMMO->"&bRare";case MELEE->"&dEpic";case GUN->"&6Legendary";};
-      plugin.tell(p,rarity+" &8• &f"+(reward==null?money(money)+" bank credit":reward.getItemMeta().getDisplayName()));
+      plugin.tell(p,(radiant?"&d✦ Radiant ":"")+rarity+" &8• &f"+(reward==null?money(money)+" bank credit":reward.getItemMeta().getDisplayName()));
       plugin.refresh(p);
       p.getWorld().playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,.45f,1.35f);
       for(var color:List.of(Color.YELLOW,Color.FUCHSIA,Color.AQUA,Color.LIME))

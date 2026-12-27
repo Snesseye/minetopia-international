@@ -107,7 +107,7 @@ final class Road {
 
    // Check the whole swept cabin and the rotor disc, keeping clear of unloaded chunks and locked plots.
    boolean airspace(Player pilot,Location at,Model type){
-      return airspace(pilot.getUniqueId(),pilot.hasPermission("minetopia.bypass"),at);
+      return airspace(pilot.getUniqueId(),nl.minetopia.plot.Plots.bypasses(pilot),at);
    }
    boolean airspace(java.util.UUID id,boolean bypass,Location at){
       var w=at.getWorld();
@@ -154,7 +154,7 @@ final class Road {
          for(int by=probe.getBlockY();by<=Math.floor(Math.max(floor,y)+1.93);by++) {
             probe.setY(by+.05);
             var plot=plugin.plots().at(probe);
-            if(plot!=null && !plot.allows(driver.getUniqueId()) && !driver.hasPermission("minetopia.bypass"))return Double.NaN;
+            if(plot!=null && !plot.allows(driver.getUniqueId()) && !nl.minetopia.plot.Plots.bypasses(driver))return Double.NaN;
             Block block=w.getBlockAt(bx,by,bz);
             if(block.isLiquid())return Double.NaN;
             if(block.isPassable())continue;
@@ -163,10 +163,46 @@ final class Road {
             if(bounds.getMaxY()>floor+(placing?.13:1.13) && bounds.getMinY()<Math.max(floor,y)+1.9)return Double.NaN;
             if(bounds.getMaxY()>floor+.13 && barrier(block))return Double.NaN;
          }
-         if((i==0 || i==slices) && Math.abs(j)==1 &&
+         if(placing && (i==0 || i==slices) && Math.abs(j)==1 &&
             !Double.isFinite(ground(w,px,floor,pz,placing?.61:1.26,placing?.13:1.13)))return Double.NaN;
       }
       return floor;
+   }
+   // Sweep the complete underbody vertically. A drop is free air, whereas a
+   // wall, an unloaded chunk or another shop's boundary must still stop motion.
+   double descent(java.util.UUID id,boolean bypass,Location pos,Model type,double drop){
+      var w=pos.getWorld();
+      double y=pos.getY(),bottom=Math.max(w.getMinHeight()+2,y-drop);
+      if(y<bottom || y>w.getMaxHeight()-4)return Double.NaN;
+      double dx=x(pos.getYaw()),dz=z(pos.getYaw()),reach=type.length*.5-.07,half=type.width*.5-.07;
+      int slices=(int)Math.ceil(reach*2/.55);
+      var probe=pos.clone();
+      double landing=bottom;
+      for(int i=0;i<=slices;i++)for(int j=-2;j<=2;j++){
+         double along=reach*(2.0*i/slices-1),across=half*j*.5;
+         double px=pos.getX()+dx*along+dz*across,pz=pos.getZ()+dz*along-dx*across;
+         probe.setX(px);probe.setZ(pz);
+         int bx=probe.getBlockX(),bz=probe.getBlockZ();
+         if(!w.isChunkLoaded(bx>>4,bz>>4)||!w.getWorldBorder().isInside(probe))return Double.NaN;
+         for(int by=(int)Math.floor(bottom-.001);by<=Math.floor(y+1.93);by++){
+            probe.setY(by+.05);
+            if(!bypass && by+1>bottom){
+               var plot=plugin.plots().at(probe);
+               if(plot!=null && !plot.allows(id)){
+                  if(by+1>y+.001)return Double.NaN;
+                  landing=Math.max(landing,by+1);
+               }
+            }
+            Block block=w.getBlockAt(bx,by,bz);
+            if(block.isLiquid()){if(by+1>y+.001)return Double.NaN;landing=Math.max(landing,by+1);continue;}
+            if(block.isPassable())continue;
+            var bounds=block.getBoundingBox();
+            if(!inside(bounds,px,pz)||bounds.getMinY()>=y+1.93)continue;
+            if(bounds.getMaxY()>y+.001)return Double.NaN;
+            landing=Math.max(landing,bounds.getMaxY());
+         }
+      }
+      return Math.min(y,landing);
    }
    private static boolean barrier(Block block) {
       Material type=block.getType();

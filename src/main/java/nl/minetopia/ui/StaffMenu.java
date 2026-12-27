@@ -20,7 +20,6 @@ public final class StaffMenu implements Listener {
    private final Commands commands;
    private final Menus ui;
    private final Map<UUID,Consumer<String>> prompts = new ConcurrentHashMap<>();
-   private final Set<UUID> builders = new HashSet<>();
    private static final String[] GROUPS = {"scoreboard","clock","chat","fitness","hydration","protection","plots","bank","payments","storage","guns","services","items","cars","boards","police","security","vending","trading","lucky-bags"};
    private static final Material[] ICONS = {PAINTING,CLOCK,WRITABLE_BOOK,GOLDEN_APPLE,POTION,SHIELD,OAK_FENCE,ENDER_CHEST,PURPUR_STAIRS,CHEST,IRON_HOE,VILLAGER_SPAWN_EGG,NAME_TAG,MINECART,PAINTING,IRON_BARS,OBSERVER,COOKIE,ENDER_CHEST,PISTON};
 
@@ -28,10 +27,6 @@ public final class StaffMenu implements Listener {
       this.plugin = plugin;
       this.commands = commands;
       this.ui = plugin.menus();
-   }
-
-   public boolean building(Player p) {
-      return builders.contains(p.getUniqueId()) && p.hasPermission("minetopia.staff");
    }
 
    private Menus.Screen page(Player p, String title, Runnable back) {
@@ -62,11 +57,7 @@ public final class StaffMenu implements Listener {
       add(s,42,OBSERVER,"Security","Cameras and access computers",()->devices(p));
       add(s,29,BLAZE_ROD,"Item cabinet","Get tools, devices and currency",() -> cabinet(p));
       add(s,31,COMPARATOR,"Settings","Edit server preferences",() -> settings(p));
-      add(s,33,building(p)?LIME_CONCRETE:GRAY_CONCRETE,"Public building " + (building(p) ? "ON" : "OFF"),
-         "Toggle street edits until logout. Plots keep their keys.",() -> {
-            if (!builders.remove(p.getUniqueId())) builders.add(p.getUniqueId());
-            home(p);
-         });
+      s.getInventory().setItem(33,item(LIME_CONCRETE,"&aBuilding access","&fStaff can edit city streets and all plots."));
       ui.show(p,s);
    }
 
@@ -101,7 +92,6 @@ public final class StaffMenu implements Listener {
    @EventHandler
    public void leave(PlayerQuitEvent e) {
       prompts.remove(e.getPlayer().getUniqueId());
-      builders.remove(e.getPlayer().getUniqueId());
    }
 
    private void confirm(Player p,String title,String detail,Runnable action,Runnable back) {
@@ -412,9 +402,10 @@ public final class StaffMenu implements Listener {
       for(String id:Guns.ROUNDS){
          issue(s,slot,p,()->plugin.guns().ammo(id));slot+=2;
       }
-      issue(s,29,p,()->Guns.melee(false));
-      issue(s,31,p,()->plugin.guns().kit());
-      issue(s,33,p,()->Guns.melee(true));
+      issue(s,28,p,()->Guns.melee(false));
+      issue(s,30,p,Guns::combatKnife);
+      issue(s,32,p,()->plugin.guns().kit());
+      issue(s,34,p,()->Guns.melee(true));
       ui.show(p,s);
    }
    private void currency(Player p){
@@ -464,7 +455,7 @@ public final class StaffMenu implements Listener {
                      () -> plugin.changeSetting(cashPath,null),() -> group(p,group));
                });
             }
-            if (plugin.cash().values().size()<7)
+            if (plugin.cash().values().size()<8)
                add(s,slot,GOLD_NUGGET,"New denomination","Add a block and whole dollar value",() ->
                   ask(p,"Enter a block and value, e.g. COPPER_BLOCK 20",text -> {
                      String[] parts = text.split("\\s+");

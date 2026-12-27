@@ -46,7 +46,7 @@ public final class Cars implements Listener {
       Location base(){return seat.getLocation().clone().subtract(0,seatLift,0);}
       Motor motor;
       Location synced;
-      double speed;
+      double speed,fallSpeed;
       int gear;
       boolean manual,descending;
       long engineTick;
@@ -253,7 +253,7 @@ public final class Cars implements Listener {
       boolean flying=car.motor.model().aircraft();
       if(!flying && pos.equals(car.synced) && car.driver!=null && ticks%10!=0)return;
       Model type=car.motor.model();
-      Road.Stance stance=flying?new Road.Stance(pos.getY(),0):Road.stance(pos,type);
+      Road.Stance stance=flying||car.fallSpeed>0?new Road.Stance(pos.getY(),0):Road.stance(pos,type);
       if(pos.equals(car.synced) && stance.equals(car.stance) && !(flying && car.driver!=null))return;
       float yaw=pos.getYaw()+cfg().getInt("cars.model-yaw-offset",0);
       if(flying && car.driver!=null)car.roll=(car.roll+.53)%(2*Math.PI);
@@ -577,6 +577,7 @@ public final class Cars implements Listener {
             pilot.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING,20*45,0,false,false));
       }
       if(car.driver!=null && car.seat.isValid())engine(car,"stop",.7f,1);
+      if(!car.motor.model().aircraft())car.descending=true;
       car.driver=null;
       car.synced=null;
       car.gear=0;
@@ -606,6 +607,13 @@ public final class Cars implements Listener {
             }
             if(ticks%20==0 && (car.meshes.size()!=3||car.meshes.stream().anyMatch(d->!d.isValid())||car.hitboxes.size()!=3||car.hitboxes.stream().anyMatch(h->!h.isValid())))render(car);
             if(car.driver!=null)move(car);
+            else if(!car.motor.model().aircraft() && (car.descending || ticks%20==0)){
+               var next=car.base();
+               double start=next.getY();
+               fall(car,null,next);
+               car.descending=next.getY()<start && car.seat.teleport(next);
+               if(car.descending)sync(car);
+            }
             else if(car.descending){
                // A pilot who disconnects or runs dry must not strand a vehicle above the street.
                var next=car.base().subtract(0,.15,0);
@@ -625,6 +633,20 @@ public final class Cars implements Listener {
       }
    }
 
+   private void fall(Car car,Player driver,Location target){
+      Model type=car.motor.model();
+      var w=target.getWorld();
+      if(car.fallSpeed==0 && Double.isFinite(Road.ground(w,target.getX(),target.getY(),target.getZ(),.12,1.13)))return;
+      double start=target.getY(),drop=Math.min(1.8,(car.fallSpeed+.08)*.98);
+      double landing=road.descent(driver==null?car.owner:driver.getUniqueId(),
+         driver!=null && nl.minetopia.plot.Plots.bypasses(driver),target,type,drop);
+      if(!Double.isFinite(landing)){car.fallSpeed=0;return;}
+      target.setY(landing);
+      for(Car other:seats.values())if(other!=car && other.seat.isValid() && Road.overlaps(target,type,other.base(),other.motor.model())){
+         target.setY(start);car.fallSpeed=0;return;
+      }
+      car.fallSpeed=landing>start-drop+.001?0:drop;
+   }
    private void move(Car car) {
       var seat=car.seat;
       var p=Bukkit.getPlayer(car.driver);
@@ -650,7 +672,8 @@ public final class Cars implements Listener {
       boolean blocked=false;
       for(int i=1;i<=steps && distance!=0;i++){
          target.add(vx/steps,0,vz/steps);
-         double floor=road.surface(p,target,car.motor.model(),false);
+         double floor=car.fallSpeed>0?Double.NaN:road.surface(p,target,car.motor.model(),false);
+         if(!Double.isFinite(floor))floor=road.descent(p.getUniqueId(),nl.minetopia.plot.Plots.bypasses(p),target,car.motor.model(),0);
          if(!Double.isFinite(floor)){blocked=true;break;}
          target.setY(floor);
          for(Car other:seats.values())if(other!=car && other.seat.isValid() && Road.overlaps(target,car.motor.model(),other.base(),other.motor.model())){
@@ -662,16 +685,21 @@ public final class Cars implements Listener {
          if(Math.abs(car.speed)>4)p.playSound(here,Sound.BLOCK_WOODEN_TRAPDOOR_CLOSE,.12f,.55f);
          car.speed=0;
          if(car.manual)car.gear=0;
-         seat.setVelocity(new Vector());
+         target=here.clone();distance=0;
       } else {
          car.speed=motion.speed();
-         if(distance!=0 && car.seatLift!=0){
-            target.setY(Road.stance(target,car.motor.model()).y()+car.seatLift);
-         }
-         if(distance!=0 && motionDriver.move(seat,seat.getLocation(),target)) {
-            car.save(car.motor.travel(Math.abs(distance),spec));
-         } else if(distance==0 && !motionDriver.direct(seat))seat.setVelocity(new Vector(0,seat.getVelocity().getY(),0));
       }
+      if(motionDriver.direct(seat))fall(car,p,target);
+      boolean vertical=Math.abs(target.getY()-here.getY())>1e-6;
+      if(distance!=0 || vertical){
+         if(car.seatLift!=0){
+            if(car.fallSpeed==0)target.setY(Road.stance(target,car.motor.model()).y());
+            target.setY(target.getY()+car.seatLift);
+         }
+         if(motionDriver.move(seat,seat.getLocation(),target) && distance!=0) {
+            car.save(car.motor.travel(Math.abs(distance),spec));
+         }
+      }else if(!motionDriver.direct(seat))seat.setVelocity(new Vector(0,seat.getVelocity().getY(),0));
       if(cfg().getBoolean("cars.exhaust-particles",true) && ticks%(Math.abs(car.speed)<1?12:5)==0){
          var at=car.base();
          var back=Road.stance(at,car.motor.model());

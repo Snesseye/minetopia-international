@@ -137,12 +137,13 @@ public final class Boards implements Listener {
       e.setCancelled(true);
       if(b==null || installing.containsKey(b.id()))return;
       var p=e.getPlayer();
-      if(staff(p) && e.getHand()==EquipmentSlot.HAND && p.isSneaking())
+      if(staff(p) && e.getHand()==EquipmentSlot.HAND)
          plugin.staffMenu().posterMenu(p,b.wall().width(),b.wall().height(),link->request(p,b.wall(),b,link),()->remove(p,b));
    }
    @EventHandler public void damage(EntityDamageEvent e){if(tag(e.getEntity())!=null)e.setCancelled(true);}
    @EventHandler public void protect(HangingBreakEvent e){if(tag(e.getEntity())!=null)e.setCancelled(true);}
    @EventHandler public void support(BlockBreakEvent e){
+      if(nl.minetopia.plot.Plots.bypasses(e.getPlayer()))return;
       Block b=e.getBlock();
       for(var job:installing.values()){
          var w=job.board.wall();
@@ -151,7 +152,6 @@ public final class Boards implements Listener {
       for(var board:boards.values())if(board.wall().world().equals(b.getWorld().getUID()) &&
             board.wall().contains(b.getX(),b.getY(),b.getZ())){
          e.setCancelled(true);
-         if(staff(e.getPlayer()))plugin.tell(e.getPlayer(),"&7Sneak-click the poster to remove it first.");
          return;
       }
    }

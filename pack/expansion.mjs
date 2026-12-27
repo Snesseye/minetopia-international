@@ -1,4 +1,5 @@
 // Original inventory and street furniture meshes. Each box uses the shared pixel-art atlas.
+import fs from 'node:fs';
 export function expansion(models,box,take,display){
  const palette='minetopia:item/palette';
  function mesh(elements,scale=.85,y=0,hold=.4,angle=28){
@@ -75,7 +76,36 @@ export function expansion(models,box,take,display){
      m.display['firstperson_'+side]=display([0,75,-18],[-1.6,4,-3.6],.56);
      m.display['thirdperson_'+side]=display([18,0,-12],[0,3,.1],.68);
    }
-   models[baton?'baton':'knife']=m;
+   models[baton?'baton':'combat_knife']=m;
+   if(!baton){
+     // Black oxide blade with a bright edge, a short saw back and a brass guard.
+     for(const e of m.elements.slice(-6,-4))for(const face of Object.values(e.faces))face.uv=[4.2,.2,5.8,1.8];
+     for(let i=0;i<5;i++)mid('carbon',6.42,6.83+.69*i,.5,.38,.55);
+     mid('brass',5.81,5.93,4.38,.22,2.1);
+     m.elements.push(...take());
+   }
+ }
+ // Red folding knife, pale cross inlay on both faces and a stepped steel tip.
+ mid('carbon',6.67,1,2.66,6.86,1.27);
+ mid('edge',6.58,1.23,2.84,6.44,1.32);
+ for(let side of [-1,1]){
+   const z=8+side*.78;
+   box('race',6.73,1.28,z-.14,2.54,6.26,.28);
+   box('ruby',7.09,1.05,z-.15,1.82,6.7,.3);
+   box('race',7.08,1.4,z-.17,1.84,5.8,.34);
+   box('snow',7.72,3.8,z-.19,.56,1.91,.38);box('snow',7.04,4.45,z-.19,1.92,.56,.38);
+   for(let y of [1.71,6.54])box('silver',7.7,y,z-.2,.6,.54,.4);
+ }
+ mid('steel',7.05,7.77,1.86,.68,.88);
+ mid('silver',7.02,8.43,1.88,4.11,.58);mid('snow',8.63,8.45,.31,4.5,.61);
+ mid('edge',7.31,9.21,.38,2.02,.6);
+ for(let i=0;i<4;i++)mid(i===3?'snow':'silver',7.05+.43*i,12.53+.67*i,1.89-.43*i,.68,.56);
+ models.knife=mesh(take(),.89,0,.49);
+ models.knife.display.gui=display([0,-20,-42],[0,0,0],.95);
+ for(let side of ['lefthand','righthand']){
+   models.knife.display['firstperson_'+side]=display([11,37,18],[-1.42,3.98,-3.6],.52);
+   models.knife.display['thirdperson_'+side]=display([16,0,-12],[0,3,.1],.66);
+   models.combat_knife.display['firstperson_'+side]=display([11,40,19],[-1.42,3.98,-3.6],.52);
  }
  // Gift tote with folded sides, stitched handles, a brass star and ribbon.
  box('wine',2.25,1.5,4,11.5,9,8);box('berry',2,2,4.22,12,7.9,7.56);
@@ -92,25 +122,63 @@ export function expansion(models,box,take,display){
    box('gold',x+1,10.85,4.92,.65,x===6.5?3.1:2.1,5.18);
  }
  models.lucky_bag=mesh(take(),.82,0,.4);
- // Piston sleeve. In display space 10 2/3 units equal one block.
- box('plum',2.51,8,2.51,10.98,20.78,10.98);box('wine',2.42,8,2.42,11.16,1.54,11.16);
- box('berry',2.4,26.35,2.4,11.2,2.7,11.2);
- for(const y of [9.56,26.17,29.03])box('gold',2.38,y,2.38,11.24,.26,11.24);
- for(let z of [2.28,13.45]){
-   box('navy',3.51,15.77,z,8.98,9.9,.25);
-   box('ink',4.09,10.33,z,7.82,2.69,.27);
-   box('steel',4,10.12,z-.05,8,.35,.37);
-   box('mint',6.3,13.8,z-.05,3.4,.57,.37);
-   for(let i=0;i<3;i++)for(let j=0;j<3;j++){
-     let x=4.2+i*2.7,y=16.42+j*3.1;
-     box(['pink','glow','teal','sky'][(i+j*3)%4],x,y,z-.19,2.14,1.94,.74);
-     box('gold',x+.82,y,z-.21,.47,1.97,.78);
-     box('ivory',x+.5,y+1.9,z,1.1,.44,.34);
-   }
-   for(let k=0;k<5;k++)box('gold',3.55+k*1.94,27.28,z-.06,1.1,.85,.39);
+ for(const hand of ['righthand','lefthand']){
+   models.lucky_bag.display['firstperson_'+hand]=display([8,-27,-5],[.36,3.17,-3.6],.36);
+   models.lucky_bag.display['thirdperson_'+hand]=display([21,-23,-5],[0,.2,1.3],.38);
  }
- for(const x of [2.36,13.1])for(let z of [2.14,13.21])box('gold',x,10,z,.52,16,.52);
+ // Twin-sided candy cabinet around the existing piston. The animated strips
+ // use the same chase texture as the street food machines.
+ const lights=(...args)=>{
+   box('gold',...args);
+   for(const f of Object.values(box.last(1)[0].faces)){f.texture='#strip';f.uv=[0,0,16,16];}
+ };
+ box('berry',2.52,8,2.52,10.96,20.78,10.96);
+ box('plum',2.39,8,2.39,11.22,1.29,11.22);
+ box('race',2.33,26.06,2.33,11.34,2.91,11.34);
+ for(const y of [9.28,26.04,28.96])box('gold',2.29,y,2.29,11.42,.24,11.42);
+ for(let x of [2.26,13.43]){
+   for(let z of [2.21,13.16])lights(x,9.54,z,.32,16.49,.62);
+   box('pink',x,9.61,4,.32,16.36,8);
+   for(let j=0;j<7;j++){
+     let r=3-Math.abs(j-3);
+     box('berry',x-.03,14+j,7.5-r,.38,1,1+2*r);
+     if(r)box('gold',x-.1,14+j,8.5-r,.52,1,2*r-1);
+   }
+   for(let y of [11.24,23.41])box('mint',x-.02,y,4.01,.36,.44,7.98);
+ }
+ const letters=['44447','55557','74447','55655','55222'];
+ for(const front of [true,false]){
+   function panel(c,x,y,w,h,depth=.15,offset=0){
+     box(c,front?x:16-x-w,y,front?13.5+offset:2.5-offset-depth,w,h,depth);
+   }
+   panel('navy',3.16,15.47,9.68,10.35,.2);
+   panel('plum',3.16,9.92,9.68,5.2,.19);
+   panel('gold',3.91,10.39,8.18,2.84,.32);
+   panel('ink',4.14,10.64,7.72,2.36,.35);
+   panel('ruby',4.14,10.6,7.72,.46,.56);
+   panel('teal',4.53,13.49,4.08,1.15,.3);
+   panel('mint',4.79,13.81,3.53,.55,.42);
+   panel('silver',9.39,13.42,1.72,1.29,.34);
+   panel('ink',10.06,13.59,.41,.92,.4);
+   for(let j=0;j<3;j++){
+     panel('sky',3.25,15.72+j*3.28,9.5,.22,.59);
+     for(let i=0;i<3;i++){
+       let x=3.96+i*2.94,y=16+j*3.28;
+       let ribbon=['gold','snow','pink'][j],gift=['race','teal','blue','orange','berry','lime','mint','ruby','glow'][i+j*3];
+       panel(gift,x,y,2.16,1.88,.62);
+       panel(ribbon,x-.12,y+1.54,2.4,.42,.71);
+       panel(ribbon,x+.85,y,.46,2.04,.74);
+       for(let d of [0,1])panel(ribbon,x+.38+d*.77,y+2,.63,.45,.53);
+     }
+   }
+   panel('berry',2.81,26.31,10.38,2.63,.24);
+   letters.forEach((rows,k)=>[...rows].forEach((bits,j)=>{
+     for(let i=0;i<3;i++)if(bits & (4>>i))
+       panel(j===4?'gold':'snow',3.67+(k*4+i)*.46,28.19-j*.414,.461,.415,.32);
+   }));
+ }
  models.lucky_machine=mesh(take(),.59,-6.1,.24,153);
+ models.lucky_machine.textures.strip='minetopia:item/chase';
  models.lucky_kit=structuredClone(models.lucky_machine);
  const blocks={};
  for(let atm of [true,false]){
@@ -134,26 +202,37 @@ export function expansion(models,box,take,display){
      for(let i=0;i<4;i++)for(let j=0;j<3;j++)box(j===2?['ruby','gold','teal','mint'][i]:'steel',3.56+i*1.28,6.29,13.51+j*.78,.9,.13,.54);
      for(let x of [1.01,14.39])box('mint',x,2,14.61,.59,12.12,.13);
    }else{
-     box('carbon',2.2,0,2.3,11.6,.93,11.4);box('steel',3,1,3,10,.51,10);box('graphite',6.58,1.45,6.2,2.84,4.7,3.6);
-     box('ink',3,4.72,3.31,10,2.9,10.11);box('steel',3.4,7.6,3.41,9.2,.5,9.7);
-     box('graphite',3.05,7.95,3.17,9.9,6.81,3.24);box('ink',3.53,8.31,6.4,8.94,6.1,.3);
-     box('ocean',4,8.85,6.68,8,5.12,.15);
-     box('mint',4.71,12.65,6.81,6.55,.59,.22);box('snow',5.26,11.17,6.8,4.63,.43,.21);
-     for(let i=0;i<3;i++)box('sky',5.8+i*1.61,9.73,6.82,1,.59,.17);
-     for(let i=0;i<4;i++)for(let j=0;j<4;j++)box(i===3?['ruby','glow','mint','mint'][j]:'silver',4.1+i*2,8.1,7.25+j*1.3,1.45,.48,.96);
-     box('silver',4,5.34,13.35,8,1.48,.46);box('ink',4.34,5.98,13.8,7.3,.34,.19);
-     box('teal',3.56,14.7,3.63,8.88,.41,2.62);
+     // Low payment pad, nested tilted display, receipt slot and side card reader.
+     box('ink',5.04,0,4.31,5.92,.51,7.38);
+     box('graphite',6.73,.46,6.12,2.54,1.01,3.76);
+     box('carbon',4.68,1.29,3.08,6.64,1.4,9.84);
+     box('edge',4.79,2.65,3.14,6.42,.29,9.64);
+     box('graphite',4.75,2.87,3.1,6.5,.38,9.64);
+     const screen=(c,x,y,w,h,d)=>{
+       box(c,x,y-.26,6.43,w,h,d);
+       box.last(1)[0].rotation={origin:[8,3.11,6.43],axis:'x',angle:-45};
+     };
+     screen('carbon',4.72,3.05,6.56,4.45,.66);
+     screen('ink',5.03,3.32,5.94,3.94,.7);
+     screen('ocean',5.28,3.58,5.44,3.42,.73);
+     screen('mint',5.62,6.18,4.76,.39,.79);
+     screen('snow',6.23,5.38,3.54,.35,.8);
+     for(let i=0;i<4;i++)screen('sky',6.32+i*.92,4.32,.56,.52,.79);
+     for(let i=0;i<4;i++)for(let j=0;j<4;j++)
+       box(i===3?['ruby','glow','mint','lime'][j]:'silver',5.24+i*1.41,3.23,7.67+j*1.17,1.1,.26,.87);
+     box('ink',5.28,1.64,12.84,5.44,.45,.2);
+     box('mint',5.71,2.31,12.85,4.58,.13,.21);
+     box('ink',11.29,1.69,5.31,.27,1.22,6.59);
    }
-   blocks[id]=mesh(take(),.69,.22,.32,29);
+   blocks[id]=atm?mesh(take(),.69,.22,.32,29):mesh(take(),1.18,5.18,.54,29);
    for(let side of ['lefthand','righthand']){
-     blocks[id].display['firstperson_'+side]=display([13,30,3],[-1.72,3.05,-3.4],.315);
-     blocks[id].display['thirdperson_'+side]=display([66,32,0],[0,1.47,.5],.33);
+     blocks[id].display['firstperson_'+side]=atm?display([13,30,3],[-1.72,3.05,-3.4],.315):display([18,30,3],[-1.36,5.38,-3.4],.48);
+     blocks[id].display['thirdperson_'+side]=atm?display([66,32,0],[0,1.47,.5],.33):display([55,32,0],[0,3.3,1.54],.5);
    }
  }
  // Coordinates are local to the road contact, with the nose along -Z.
  function vehicle(id,body,trim){
    const heli=id==='rescue'||id==='falcon', f1=id==='formula', rescue=id==='rescue';
-   const radius=f1?2.3:2.6, axle=f1?10.8:10.4;
    const b=(c,x,y,z,w,h,d)=>box(c,8+x-w/2,8+y,8+z-d/2,w,h,d);
    const stock=()=>take();
    const shift=(elements,y,z)=>structuredClone(elements).map(e=>{
@@ -202,82 +281,25 @@ export function expansion(models,box,take,display){
      b('ruby',0,15.06,16.3,.77,.37,.79);b('graphite',0,8.41,13.46,8,.45,1.55);
      b('steel',0,4.87,-6,8.89,1.4,1.87);dash(7.44);
      b('leather',0,4.97,1.33,4.7,1.2,1.26);
-   }else if(f1){
-     b('carbon',0,.8,0,6.34,.62,25);b(body,0,1.41,0,4.9,1.23,23.24);
-     b(body,0,2.64,-8,3.82,1.73,7.34);b(body,0,2.17,-13,2.19,1.38,6.35);
-     b(trim,0,3.55,-13,.69,.15,6.35);b('carbon',0,.78,-15.31,12.6,.38,3.05);
-     b(trim,0,1.25,-14.53,11.78,.41,1.21);
-     b('carbon',0,2.57,6,4.1,2.6,6.47);b(body,0,5,5.8,3.48,1.95,5.52);
-     b('ink',0,6.1,2.88,1.96,.68,.33);
-     for(let sign of [-1,1]){
-       b(body,sign*3.29,1.33,.4,2.33,2.84,12.63);
-       b('ink',sign*3.46,1.8,-5.96,1.73,1.7,.41);
-       b(trim,sign*4.51,2.26,.5,.16,.71,10.31);
-       for(let i=0;i<3;i++)b('snow',sign*4.57,3.25,i*1.12,.15,.65,.59);
-       b('graphite',sign*5.94,1.05,-15.43,.44,1.18,3);
-       b(body,sign*5.21,4.59,13.91,.56,2.51,3.74);
-       b('steel',sign*1.46,2.4,12.32,.42,3.88,2.43);
-       b('carbon',sign*2.9,4.15,-3.31,.41,1.31,.44);
-       b(body,sign*3.35,5.32,-3.31,1.46,.65,.67);
-       for(let z of [-axle,axle])b('graphite',sign*3.3,1.73,z,3.47,.38,.53);
+   }else if(!f1){
+     b('leather',0,3.8,1.88,3.3,3.35,.72);
+     b('carbon',0,7.14,1.88,2.4,.85,.66);
+     if(id==='atlas'){
+       for(let x of [-4.6,4.6])b('graphite',x,10.82,3.1,.38,.43,8.66);
+       for(let z of [-.54,6.6])b('silver',0,11.22,z,9.64,.24,.47);
+       b('carbon',0,11.42,3.27,8.52,.62,6.62);
+       b('brass',0,11.99,3.27,8.54,.21,6.64);
+       for(let z of [1.32,3.28,5.24])b('graphite',0,12.16,z,8.58,.15,.41);
      }
-     b('carbon',0,5.46,13.76,10.4,.51,3.1);b(body,0,6.39,14.32,10.31,.48,1.92);
-     b('ruby',0,2.28,12.47,1.18,.89,.31);
-     b('graphite',0,2.6,2.7,4.4,3.84,.85);dash(5.22);
-   }else{
-     b('ink',0,1.53,0,10.14,1.07,30.24);
-     b(body,0,2.41,0,14.32,.68,14.7);
-     b(body,0,5.31,-11,14.36,1.57,8.81);
-     b(body,0,5.31,13.43,14.36,1.57,4);
-     for(const side of [-1,1]){
-       b(body,side*6.8,2.41,0,.79,4.47,14.7);
-       b(body,side*6.8,5.31,2,.81,1.57,19.5);
-       b('graphite',side*6.3,4,1,.26,2.74,16);
-     }
-     b(body,0,2.33,-14.47,14.35,3.38,2.27);b(body,0,2.28,14.43,14.33,3.39,2.41);
-     b('carbon',0,1.64,-15.26,14.67,1.37,1.18);b('carbon',0,1.66,15.24,14.67,1.31,1.21);
-     b('ink',0,3.55,-15.69,7.15,2.63,.37);
-     for(let i=0;i<8;i++)b('steel',-3.1+i*.879,3.73,-15.92,.34,2.25,.25);
-     b('silver',0,4.26,-16.08,1.6,1.05,.17);
-     for(let z of [-15.91,15.91]){b('ivory',0,2.43,z,3.1,.92,.16);b('blue',-1.2,2.4,z,.51,.96,.2);}
-     b('graphite',0,6.87,10.8,13.08,.41,2.66);
-     b(body,0,12.23,2.56,13.6,.83,19.69);b(trim,0,13,2.34,12.13,.45,17.92);
-     b(body,0,6.7,13.89,14.31,1.26,3.4);
-     b('graphite',0,6.9,-6.5,12.84,.66,1.38);
-     for(let sign of [-1,1]){
-       let x=sign*7.14;
-       for(let z of [-10.4,10.4]){
-         b('carbon',x,5.16,z,.92,.59,6.34);
-         for(let side of [-1,1])b('graphite',x,2.05,z+side*2.98,.83,3.4,.58);
-       }
-       b('carbon',x,1.56,0,.73,.68,14.97);
-       b(trim,x,3.34,.1,.36,.33,13.9);
-       b(body,x,6.81,2.82,.38,.9,19.71);
-       b('ink',x,7.71,2.82,.44,.28,19.17);
-       for(let z of [-6.19,3.33,11.76]){
-         b(body,sign*6.67,7.53,z,.67,4.78,.86);
-         b('graphite',x,3.4,z,.29,4.17,.14);
-       }
-       for(let z of [1.73,9.91])b('silver',sign*7.43,6.63,z,.36,.36,1.45);
-       b('carbon',sign*7.5,7.89,-5.73,1.31,1.06,1.36);
-       b('silver',sign*7.5,8.07,-5,1.07,.72,.15);
-       b('ink',sign*5.29,4.64,-15.69,3.58,1.49,.34);
-       b('snow',sign*5.09,5.09,-15.94,2.68,.78,.26);b('glow',sign*6.74,4.7,-15.94,.39,1.28,.25);
-       b('ruby',sign*5.68,4.7,15.72,2.89,1.64,.52);
-       b('snow',sign*5.68,5.28,16,2.4,.27,.12);
-       b('steel',sign*4.8,1.41,15.77,.97,.88,1.18);
-       b('ink',sign*4.8,1.52,16.39,.72,.56,.14);
-       b('steel',sign*4.92,13.44,2.61,.38,.43,15.61);
-       if(id==='atlas' && sign===1)for(let z of [-2,3,8])b('graphite',0,13.8,z,10.52,.25,.49);
-       if(id==='summit')b('snow',sign*4,6.85,-10.9,.65,.13,7.7);
-     }
-     // Hollow window band. The dashboard and benches surround the centered driver.
-     seat(0,0,'leather');for(let x of [-4.54,0,4.54])seat(x,6.86,'leather');
-     dash(8.06);
    }
-   let chassis=stock();
+   const donor=heli?null:JSON.parse(fs.readFileSync('garage/'+(f1?'single':'touring')+'.json','utf8'));
+   let chassis=[...(donor?.frame||[]),...stock()];
    if(heli)b(trim,0,11.55,13.88,7.52,.57,1.83);
-   else{let y=f1?7.53:12.95,z=f1?14:11.63;for(let x of [-3.6,3.6])b('steel',x,y-.81,z,.36,1.57,.79);b('carbon',0,y+.61,z,12.44,.45,2.86);b(trim,0,y+.97,z,12.48,.16,2.84);}
+   else{
+     const y=f1?7.53:9.66,z=f1?15.96:13.12;
+     for(let x of [-3.6,3.6])b('steel',x,y-.81,z,.36,1.57,.79);
+     b('carbon',0,y+.61,z,12.44,.45,2.86);b(trim,0,y+.97,z,12.48,.16,2.84);
+   }
    let sport=stock();
    function wheels(front){
      if(heli){
@@ -291,24 +313,17 @@ export function expansion(models,box,take,display){
          b('silver',-1.21,0,0,1.39,.64,6.74);b('ruby',-1.22,-3.31,0,1.31,6.65,.65);
          b('steel',-1.56,-.52,0,2.35,1.14,1.2);
        }
-     }else for(let s of [-1,1]){
-       let x=(f1?5.15:6.16)*s,r=radius,w=f1?2.71:2.44;
-       for(let angle of [0,45]){
-         for(let [c,f,q] of [['ink',1,w],['carbon',.88,w+.08],[trim,.7,w+.13],['graphite',.58,w+.21]]){
-           b(c,x,-r*f,0,q,2*r*f,.83*r*f);
-           b(c,x,-.415*r*f,0,q,.83*r*f,2*r*f);
-           if(angle)for(let e of box.last(2))e.rotation={axis:'x',angle,origin:[8,8,8]};
-         }
-       }
-       b('silver',x,-.21,0,w+.28,.42,r);b('silver',x,-r*.52,0,w+.28,r*1.04,.42);
-       b('edge',x,-.51,0,w+.37,1.02,1);b(trim,x,-.29,0,w+.41,.58,.58);
-     }
+     }else return (front?donor.front:donor.rear).elements;
      return stock();
    }
    const a=wheels(true),r=wheels(false);
-   const all=heli?[...shift(a,16.6,0),...shift(r,1.55/.15,2.48/.15)]:[...shift(a,radius,-axle),...shift(r,radius,axle)];
+   const all=heli?[...shift(a,16.6,0),...shift(r,1.55/.15,2.48/.15)]:[...shift(a,donor.front.y,donor.front.z),...shift(r,donor.rear.y,donor.rear.z)];
    function car(elements){
-      let m=mesh(elements,heli?.305:.37,heli?-2.64:f1?-1.42:-2.57,heli?.153:.182,32);
+      let m=mesh(elements,heli?.305:.37,heli?-2.64:f1?-1.42:-2.05,heli?.153:.182,32);
+      if(!heli){
+        m.textures.body='minetopia:item/garage/'+id+'_body';
+        m.textures.tyre='minetopia:item/garage/'+id+'_tyre';
+      }
       for(let hand of ['lefthand','righthand']){
          m.display['firstperson_'+hand]=display([9,37,5],[-1.54,heli?1.77:f1?2.55:2.07,-3.6],heli?.144:.168);
          m.display['thirdperson_'+hand]=display([72,55,0],[0,1.1,.82],heli?.13:.158);

@@ -83,7 +83,7 @@ final class PlotTravel {
          throw new IllegalArgumentException("You cannot travel right now.");
       var w=Bukkit.getWorld(plot.bounds.world());
       if(w==null || !plugin.active(w))throw new IllegalArgumentException("This city is offline.");
-      boolean inside=plot.vacant() || plot.allows(p.getUniqueId()) || p.hasPermission("minetopia.bypass");
+      boolean inside=plot.vacant() || plot.allows(p.getUniqueId()) || nl.minetopia.plot.Plots.bypasses(p);
       for(int[] xz:columns(plot.bounds,inside)){
          Location dest=safe(w,plot,xz[0],xz[1],inside);
          if(dest==null)continue;

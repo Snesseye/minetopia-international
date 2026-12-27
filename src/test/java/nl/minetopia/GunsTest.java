@@ -11,6 +11,40 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class GunsTest {
+   @Test void onlyMarkedWeaponsDealCityDamage(){
+      assertTrue(Guns.scoped("marksman"));assertTrue(Guns.scoped("carbine"));
+      assertFalse(Guns.scoped("pistol"));assertFalse(Guns.scoped("smg"));
+      var plugin=mock(MinetopiaPlugin.class);
+      var w=mock(World.class);
+      when(plugin.active(w)).thenReturn(true);
+      var cfg=new YamlConfiguration();
+      when(plugin.getConfig()).thenReturn(cfg);
+      var gun=new Guns(plugin);
+      var event=mock(org.bukkit.event.entity.EntityDamageByEntityEvent.class);
+      var p=mock(Player.class);var target=mock(Player.class);
+      var inv=mock(org.bukkit.inventory.PlayerInventory.class);
+      var tool=mock(org.bukkit.inventory.ItemStack.class);
+      when(p.getInventory()).thenReturn(inv);when(inv.getItemInMainHand()).thenReturn(tool);
+      when(event.getEntity()).thenReturn(target);when(target.getWorld()).thenReturn(w);
+      when(event.getCause()).thenReturn(org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK);
+      when(event.getDamager()).thenReturn(p);
+      when(tool.getType()).thenReturn(Material.IRON_SWORD);
+      gun.combat(event);verify(event).setCancelled(true);
+      var meta=mock(org.bukkit.inventory.meta.ItemMeta.class);
+      var pdc=mock(PersistentDataContainer.class);
+      when(tool.hasItemMeta()).thenReturn(true);when(tool.getItemMeta()).thenReturn(meta);
+      when(meta.getPersistentDataContainer()).thenReturn(pdc);
+      for(String id:java.util.List.of("knife","combat_knife","baton")){
+         clearInvocations(event);
+         when(tool.getType()).thenReturn(id.equals("baton")?Material.STONE_SWORD:Material.IRON_SWORD);
+         when(pdc.getOrDefault(Gear.key("gear"),PersistentDataType.STRING,"")).thenReturn(id);
+         gun.combat(event);verify(event,never()).setCancelled(true);
+      }
+      var arrow=mock(Arrow.class);when(arrow.getShooter()).thenReturn(p);when(event.getDamager()).thenReturn(arrow);
+      gun.combat(event);verify(event).setCancelled(true);
+      cfg.set("protection.weapon-only-pvp",false);
+      clearInvocations(event);gun.combat(event);verify(event,never()).setCancelled(true);
+   }
    @Test void wearAndAmmunitionAreIndependent() {
       var gun=new Guns.State(2,12,1,250,5);
       var used=gun.shot();

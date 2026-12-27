@@ -147,6 +147,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void breakBlock(BlockBreakEvent var1) {
+      if (Regrowth.mineable(plugin,var1.getPlayer(),var1.getBlock()))return;
       if (Regrowth.publicPlant(plugin, var1.getPlayer(), var1.getBlock())) {
          var1.setDropItems(false);
          var1.setExpToDrop(0);
@@ -211,7 +212,7 @@ public final class Protection implements Listener {
          // The device handler cancels ordinary use. Never undo another plugin's denial.
          return;
       }
-      if (event.getAction() == Action.LEFT_CLICK_BLOCK && Regrowth.publicPlant(plugin, player, block)) return;
+      if (event.getAction() == Action.LEFT_CLICK_BLOCK && (Regrowth.publicPlant(plugin, player, block) || Regrowth.mineable(plugin,player,block))) return;
       if (plugin.plots().allowed(player, here)) return;
       boolean street = plugin.plots().at(here) == null;
       if(street && plugin.getConfig().getBoolean("protection.public-controls",true)){
@@ -547,6 +548,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void grow(StructureGrowEvent var1) {
+      if(var1.getPlayer()!=null && Plots.bypasses(var1.getPlayer()))return;
       var1.getBlocks()
          .removeIf(
             var2 -> this.plugin.plots().boundary(var1.getLocation(), var2.getLocation())
@@ -559,6 +561,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void fertilize(BlockFertilizeEvent var1) {
+      if(var1.getPlayer()!=null && Plots.bypasses(var1.getPlayer()))return;
       var1.getBlocks()
          .removeIf(
             var2 -> this.plugin.plots().boundary(var1.getBlock().getLocation(), var2.getLocation())

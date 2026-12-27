@@ -94,7 +94,7 @@ for(let i=0;i<w*h;i++)buf.set([25,36,49,255],i*4);
 for(let [id,x,y,k,yaw] of [
  ['atlas',258,242,14,133],['summit',750,242,14,225],['formula',1262,232,15,134],
  ['falcon',370,576,14,137],['rescue',1134,576,14,225],
- ['red_sandstone_stairs',173,777,14,26],['purpur_stairs',487,778,14,35],['lucky_kit',783,912,13,157],['lucky_bag',1073,780,16,152],['compact_ammo',1360,780,13,155],
- ['smg',254,1090,17,161],['marksman',750,1090,17,162],['knife',1155,1087,15,151],['baton',1377,1089,15,155]
+ ['red_sandstone_stairs',173,777,14,26],['purpur_stairs',487,708,23,35],['lucky_kit',783,912,13,157],['lucky_bag',1073,780,16,152],['compact_ammo',1360,780,13,155],
+ ['smg',254,1090,17,161],['marksman',750,1090,17,162],['knife',1091,1087,15,151],['combat_knife',1254,1087,15,151],['baton',1421,1089,15,155]
 ])render(id,x,y,k,yaw,0,18);
 fs.writeFileSync('../target/Minetopia-Expansion.png',png(w,h,buf));

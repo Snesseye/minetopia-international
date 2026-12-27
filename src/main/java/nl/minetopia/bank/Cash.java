@@ -37,8 +37,17 @@ public final class Cash {
       list.set("COAL_BLOCK",1);list.set("COPPER_BLOCK",50);list.set("LAPIS_BLOCK",5000);
    }
 
+   public static void addThousand(ConfigurationSection cfg){
+      var list=cfg.getConfigurationSection("bank.denominations");
+      if(list==null || list.getKeys(false).size()!=7)return;
+      var original=Map.of("COAL_BLOCK",1,"COPPER_BLOCK",50,"IRON_BLOCK",100,"GOLD_BLOCK",500,
+         "DIAMOND_BLOCK",2500,"LAPIS_BLOCK",5000,"EMERALD_BLOCK",10000);
+      if(original.entrySet().stream().allMatch(e->list.contains(e.getKey(),true) && list.getLong(e.getKey())==e.getValue()))
+         list.set("REDSTONE_BLOCK",1000);
+   }
+
    public static ItemStack art(ItemStack stack,long value){
-      if(Set.of(1L,50L,100L,500L,2500L,5000L,10000L).contains(value))
+      if(Set.of(1L,50L,100L,500L,1000L,2500L,5000L,10000L).contains(value))
          return nl.minetopia.Gear.model(stack,"note_"+value);
       return stack;
    }
@@ -65,12 +74,12 @@ public final class Cash {
          values.put(material, value);
       }
 
-      if (!values.isEmpty() && values.size() <= 7) {
+      if (!values.isEmpty() && values.size() <= 8) {
          var sorted=new LinkedHashMap<Material,Long>();
          values.entrySet().stream().sorted(Map.Entry.comparingByValue()).forEach(e->sorted.put(e.getKey(),e.getValue()));
          return sorted;
       } else {
-         throw new IllegalArgumentException("Configure between 1 and 7 cash denominations.");
+         throw new IllegalArgumentException("Configure between 1 and 8 cash denominations.");
       }
    }
 
@@ -90,12 +99,17 @@ public final class Cash {
    }
 
    public ItemStack item(Material material, int count) {
+      return item(material,count,null);
+   }
+
+   private ItemStack item(Material material,int count,String city) {
       Long value = this.values.get(material);
       if (value == null) {
          throw new IllegalArgumentException("Unknown cash denomination.");
       } else {
          ItemStack item = Style.item(
-            material, "&a&l" + Style.money(value), "&7Minetopia • Treasury issue", "&fDeposit at a city ATM", "&8Official currency · Keep safe"
+            material, "&a&l" + Style.money(value), "&fCertified Minetopia money",
+            "&7Issued by &f"+(city==null?"Minetopia Treasury":city+" City Bank"), "&7Accepted at every city ATM"
          );
          ItemMeta meta = item.getItemMeta();
          meta.getPersistentDataContainer().set(this.key, PersistentDataType.LONG, value);
@@ -110,6 +124,10 @@ public final class Cash {
    }
 
    public ItemStack[] plan(ItemStack[] current, Material material, int amount, boolean deposit) {
+      return plan(current,material,amount,deposit,null);
+   }
+
+   ItemStack[] plan(ItemStack[] current, Material material, int amount, boolean deposit, String city) {
       if (amount >= 1 && amount <= 64) {
          ItemStack[] result = copy(current);
          int remaining = amount;
@@ -130,7 +148,7 @@ public final class Cash {
                throw new IllegalArgumentException("You do not have enough of this note.");
             }
          } else {
-            ItemStack token = this.item(material, 1);
+            ItemStack token = this.item(material, 1,city);
 
             for (ItemStack stack : result) {
                if (stack != null && stack.isSimilar(token) && remaining > 0) {
@@ -143,7 +161,8 @@ public final class Cash {
             for (int ix = 0; ix < result.length && remaining > 0; ix++) {
                if (result[ix] == null || Set.of(Material.AIR, Material.CAVE_AIR, Material.VOID_AIR).contains(result[ix].getType())) {
                   int put = Math.min(remaining, token.getMaxStackSize());
-                  result[ix] = this.item(material, put);
+                  result[ix] = token.clone();
+                  result[ix].setAmount(put);
                   remaining -= put;
                }
             }

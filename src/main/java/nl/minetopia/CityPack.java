@@ -8,8 +8,8 @@ import org.bukkit.event.player.*;
 
 /** Push a pinned overlay above other packs without clearing the player's stack. */
 public final class CityPack implements Listener {
-   static final String URL="https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/08d79c4144b70402e0bb97d2a85f66bcd6d61a20/Minetopia-1.9.0-Overlay-1.21-26.4.zip";
-   static final String SHA1="59fdb4a8fa140968157e98076467020b2847bcfa";
+   static final String URL="https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/813218d7047aa9392fad245bee11438346d863dc/Minetopia-1.9.1-Overlay-1.21-26.4.zip";
+   static final String SHA1="07ce0c3041ef8a77265ca2ff4cca70a07956f701";
    static final UUID ID=UUID.fromString("5402052f-0989-4efe-a891-7959e10dd91f");
    private final MinetopiaPlugin plugin;
    private final Map<UUID,Player> pending=new HashMap<>();

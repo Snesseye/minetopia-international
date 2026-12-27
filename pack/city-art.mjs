@@ -34,15 +34,15 @@ export function cityArt(models,assets,png,display){
  }
  for(const [amount,ink,mid,light] of [
    ['1','174135','51a86b','c8f494'],['50','773517','e79030','ffe291'],['100','365578','6e9ade','cef6ff'],
-   ['500','52236a','a060c7','f3cdff'],['2500','7b2843','da5271','ffcfac'],['5000','0b505f','239ca0','a1ffe3'],
+   ['500','52236a','a060c7','f3cdff'],['1000','213260','5472c9','d3eeff'],['2500','7b2843','da5271','ffcfac'],['5000','0b505f','239ca0','a1ffe3'],
    ['10000','71410d','cf8b19','fff9a4']]){
    const img=canvas(64,32),{rect:r,letter}=img;
    r(0,0,64,32,ink);r(1,1,62,30,light);r(2,2,60,28,mid);
    for(let i=3;i<61;i+=4){r(i,3,2,1,light);r(i,28,2,1,ink);}
    for(let y=5;y<28;y++)for(let x=3;x<61;x++)if((x+y*2)%7===0)r(x,y,1,1,light);
-   const scale=amount.length<=3?4:3;
+   const scale=amount.length<=3?4:amount.length===4?3:2;
    const width=(amount.length*4-1)*scale;
-   let x=Math.floor((64-width)/2),y=amount.length<=3?6:8;
+   let x=Math.floor((64-width)/2),y=Math.floor((32-scale*5)/2);
    if(amount.length<4){
      x+=6;
      for(let i=-6;i<=6;i++){let q=Math.min(6,10-Math.abs(i));r(9-q,15+i,2*q+1,1,ink);}
@@ -53,8 +53,28 @@ export function cityArt(models,assets,png,display){
      letter(c,x,y+1,scale,mid);letter(c,x,y,scale,ink);x+=4*scale;
    }
    for(let xx of [2,59])for(let yy of [2,27])r(xx,yy,3,3,ink);
-   save('note_'+amount,img,true);
+   const id='note_'+amount;
+   save(id,img,true);
+   for(const [suffix,depth] of [['_fold',1.25],['_bundle',3.65]]){
+     const m=structuredClone(models[id]);
+     m.textures.edge='minetopia:item/bundle_edge';
+     const lo=8-depth/2,hi=8+depth/2;
+     const slab=m.elements[0];
+     slab.from[2]=lo;slab.to[2]=hi;
+     for(const side of ['east','west','up','down'])slab.faces[side]={texture:'#edge',uv:side==='up'||side==='down'?[0,0,16,10]:[0,0,10,16]};
+     const strap={from:[.82,3.86,lo-.11],to:[1.85,12.14,hi+.11],faces:{}};
+     for(const side of Object.keys(slab.faces))strap.faces[side]={texture:'#edge',uv:[11,0,16,16]};
+     m.elements.push(strap);
+     m.display.gui=display([22,-12,-6],[0,0,0],.92);
+     m.gui_light='side';
+     models[id+suffix]=m;
+   }
  }
+ const edge=canvas(16,16);
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++)
+   edge.rect(x,y,1,1,x>=11?['91451a','ec9032','ffd27a','ffb342','b1531d'][x-11]:
+     y>=10?(x%2?'f6e8c1':'b6b28f'):(y%2?'d4d7b8':'ffffdc'));
+ assets['assets/minetopia/textures/item/bundle_edge.png']=png(16,16,edge.data);
  for(let bank of [true,false]){
    const img=canvas(128,64),{rect:r,letter}=img;
    const border=bank?'102e3e':'332145',shadow=bank?'18575c':'7c3724',glow=bank?'87f7de':'fff281';

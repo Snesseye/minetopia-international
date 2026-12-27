@@ -96,3 +96,59 @@ for key,path in parts.items():
     els=read(('carparts2.0/'+path).replace('carparts2.0/../',''),tex)
     emit(key,els,tex)
 
+# The addon stores paint masks as duplicates of the entire body. Collapse
+# identical UV shells before the JS pack builder bakes each paint finish.
+for key,body,wheels in [
+    ('touring','urusnew/urusmodelnew_base','urusnew/urusmodelnew_wheels'),
+    ('single','f1_2023/f1_2023_base_base','f1_2023/f1_2023_weels_base')]:
+    formula=key=='single'
+    scale=.74 if formula else .82
+    origin=[8,-.14,9.25] if formula else [8,.617,7.83]
+    direction=-1 if formula else 1
+    def shell(source,layer):
+        tex={}
+        pieces=read('vehicles_nbt/'+source,tex)
+        out=[]
+        seen=set()
+        for index,e in enumerate(pieces):
+            signature=json.dumps([e['from'],e['to'],e.get('rotation'),[v['uv'] for v in e['faces'].values()]])
+            if signature in seen:continue
+            seen.add(signature)
+            if not formula and layer=='body' and index in [28,30]:continue # replace paired backs with central driver's seat
+            steering=not formula and layer=='body' and index in [121,122]
+            for pt in [e['from'],e['to']]+([e['rotation']['origin']] if 'rotation' in e else []):
+                if steering:pt[0]+=3.2;pt[1]-=.72
+                pt[:]=[round(8+(p-origin[i])*scale*(1 if i==1 else direction),5) for i,p in enumerate(pt)]
+            if formula:
+                for i in [0,2]:e['from'][i],e['to'][i]=e['to'][i],e['from'][i]
+                if 'rotation' in e and e['rotation']['axis']!='y':e['rotation']['angle']*=-1
+            faces={}
+            for face,value in e['faces'].items():
+                axis={'east':0,'west':0,'up':1,'down':1,'north':2,'south':2}[face]
+                if any(e['from'][i]==e['to'][i] for i in range(3) if i!=axis):continue
+                if formula:
+                    if axis==1:value['rotation']=(value.get('rotation',0)+180)%360
+                    else:face={'east':'west','west':'east','north':'south','south':'north'}[face]
+                value.pop('tintindex',None)
+                value['texture']='#'+layer
+                uv=value['uv']
+                for i in range(2):
+                    if uv[i]==uv[i+2]:uv[i+2]+=.001 if uv[i]<16 else -.001
+                faces[face]=value
+            if faces:
+                e['faces']=faces
+                out.append(e)
+        return out
+    frame=shell(body,'body')
+    tyres=shell(wheels,'tyre')
+    doc={'frame':frame}
+    for front in (True,False):
+        es=[copy.deepcopy(e) for e in tyres if (sum(p[2] for p in corners([e]))/8<8)==front]
+        lo,hi=limits(es)
+        y,z=[(lo[i]+hi[i])/2-8 for i in [1,2]]
+        for e in es:
+            for pt in [e['from'],e['to']]+([e['rotation']['origin']] if 'rotation' in e else []):
+                pt[1]=round(pt[1]-y,5);pt[2]=round(pt[2]-z,5)
+        doc['front' if front else 'rear']={'elements':es,'y':y,'z':z}
+        print(key,front,'offsets',round(y*.15,5),round(z*.15,5))
+    (dest/(key+'.json')).write_text(json.dumps(doc,separators=(',',':'))+'\n')

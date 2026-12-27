@@ -231,10 +231,10 @@ public final class Security implements Listener {
    @EventHandler public void damage(EntityDamageEvent e){if(targets.containsKey(e.getEntity().getUniqueId()))e.setCancelled(true);}
    @EventHandler public void hang(HangingBreakEvent e){if(targets.containsKey(e.getEntity().getUniqueId()))e.setCancelled(true);}
    @EventHandler(ignoreCancelled=true) public void block(BlockPlaceEvent e){
-      if(devices.values().stream().anyMatch(d->d.occupies(e.getBlockPlaced())))e.setCancelled(true);
+      if(!nl.minetopia.plot.Plots.bypasses(e.getPlayer()) && devices.values().stream().anyMatch(d->d.occupies(e.getBlockPlaced())))e.setCancelled(true);
    }
    @EventHandler(ignoreCancelled=true) public void support(BlockBreakEvent e){
-      if(devices.values().stream().anyMatch(d->d.occupies(e.getBlock()))){
+      if(!nl.minetopia.plot.Plots.bypasses(e.getPlayer()) && devices.values().stream().anyMatch(d->d.occupies(e.getBlock()))){
          e.setCancelled(true);plugin.tell(e.getPlayer(),"&7Pack the security device first.");
       }
    }

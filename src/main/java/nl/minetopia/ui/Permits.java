@@ -326,10 +326,13 @@ public final class Permits implements Listener,TabExecutor {
       catch(RuntimeException ex){plugin.report(p,ex);}
       return true;
    }
+   public List<String> templates(Player p){
+      return Arrays.stream(Form.values()).filter(f->allows(p,f)).map(f->f.name().toLowerCase(Locale.ROOT)).toList();
+   }
    @Override public List<String> onTabComplete(CommandSender sender,Command cmd,String label,String[] args){
       if(!(sender instanceof Player p) || args.length!=1)return List.of();
       var list=new ArrayList<>(List.of("check","sign"));
-      for(Form form:Form.values())if(allows(p,form))list.add(form.name().toLowerCase(Locale.ROOT));
+      list.addAll(templates(p));
       return list.stream().filter(s->s.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
    }
 }

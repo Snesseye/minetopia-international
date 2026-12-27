@@ -27,12 +27,65 @@ public final class Regrowth implements Listener {
 
    public Regrowth(MinetopiaPlugin plugin) { this.plugin = plugin; }
 
+   static Material yieldFor(Material ore){
+      return switch(ore){
+         case COAL_ORE,DEEPSLATE_COAL_ORE -> Material.COAL;
+         case COPPER_ORE,DEEPSLATE_COPPER_ORE -> Material.RAW_COPPER;
+         case IRON_ORE,DEEPSLATE_IRON_ORE -> Material.RAW_IRON;
+         case GOLD_ORE,DEEPSLATE_GOLD_ORE -> Material.RAW_GOLD;
+         case DIAMOND_ORE,DEEPSLATE_DIAMOND_ORE -> Material.DIAMOND;
+         case REDSTONE_ORE,DEEPSLATE_REDSTONE_ORE -> Material.REDSTONE;
+         case LAPIS_ORE,DEEPSLATE_LAPIS_ORE -> Material.LAPIS_LAZULI;
+         case EMERALD_ORE,DEEPSLATE_EMERALD_ORE -> Material.EMERALD;
+         case NETHER_QUARTZ_ORE -> Material.QUARTZ;
+         case NETHER_GOLD_ORE -> Material.GOLD_NUGGET;
+         case ANCIENT_DEBRIS -> Material.ANCIENT_DEBRIS;
+         default -> null;
+      };
+   }
+   static boolean mineable(MinetopiaPlugin plugin,Player p,Block b){
+      return yieldFor(b.getType())!=null && p.getGameMode()==GameMode.SURVIVAL
+         && plugin.active(b.getWorld()) && plugin.getConfig().getBoolean("protection.public-mining",true)
+         && plugin.plots().at(b.getLocation())==null && !(p.isSneaking() && Plots.bypasses(p))
+         && p.getInventory().getItemInMainHand().getType().name().endsWith("_PICKAXE");
+   }
+   @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
+   public void mine(BlockBreakEvent e){
+      var b=e.getBlock();var p=e.getPlayer();
+      if(!mineable(plugin,p,b))return;
+      e.setCancelled(true);
+      var inv=p.getInventory();
+      var pick=inv.getItemInMainHand();
+      if(!b.isPreferredTool(pick)){
+         plugin.tell(p,"&7This ore needs a stronger pickaxe.");return;
+      }
+      var reward=new org.bukkit.inventory.ItemStack(yieldFor(b.getType()));
+      var before=b.getBlockData().clone();
+      var delay=plugin.getConfig().getInt("protection.ore-respawn-seconds",6);
+      if(!inv.addItem(reward).isEmpty()){
+         plugin.tell(p,"&7Make space for the ore in your inventory.");return;
+      }
+      b.setType(Material.BEDROCK,false);
+      schedule(new Job(Map.of(b.getLocation(),before),System.currentTimeMillis()+1000L*delay),20L*delay);
+      p.giveExp(plugin.getConfig().getInt("protection.ore-xp",3));
+      p.playSound(b.getLocation(),Sound.BLOCK_STONE_BREAK,.7f,1.1f);
+      if(pick.getItemMeta() instanceof org.bukkit.inventory.meta.Damageable meta && !meta.isUnbreakable()
+            && java.util.concurrent.ThreadLocalRandom.current().nextInt(1+pick.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.UNBREAKING))==0){
+         int max=meta.hasMaxDamage()?meta.getMaxDamage():pick.getType().getMaxDurability();
+         if(meta.getDamage()+1>=max){
+            inv.setItemInMainHand(null);p.playSound(p.getLocation(),Sound.ENTITY_ITEM_BREAK,.8f,1);
+         }else{
+            meta.setDamage(meta.getDamage()+1);pick.setItemMeta(meta);inv.setItemInMainHand(pick);
+         }
+      }
+   }
+
    static boolean plant(Material m) {
       return m == Material.SHORT_GRASS || m == Material.TALL_GRASS || m.name().endsWith("_LEAVES");
    }
 
    static boolean publicPlant(MinetopiaPlugin plugin, Player p, Block b) {
-      if (!plant(b.getType()) || !plugin.active(b.getWorld()) || p.hasPermission("minetopia.bypass") || plugin.staffMenu().building(p)
+      if (!plant(b.getType()) || !plugin.active(b.getWorld()) || nl.minetopia.plot.Plots.bypasses(p)
          || plugin.plots().at(b.getLocation()) != null) return false;
       if (b.getType() == Material.TALL_GRASS && b.getBlockData() instanceof Bisected data) {
          return plugin.plots().at(b.getRelative(data.getHalf() == Bisected.Half.TOP ? BlockFace.DOWN : BlockFace.UP).getLocation()) == null;
@@ -99,12 +152,18 @@ public final class Regrowth implements Listener {
       Location first = job.blocks.keySet().iterator().next();
       if (pending.get(first) != job) return;
       World world = first.getWorld();
-      if (!plugin.active(world)) { invalidate(first); return; }
+      BlockData original=job.blocks.get(first);
+      boolean ore=yieldFor(original.getMaterial())!=null;
+      if (!ore && !plugin.active(world)) { invalidate(first); return; }
       if (!world.isChunkLoaded(first.getBlockX() >> 4, first.getBlockZ() >> 4)) {
          unloaded.add(job);
          return;
       }
       invalidate(first);
+      if(ore){
+         if(first.getBlock().getType()==Material.BEDROCK)first.getBlock().setBlockData(original,false);
+         return;
+      }
       for (var entry : job.blocks.entrySet()) {
          Location at = entry.getKey();
          Material current = at.getBlock().getType();
@@ -155,7 +214,7 @@ public final class Regrowth implements Listener {
             Map<Location,BlockData> blocks = new LinkedHashMap<>();
             for (int i=5;i<fields.length;i++) {
                BlockData data = Bukkit.createBlockData(fields[i]);
-               if (!plant(data.getMaterial()) || i>6) throw new IllegalArgumentException();
+               if ((!plant(data.getMaterial()) && !(fields.length==6 && yieldFor(data.getMaterial())!=null)) || i>6) throw new IllegalArgumentException();
                blocks.put(new Location(world,x,y++,z),data);
             }
             if (!blocks.isEmpty()) schedule(new Job(blocks,due),Math.max(1,(due-System.currentTimeMillis())/50));

@@ -417,6 +417,24 @@ for(const id of Object.keys(models)) {
  if(car){
    const [length,gap,y,sy]=car;
    m.textures.trim='minetopia:item/garage/trim';
+   // City registration plates are fixed to the bumper, clear of the wheel pivots.
+   const [fy,ry,rz]={
+     mustang:[10.86,10.48,22.94],ram:[11.48,11.58,24.19],
+     corvette:[10.49,10.92,21.14],compact:[9.76,10.41,19.54]
+   }[key];
+   for(const sign of [-1,1]){
+     const z=sign<0?8-length/.30:rz,y=sign<0?fy:ry;
+     function plate(c,x,dy,w,h,t){
+       box(c,8+x,y+dy,sign<0?z-t:z-.18,w,h,t+.18);
+       const e=parts.pop();
+       for(const f of Object.values(e.faces))f.texture='#trim';
+       m.elements.push(e);
+     }
+     plate('carbon',-1.82,-.56,3.64,1.12,.09);
+     plate('gold',-1.73,-.47,3.46,.94,.13);
+     plate('ocean',sign<0?1.39:-1.73,-.47,.34,.94,.16);
+     for(const x of [-1.12,-.78,-.24,.1,.63,.97])plate('ink',x,-.24,.2,.48,.175);
+   }
    for(const side of key==='compact'?[1]:[-1,1]){
      const cx=8+side*gap*16/2.4,cy=8+y*16/sy,cz=8+(length/2+.033)*16/2.4;
      const pipe=(w,h,back,front,color)=>{
@@ -663,7 +681,7 @@ for(const [id,base] of Object.entries(extra)){
   for(const [id,machine] of Object.entries(machines)){
     const variants={};
     for(const [face,y] of Object.entries({north:0,east:90,south:180,west:270}))
-      variants['facing='+face]={model:'minetopia:block/'+id,y};
+      variants['facing='+face]={model:'minetopia:block/'+id,y:id==='red_sandstone_stairs'?(y+90)%360:y};
     put('assets/minecraft/blockstates/'+id+'.json',{variants});
     put('assets/minetopia/models/block/'+id+'.json',{textures:{skin:'minetopia:block/bin',particle:'minetopia:block/bin'},elements:machine.elements});
     put('assets/minetopia/models/item/'+id+'.json',machine);
@@ -681,19 +699,45 @@ for(const [id,base] of Object.entries(extra)){
   put('legacy/assets/minecraft/models/item/dropper.json',{parent:'minetopia:item/trashcan'});
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.9.0 • City services • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.9.1 • City services • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });
   put('assets/minetopia/textures/item/palette.png',vehicleMaterial(images));
   put('assets/minetopia/textures/item/garage/trim.png',vehicleMaterial(images));
+  // Bake the supplied CIT paint masks once, avoiding coplanar faces on displays.
+  for(const [id,body,tyre] of [['atlas','319778','f8bd56'],['summit','3596eb','d4e5ef'],['formula','ff3c26','ffcf3d']]){
+    for(const [part,tint] of [['body',body],['tyre',tyre]]){
+      const src=id==='formula'?'f1_2023_'+(part==='body'?'base':'weels')+'_base':'urusmodelnewtexture_'+(part==='body'?'base':'wheels');
+      const read=s=>PNG.sync.read(fs.readFileSync('garage/'+src+s+'.png'));
+      const paint=read('_color'),detail=read('_non_color'),rgb=Buffer.from(tint,'hex');
+      if(detail.width!==paint.width||detail.height!==paint.height)throw Error(src);
+      for(let i=0;i<paint.data.length;i+=4){
+        if(paint.data[i+3]){
+          for(let c=0;c<3;c++)detail.data[i+c]=Math.min(255,Math.round(paint.data[i+c]*rgb[c]/213));
+          detail.data[i+3]=255;
+        }
+      }
+      put('assets/minetopia/textures/item/garage/'+id+'_'+part+'.png',vehicleMaterial(PNG.sync.write(detail)));
+    }
+  }
   for(const file of fs.readdirSync('garage').filter(s=>s.endsWith('.png'))) {
+    if(/^(f1_2023_|urusmodelnewtexture_)/.test(file))continue;
     const bytes=fs.readFileSync('garage/'+file);
     put('assets/minetopia/textures/item/garage/'+file,/^(ford_|corvette_|dodge_|eend)/.test(file)?vehicleMaterial(bytes):bytes);
   }
   for(const id of ids.filter(Boolean)){
     put('assets/minetopia/models/item/'+id+'.json',models[id]);
-    put('assets/minetopia/items/'+id+'.json',{model:{type:'minecraft:model',model:'minetopia:item/'+id}});
+    const direct=name=>({type:'minecraft:model',model:'minetopia:item/'+name});
+    let model=direct(id);
+    if(id.startsWith('note_')){
+      const entries=[[8,'_fold'],[32,'_bundle']].map(([threshold,suffix])=>{
+        put('assets/minetopia/models/item/'+id+suffix+'.json',models[id+suffix]);
+        return {threshold,model:direct(id+suffix)};
+      });
+      model={type:'minecraft:range_dispatch',property:'minecraft:count',normalize:false,fallback:model,entries};
+    }
+    put('assets/minetopia/items/'+id+'.json',{model});
   }
   for(const base of new Set(bases)){
     const vanilla=base.endsWith('_block')?{parent:'minecraft:block/'+base}:base==='piston'?{parent:'minecraft:block/piston_inventory'}:base==='brown_shulker_box'?{parent:'minecraft:item/template_shulker_box',textures:{particle:'minecraft:block/brown_shulker_box'}}:

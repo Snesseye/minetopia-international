@@ -25,7 +25,7 @@ assert re.findall(r'"([a-z0-9_]+)"',declared)==list(extra)
 ids+=list(extra)
 materials+=list(extra.values())
 source = output / 'universal'
-target = output / 'Minetopia-1.9.0-Overlay-1.21-26.4.zip'
+target = output / 'Minetopia-1.9.1-Overlay-1.21-26.4.zip'
 def data(relative):
     return json.loads((source/relative).read_text(encoding="utf-8-sig"))
 
@@ -51,8 +51,9 @@ for provider in data('assets/minecraft/font/default.json')['providers'][2:]:
     entries.add(assets+'textures/'+provider['file'].split(':')[1])
 providers=data('assets/minecraft/font/default.json')['providers']
 assert providers[1]['advances']=={'\ue600':-1,'\ue601':18,'\ue602':-162}
-assert len(providers)==8
-for row,provider in enumerate(providers[2:]):
+assert len(providers)==9
+assert providers[-1]==dict(type='bitmap',file='minetopia:font/scope.png',height=64,ascent=29,chars=['\ue5a0'])
+for row,provider in enumerate(providers[2:8]):
     assert provider==dict(type='bitmap',file='minetopia:font/menus/blank.png',ascent=-4-18*row,height=18,chars=[chr(0xe610+row)])
 font=providers[0]
 assert font['chars']==[''.join(chr(0xe580+i) for i in range(7))]
@@ -80,7 +81,19 @@ for i,ident in enumerate(ids):
         assert all(f['texture'][1:] in model['textures'] and all(0<=q<=16 for q in f['uv']) for f in part['faces'].values())
     definition = assets+'items/'+ident+'.json'
     entries.add(definition)
-    assert data(definition)['model']=={'type':'minecraft:model','model':'minetopia:item/'+ident}
+    direct={'type':'minecraft:model','model':'minetopia:item/'+ident}
+    expected=direct
+    if ident.startswith('note_'):
+        entries.add(assets+'textures/item/bundle_edge.png')
+        levels=[]
+        for threshold,suffix in [(8,'_fold'),(32,'_bundle')]:
+            path=assets+'models/item/'+ident+suffix+'.json'
+            entries.add(path)
+            bundle=data(path)
+            assert len(bundle['elements'])==2 and bundle['textures']['skin']==model['textures']['skin']
+            levels.append(dict(threshold=threshold,model=dict(direct,model=direct['model']+suffix)))
+        expected=dict(type='minecraft:range_dispatch',property='minecraft:count',normalize=False,fallback=direct,entries=levels)
+    assert data(definition)['model']==expected
     base=materials[i]
     name = 'legacy/assets/minecraft/models/item/'+base+'.json'
     entries.update({name,'legacy/'+assets+'models/item/base_'+base+'.json'})
@@ -100,7 +113,16 @@ for key in ['red_sandstone_stairs','purpur_stairs']:
     item='assets/minecraft/items/'+key+'.json'
     machine_paths.update({state,item})
     entries.update({state,item,assets+'models/block/'+key+'.json',assets+'models/item/'+key+'.json','legacy/assets/minecraft/models/item/'+key+'.json'})
-    assert len(data(state)['variants'])==4
+    assert [data(state)['variants']['facing='+f]['y'] for f in ('north','east','south','west')]==([90,180,270,0] if key=='red_sandstone_stairs' else [0,90,180,270])
+    if key=='purpur_stairs':
+        import math
+        def top(e):
+            y,z=e['to'][1:]
+            if not e.get('rotation'):return y
+            _,oy,oz=e['rotation']['origin']
+            a=math.radians(e['rotation']['angle'])
+            return oy+(y-oy)*math.cos(a)-(z-oz)*math.sin(a)
+        assert max(map(top,data(assets+'models/block/'+key+'.json')['elements']))<=6.5
     assert data(assets+'models/block/'+key+'.json')['elements']==data(assets+'models/item/'+key+'.json')['elements']
 with ZipFile(target,'w',compression=ZIP_DEFLATED,compresslevel=9) as pack:
     for name in sorted(entries):

@@ -13,6 +13,7 @@ import org.bukkit.event.player.*;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.*;
 import static nl.minetopia.Gear.*;
 
 public final class Guns implements Listener {
@@ -31,11 +32,86 @@ public final class Guns implements Listener {
       return switch(id){case "compact_ammo"->"Compact rounds";case "heavy_ammo"->"Heavy rounds";default->"Cartridges";};
    }
    public static ItemStack melee(boolean baton){
-      var stack=model(Style.item(baton?Material.STONE_SWORD:Material.IRON_SWORD,baton?"&9Patrol baton":"&fField knife",
-         baton?"&7Wapenstok • Patrol equipment":"&7Utility blade"),baton?"baton":"knife");
+      var stack=model(Style.item(baton?Material.STONE_SWORD:Material.IRON_SWORD,baton?"&9Patrol baton":"&fSwiss switchblade",
+         baton?"&7Wapenstok • Patrol equipment":"&7Red enamel • Folding blade"),baton?"baton":"knife");
       var meta=stack.getItemMeta();meta.setUnbreakable(true);stack.setItemMeta(meta);return stack;
    }
 
+   public static ItemStack combatKnife(){
+      var stack=model(Style.item(Material.IRON_SWORD,"&6Combat knife","&7Black finish • Guarded grip"),"combat_knife");
+      var meta=stack.getItemMeta();meta.setUnbreakable(true);stack.setItemMeta(meta);return stack;
+   }
+
+   static boolean scoped(String id){return id.equals("marksman") || id.equals("carbine");}
+   static boolean meleeWeapon(String id){return Set.of("knife","combat_knife","baton").contains(id);}
+   private final Map<UUID,Integer> aiming=new HashMap<>();
+   private final Map<UUID,Long> switches=new HashMap<>();
+   private int ticks;
+   private void zoom(Player p){
+      var effect=p.getPotionEffect(PotionEffectType.SLOWNESS);
+      if(effect==null || ownZoom(effect))
+         p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS,14,4,true,false,false));
+   }
+   private static boolean ownZoom(PotionEffect e){
+      return e.getAmplifier()==4 && e.isAmbient() && !e.hasParticles() && !e.hasIcon() && e.getDuration()<=14;
+   }
+   private void endScope(Player p){
+      if(aiming.remove(p.getUniqueId())==null)return;
+      p.resetTitle();
+      var slow=p.getPotionEffect(PotionEffectType.SLOWNESS);
+      if(slow!=null && ownZoom(slow))p.removePotionEffect(PotionEffectType.SLOWNESS);
+   }
+   private boolean toggle(Player p){
+      if(!p.isSneaking() || !plugin.active(p.getWorld()) || p.isDead() || p.getGameMode()==GameMode.SPECTATOR
+         || !plugin.getConfig().getBoolean("guns.enabled",true) || plugin.cuffs().held(p)
+         || !scoped(kind(p.getInventory().getItemInMainHand())))return false;
+      long now=System.currentTimeMillis();
+      var id=p.getUniqueId();
+      if(now-switches.getOrDefault(id,0L)<250)return true;
+      switches.put(id,now);
+      if(aiming.containsKey(id))endScope(p);
+      else{
+         aiming.put(id,p.getInventory().getHeldItemSlot());
+         zoom(p);
+         p.sendTitle("§f\uE5A0","",0,35,0);
+      }
+      p.playSound(p.getLocation(),Sound.ITEM_ARMOR_EQUIP_IRON,.32f,1.8f);
+      return true;
+   }
+   @EventHandler(priority=EventPriority.LOW)
+   public void scope(PlayerInteractEvent e){
+      if(e.getHand()==EquipmentSlot.HAND && (e.getAction()==Action.LEFT_CLICK_AIR || e.getAction()==Action.LEFT_CLICK_BLOCK)
+         && toggle(e.getPlayer()))e.setCancelled(true);
+   }
+   @EventHandler(priority=EventPriority.LOW)
+   public void scopeHit(EntityDamageByEntityEvent e){
+      if(e.getDamager() instanceof Player p && e.getCause()==EntityDamageEvent.DamageCause.ENTITY_ATTACK && toggle(p))e.setCancelled(true);
+   }
+   @EventHandler public void held(PlayerItemHeldEvent e){endScope(e.getPlayer());}
+   @EventHandler public void swap(PlayerSwapHandItemsEvent e){endScope(e.getPlayer());}
+   @EventHandler public void world(PlayerChangedWorldEvent e){endScope(e.getPlayer());}
+   @EventHandler public void died(PlayerDeathEvent e){endScope(e.getEntity());}
+   @EventHandler public void inventory(InventoryOpenEvent e){if(e.getPlayer() instanceof Player p)endScope(p);}
+
+   // Authorize projectile damage at impact, independent of the shooter's current hand.
+   private Snowball impacting;
+   @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
+   public void combat(EntityDamageByEntityEvent e){
+      if(!(e.getEntity() instanceof Player victim) || !plugin.active(victim.getWorld())
+         || !plugin.getConfig().getBoolean("protection.weapon-only-pvp",true))return;
+      Entity direct=e.getDamager();
+      if(direct==impacting)return;
+      if(direct instanceof Player p){
+         var held=p.getInventory().getItemInMainHand();
+         String id=kind(held);
+         if(meleeWeapon(id) && held.getType()==(id.equals("baton")?Material.STONE_SWORD:Material.IRON_SWORD)
+            && e.getCause()==EntityDamageEvent.DamageCause.ENTITY_ATTACK)return;
+         e.setCancelled(true);
+      }else if(direct instanceof Projectile shot && shot.getShooter() instanceof Player
+         || direct instanceof TNTPrimed tnt && tnt.getSource() instanceof Player
+         || direct instanceof Tameable pet && pet.getOwner() instanceof Player
+         || e.getDamageSource().getCausingEntity() instanceof Player)e.setCancelled(true);
+   }
    static void validate(ConfigurationSection c) {
       for (String id : TYPES) {
          bounds(c,id+"-power",0.1,100);
@@ -107,8 +183,12 @@ public final class Guns implements Listener {
       c.set(key("wear"),PersistentDataType.INTEGER,state.wear);
       c.set(key("maximum"),PersistentDataType.INTEGER,state.maximum);
       c.set(POWER,PersistentDataType.DOUBLE,state.power);
-      meta.setLore(List.of(Style.color("&7Power  &f"+state.power),Style.color("&bAmmo  &f"+state.ammo+"/"+state.capacity),
+      var lines=new java.util.ArrayList<>(List.of(Style.color("&7Power  &f"+state.power),Style.color("&bAmmo  &f"+state.ammo+"/"+state.capacity),
          Style.color("&bDurability  &f"+state.wear+"/"+state.maximum),Style.color("&7Supply  &f"+roundName(rounds(kind(stack)))),"",Style.color("&fRight-click &7to fire"),Style.color("&fSneak + right-click &7to reload or repair")));
+      if(scoped(kind(stack)))lines.add(Style.color("&fSneak + punch &7to toggle scope • Unscope to reload"));
+      if(meta.hasEnchantmentGlintOverride() && Boolean.TRUE.equals(meta.getEnchantmentGlintOverride()))
+         lines.add(Style.color("&d✦ &fLucky Bag • Radiant edition"));
+      meta.setLore(lines);
       stack.setItemMeta(meta);
    }
 
@@ -143,7 +223,7 @@ public final class Guns implements Listener {
       ItemStack item=p.getInventory().getItemInMainHand();
       if (item.getAmount()!=1 || !kind(item).equals(id)) return;
       State state=read(item);
-      if (p.isSneaking()) {
+      if (p.isSneaking() && !aiming.containsKey(p.getUniqueId())) {
          if (state.wear<state.maximum && (state.wear==0 || state.ammo==state.capacity)) {
             if (consume(p.getInventory(),"kit",1)==0) { plugin.tell(p,"&7Carry a service kit to repair this gun."); return; }
             state=state.repair();
@@ -200,7 +280,8 @@ public final class Guns implements Listener {
             || target.getGameMode()==GameMode.CREATIVE || target.getGameMode()==GameMode.SPECTATOR) return;
          var team=owner.getScoreboard().getEntryTeam(owner.getName());
          if (team!=null && !team.allowFriendlyFire() && team.hasEntry(target.getName())) return;
-         target.damage(damage,ball);
+         impacting=ball;
+         try{target.damage(damage,ball);}finally{impacting=null;}
       } finally { var mesh=bullets.remove(ball); if(mesh!=null)mesh.remove(); ball.remove(); }
    }
 
@@ -223,6 +304,16 @@ public final class Guns implements Listener {
       mesh.setTransformation(t);
    }
    public void tick(){
+      ticks++;
+      for(var id:List.copyOf(aiming.keySet())){
+         var p=Bukkit.getPlayer(id);
+         if(p==null){aiming.remove(id);continue;}
+         if(p.isDead() || !plugin.active(p.getWorld()) || plugin.cuffs().held(p) || p.getGameMode()==GameMode.SPECTATOR
+            || !plugin.getConfig().getBoolean("guns.enabled",true) || p.getInventory().getHeldItemSlot()!=aiming.get(id)
+            || !scoped(kind(p.getInventory().getItemInMainHand()))){endScope(p);continue;}
+         if(ticks%5==0)zoom(p);
+         if(ticks%20==0)p.sendTitle("§f\uE5A0","",0,35,0);
+      }
       bullets.entrySet().removeIf(pair->{
          Snowball ball=pair.getKey();
          var mesh=pair.getValue();
@@ -235,11 +326,13 @@ public final class Guns implements Listener {
       });
    }
    public void shutdown(){
+      for(var id:List.copyOf(aiming.keySet())){var p=Bukkit.getPlayer(id);if(p!=null)endScope(p);}
+      aiming.clear();switches.clear();
       bullets.forEach((ball,mesh)->{ball.remove();mesh.remove();});
       bullets.clear();
    }
 
-   @EventHandler public void quit(PlayerQuitEvent e) { nextShot.remove(e.getPlayer().getUniqueId()); }
+   @EventHandler public void quit(PlayerQuitEvent e) { endScope(e.getPlayer());switches.remove(e.getPlayer().getUniqueId());nextShot.remove(e.getPlayer().getUniqueId()); }
 
    @EventHandler public void craft(PrepareItemCraftEvent e) {
       for (ItemStack stack : e.getInventory().getMatrix()) {

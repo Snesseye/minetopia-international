@@ -85,8 +85,17 @@ public final class Vending implements Listener {
       for(var m:machines.keySet())if(m.at(b))return m;
       return null;
    }
-   @EventHandler public void protect(BlockBreakEvent e){
-      if(find(e.getBlock())!=null){e.setCancelled(true);if(e.getPlayer().hasPermission("minetopia.staff"))plugin.tell(e.getPlayer(),"&7Sneak-click to pack this machine.");}
+   @EventHandler(ignoreCancelled=true) public void protect(BlockBreakEvent e){
+      if(find(e.getBlock())!=null && !nl.minetopia.plot.Plots.bypasses(e.getPlayer()))e.setCancelled(true);
+   }
+   @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+   public void dismantle(BlockBreakEvent e){
+      var m=find(e.getBlock());
+      if(m==null)return;
+      var world=e.getBlock().getWorld();
+      Bukkit.getScheduler().runTask(plugin,()->{
+         if(!e.isCancelled() && machines.containsKey(m) && e.getBlock().getType()!=Material.BARRIER)remove(world,m);
+      });
    }
    @EventHandler(priority=EventPriority.LOW,ignoreCancelled=true)
    public void use(PlayerInteractEvent e){
@@ -111,7 +120,7 @@ public final class Vending implements Listener {
             || !w.getNearbyEntities(base.getLocation().add(.5,1,.5),.49,.99,.49).isEmpty())
             throw new IllegalArgumentException("Choose two free blocks above a solid floor.");
          if(!plugin.plots().allowed(p,base.getLocation()) || !plugin.plots().allowed(p,base.getRelative(BlockFace.UP).getLocation()))
-            throw new IllegalArgumentException("Enable public building or use a plot with a key.");
+            throw new IllegalArgumentException("You need building access here.");
          int yaw=Math.round((p.getLocation().getYaw()+180)/90)*90;
          m=new Machine(w.getUID(),base.getX(),base.getY(),base.getZ(),yaw);
          var visual=display(m.center(w),item());
@@ -126,14 +135,18 @@ public final class Vending implements Listener {
    private void pack(Player p,Machine m){
       int free=p.getInventory().firstEmpty();
       if(free<0)throw new IllegalArgumentException("Free a slot first.");
-      var stack=item();var display=machines.remove(m);
+      var stack=item();
+      remove(p.getWorld(),m);
+      p.getInventory().setItem(free,stack);
+   }
+   private void remove(World world,Machine m){
+      var display=machines.remove(m);
       try{save();}catch(RuntimeException ex){machines.put(m,display);throw ex;}
       if(display!=null)display.remove();
       for(int y=m.y;y<=m.y+1;y++){
-         var b=p.getWorld().getBlockAt(m.x,y,m.z);
+         var b=world.getBlockAt(m.x,y,m.z);
          if(b.getType()==Material.BARRIER)b.setType(Material.AIR,false);
       }
-      p.getInventory().setItem(free,stack);
    }
    private boolean valid(Player p,Machine m){
       return machines.containsKey(m) && plugin.getConfig().getBoolean("vending.enabled",true) && p.isOnline() && !p.isDead()

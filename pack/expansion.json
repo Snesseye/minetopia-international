@@ -46,5 +46,7 @@
   "note_5000": "lapis_block",
   "note_10000": "emerald_block",
   "bank_board": "paper",
-  "hall_board": "paper"
+  "hall_board": "paper",
+  "note_1000": "redstone_block",
+  "combat_knife": "iron_sword"
 }

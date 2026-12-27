@@ -82,6 +82,21 @@ class RoadTest {
          }
       }
    }
+   @Test void cliffsAllowOverhangThenDropAndLandWithoutTunnelling(){
+      when(world.getBlockAt(anyInt(),eq(64),intThat(z->z>=6))).thenReturn(air);
+      assertTrue(road.clear(p,here,Model.RAM,false));
+      assertFalse(road.clear(p,here,Model.RAM,true));
+      assertEquals(65,road.descent(p.getUniqueId(),false,here.clone().add(0,0,1),Model.RAM,.5));
+      var over=here.clone().add(0,0,4);
+      assertEquals(64.5,road.descent(p.getUniqueId(),false,over,Model.RAM,.5));
+      var slab=mock(Block.class);
+      when(slab.getBoundingBox()).thenReturn(new BoundingBox(0,60,0,16,60.5,16));
+      when(world.getBlockAt(anyInt(),eq(60),anyInt())).thenReturn(slab);
+      over.setY(61.8);
+      assertEquals(60.5,road.descent(p.getUniqueId(),false,over,Model.RAM,1.8));
+      when(plots.at(any())).thenReturn(mock(Plot.class));
+      assertTrue(Double.isNaN(road.descent(p.getUniqueId(),false,over,Model.RAM,1.8)));
+   }
    @Test void respectPrivatePlotsAndUnloadedChunks() {
       var plot=mock(Plot.class);
       when(plots.at(any())).thenReturn(plot);

@@ -119,12 +119,40 @@ class CarsTest {
       assertEquals(stance.y()+Cars.cushion(motor.model()),mount.at.getY(),.0001);
       assertTrue(stance.at(motor.model().front)>=66-.0001);
       assertTrue(stance.at(-motor.model().rear)>=65-.0001);
+      // Continue across the lip at z=45. The ground falls seven blocks.
+      var low=mock(org.bukkit.block.Block.class);
+      when(low.getBoundingBox()).thenReturn(new org.bukkit.util.BoundingBox(20,58,45,60,59,110));
+      when(world.getBlockAt(anyInt(),anyInt(),anyInt())).thenAnswer(call->{
+         int y=call.getArgument(1),z=call.getArgument(2);
+         return z>=45?(y==58?low:air):y==64?road:y==65&&z>=41?curb:air;
+      });
+      when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+      when(world.spawn(any(Location.class),eq(ItemDisplay.class),any(java.util.function.Consumer.class))).thenAnswer(call->{
+         var display=mock(ItemDisplay.class);
+         when(display.isValid()).thenReturn(true);when(display.getUniqueId()).thenReturn(UUID.randomUUID());
+         when(display.getVehicle()).thenReturn(seat);return display;
+      });
+      when(world.spawn(any(Location.class),eq(Interaction.class),any(java.util.function.Consumer.class))).thenAnswer(call->{
+         var hit=mock(Interaction.class);
+         when(hit.isValid()).thenReturn(true);when(hit.getUniqueId()).thenReturn(UUID.randomUUID());return hit;
+      });
+      boolean inAir=false;
+      try(var api=mockStatic(Bukkit.class)){
+         api.when(()->Bukkit.getPlayer(owner)).thenReturn(player);
+         for(int i=0;i<42;i++){
+            cars.tick();
+            if(mount.at.getY()<64 && mount.at.getY()>60)inAir=true;
+         }
+      }
+      assertTrue(inAir);
+      assertTrue(mount.at.getZ()>49);
+      assertEquals(59+Cars.cushion(motor.model()),mount.at.getY(),.001);
       verify(seat,times(1)).eject(); // restore only
       var capture=org.mockito.ArgumentCaptor.forClass(String.class);
       verify(data,atLeast(2)).set(eq(Gear.key("vehicle")),eq(STRING),capture.capture());
       assertTrue(Motor.decode(capture.getValue()).fuel()<5*Motor.LITRE);
       verify(world).playSound(any(Location.class),eq("minetopia:engine.start"),any(SoundCategory.class),floatThat(v->v>0 && v<.09f),anyFloat());
-      verify(world).playSound(any(Location.class),eq("minetopia:engine.run"),any(SoundCategory.class),floatThat(v->v>0 && v<.1f),anyFloat());
+      verify(world,atLeastOnce()).playSound(any(Location.class),eq("minetopia:engine.run"),any(SoundCategory.class),floatThat(v->v>0 && v<.1f),anyFloat());
    }
    @Test void roofAndWindowsClearTheDriverInEveryModel(){
       for(var m:Motor.Model.values()){

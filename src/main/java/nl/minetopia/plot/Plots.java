@@ -72,14 +72,18 @@ public final class Plots {
       return plot!=null?plot:at(feet.clone().subtract(0,.15,0));
    }
 
+   public static boolean bypasses(Player player) {
+      return player.isOp() || player.hasPermission("minetopia.staff") || player.hasPermission("minetopia.bypass");
+   }
+
    public boolean allowed(Player var1, Location var2) {
       if (var2.getWorld() == null || !this.plugin.active(var2.getWorld())) {
          return true;
-      } else if (var1.hasPermission("minetopia.bypass")) {
+      } else if (bypasses(var1)) {
          return true;
       } else {
          Plot var3 = this.at(var2);
-         return var3 == null ? plugin.staffMenu().building(var1) : var3.allows(var1.getUniqueId());
+         return var3 != null && var3.allows(var1.getUniqueId());
       }
    }
 

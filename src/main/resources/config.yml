@@ -21,6 +21,7 @@ bank:
     COPPER_BLOCK: 50
     IRON_BLOCK: 100
     GOLD_BLOCK: 500
+    REDSTONE_BLOCK: 1000
     DIAMOND_BLOCK: 2500
     LAPIS_BLOCK: 5000
     EMERALD_BLOCK: 10000
@@ -64,6 +65,10 @@ protection:
   public-controls: true
   endless-water-bottles: true
   regrowth-seconds: 60
+  public-mining: true
+  ore-respawn-seconds: 6
+  ore-xp: 3
+  weapon-only-pvp: true
 payments:
   radius: 10
   expiry-seconds: 60
@@ -99,6 +104,8 @@ lucky-bags:
   enabled: true
   price: 250
   season: 1
+  # Cosmetic enchantment glint on physical prizes only.
+  glow-percent: 20
   min-money: 50
   max-money: 350
 services:

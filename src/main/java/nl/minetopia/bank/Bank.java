@@ -96,7 +96,8 @@ public final class Bank {
             long oldBalance = profile.balance;
             long newBalance = deposit ? Progression.credit(oldBalance, amount, this.plugin.maximumBalance()) : Progression.debit(oldBalance, amount);
             ItemStack[] before = Cash.copy(player.getInventory().getStorageContents());
-            ItemStack[] after = this.plugin.cash().plan(before, material, count, deposit);
+            ItemStack[] after = this.plugin.cash().plan(before, material, count, deposit,
+               deposit ? null : plugin.store().cities.get(player.getWorld().getUID()).name());
             long net=Math.addExact(profile.netCashIssued,deposit?-amount:amount);
             this.journal.begin(player, newBalance,net, after);
 

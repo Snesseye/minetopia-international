@@ -26,6 +26,11 @@ class ExpansionTest {
       MinetopiaPlugin.fillDefaults(cfg);
       Motor.validate(cfg);
       LuckyBags.validate(cfg);
+      assertEquals(20,cfg.getInt("lucky-bags.glow-percent"));
+      cfg.set("lucky-bags.glow-percent",101);
+      assertThrows(IllegalArgumentException.class,()->LuckyBags.validate(cfg));
+      cfg.set("lucky-bags.glow-percent",0);
+      LuckyBags.validate(cfg);
       assertEquals(14,cfg.getDouble("cars.atlas-speed",Double.NaN));
       assertEquals(9,cfg.getDouble("cars.compact-speed",Double.NaN));
       assertEquals("Original",cfg.getString("items.pistol",""));
@@ -43,6 +48,12 @@ class ExpansionTest {
       assertEquals(7,cfg.getConfigurationSection("bank.denominations").getKeys(false).size());
       for(String k:List.of("COAL_BLOCK","COPPER_BLOCK","LAPIS_BLOCK"))
          assertTrue(cfg.contains("bank.denominations."+k,true));
+      Cash.addThousand(cfg);Cash.addThousand(cfg);
+      assertEquals(1000,cfg.getLong("bank.denominations.REDSTONE_BLOCK"));
+      cfg.set("bank.denominations.REDSTONE_BLOCK",null);
+      cfg.set("bank.denominations.IRON_BLOCK",25);
+      Cash.addThousand(cfg);
+      assertFalse(cfg.contains("bank.denominations.REDSTONE_BLOCK",true));
       cfg.set("bank.denominations.COAL_BLOCK",null);
       cfg.set("bank.denominations.COPPER_BLOCK",null);
       cfg.set("bank.denominations.LAPIS_BLOCK",null);

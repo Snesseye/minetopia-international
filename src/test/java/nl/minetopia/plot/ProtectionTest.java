@@ -34,6 +34,22 @@ class ProtectionTest {
       when(plugin.staffMenu()).thenReturn(mock(StaffMenu.class));
       guard=new Protection(plugin);
    }
+   @Test void staffAndOperatorsAlwaysHaveCityAndPrivateBuildAccess(){
+      when(plugin.store()).thenReturn(new nl.minetopia.storage.Store(java.nio.file.Path.of("."),40.0,msg->{}));
+      var real=spy(new Plots(plugin));
+      when(plugin.plots()).thenReturn(real);
+      for(Plot plot:new Plot[]{null,new Plot("private",null)}){
+         doReturn(plot).when(real).at(loc);
+         when(player.isOp()).thenReturn(false);
+         when(player.hasPermission("minetopia.staff")).thenReturn(false);
+         assertFalse(real.allowed(player,loc));
+         when(player.isOp()).thenReturn(true);
+         assertTrue(real.allowed(player,loc));
+         when(player.isOp()).thenReturn(false);
+         when(player.hasPermission("minetopia.staff")).thenReturn(true);
+         assertTrue(real.allowed(player,loc));
+      }
+   }
    PlayerInteractEvent click(Material type) {
       when(block.getType()).thenReturn(type);
       var e=mock(PlayerInteractEvent.class);
@@ -58,6 +74,39 @@ class ProtectionTest {
       guard.refill(new CauldronLevelChangeEvent(block,player,CauldronLevelChangeEvent.ChangeReason.BUCKET_FILL,next));
       verify(next,times(1)).setBlockData(original);
    }
+   @Test void publicOreDeliversOnceAndRestoresOnlyBedrock(){
+      var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);
+      try(var bukkit=mockStatic(Bukkit.class)){
+         bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+         World world=loc.getWorld();
+         when(world.isChunkLoaded(0,0)).thenReturn(true);
+         when(world.getBlockAt(any(Location.class))).thenReturn(block);
+         var ore=mock(org.bukkit.block.data.BlockData.class);
+         when(block.getBlockData()).thenReturn(ore);when(ore.clone()).thenReturn(ore);
+         when(ore.getMaterial()).thenReturn(Material.DEEPSLATE_DIAMOND_ORE);
+         when(block.getType()).thenReturn(Material.DEEPSLATE_DIAMOND_ORE);
+         var inventory=mock(org.bukkit.inventory.PlayerInventory.class);
+         var pick=mock(org.bukkit.inventory.ItemStack.class);
+         when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
+         when(player.getInventory()).thenReturn(inventory);when(inventory.getItemInMainHand()).thenReturn(pick);
+         when(pick.getType()).thenReturn(Material.IRON_PICKAXE);
+         when(block.isPreferredTool(pick)).thenReturn(true);
+         var growth=new Regrowth(plugin);
+         when(plots.at(loc)).thenReturn(new Plot("private",null));
+         assertFalse(Regrowth.mineable(plugin,player,block));
+         when(plots.at(loc)).thenReturn(null);
+         var event=new BlockBreakEvent(block,player);
+         growth.mine(event);
+         assertTrue(event.isCancelled());
+         verify(inventory).addItem(argThat((org.bukkit.inventory.ItemStack i)->i.getType()==Material.DIAMOND));
+         verify(block).setType(Material.BEDROCK,false);verify(player).giveExp(3);
+         var restore=org.mockito.ArgumentCaptor.forClass(Runnable.class);
+         verify(scheduler).runTaskLater(eq(plugin),restore.capture(),eq(120L));
+         when(block.getType()).thenReturn(Material.BEDROCK);
+         restore.getValue().run();restore.getValue().run();
+         verify(block,times(1)).setBlockData(ore,false);
+      }
+   }
    @Test void regrowthRestoresOriginalButHonorsReplacement() {
       var scheduler=mock(org.bukkit.scheduler.BukkitScheduler.class);
       try (var bukkit=mockStatic(Bukkit.class)) {
@@ -66,6 +115,7 @@ class ProtectionTest {
          when(world.isChunkLoaded(0,0)).thenReturn(true);
          when(world.getBlockAt(any(Location.class))).thenReturn(block);
          var leaves=mock(org.bukkit.block.data.BlockData.class);
+         when(leaves.getMaterial()).thenReturn(Material.OAK_LEAVES);
          when(block.getBlockData()).thenReturn(leaves);
          when(block.canPlace(leaves)).thenReturn(true);
          Regrowth grow=new Regrowth(plugin);

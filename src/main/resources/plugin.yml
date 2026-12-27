@@ -1,11 +1,15 @@
 name: Minetopia
-version: 1.9.0
+version: 1.9.1
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
 author: Minetopia
 softdepend: [WorldEdit, FastAsyncWorldEdit, WorldGuard, Vault, Essentials, EssentialsChat, EssentialsSpawn]
 commands:
+  mthelp:
+    aliases: [help]
+    description: Clickable directory of player commands
+    usage: /mthelp [1|2|3]
   cityguide:
     description: Place a city board or a floating guide on the targeted floor
     permission: minetopia.staff

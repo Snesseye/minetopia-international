@@ -93,14 +93,14 @@ public final class Teleporters implements Listener,TabExecutor {
    }
    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
    public void protect(SignChangeEvent e){
-      if(e.getPlayer().hasPermission("minetopia.staff"))return;
+      if(e.getPlayer().isOp() || e.getPlayer().hasPermission("minetopia.staff"))return;
       if(title(e.getLine(0)) || e.getBlock().getState() instanceof Sign s && tagged(s)){
          e.setCancelled(true);plugin.tell(e.getPlayer(),"&7Only staff can edit teleporter signs.");
       }
    }
    @EventHandler(priority=EventPriority.HIGHEST,ignoreCancelled=true)
    public void prefilled(BlockPlaceEvent e){
-      if(!e.getPlayer().hasPermission("minetopia.staff") && e.getBlockPlaced().getType().name().endsWith("_SIGN")
+      if(!e.getPlayer().isOp() && !e.getPlayer().hasPermission("minetopia.staff") && e.getBlockPlaced().getType().name().endsWith("_SIGN")
          && e.getBlockPlaced().getState() instanceof Sign s && tagged(s))e.setCancelled(true);
    }
    @EventHandler(priority=EventPriority.MONITOR)
@@ -164,7 +164,7 @@ public final class Teleporters implements Listener,TabExecutor {
    }
    private boolean accessible(Player p,Block b){
       var plot=plugin.plots().at(b.getLocation());
-      return plot==null || plot.vacant() || plot.allows(p.getUniqueId()) || p.hasPermission("minetopia.bypass");
+      return plot==null || plot.vacant() || plot.allows(p.getUniqueId()) || nl.minetopia.plot.Plots.bypasses(p);
    }
    Location landing(Player p,Destination d){
       var w=world(d.world);if(w==null)return null;

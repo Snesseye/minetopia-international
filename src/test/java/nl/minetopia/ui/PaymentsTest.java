@@ -26,6 +26,7 @@ class PaymentsTest {
    Store store;
    MockedStatic<Bukkit> server;
    Payments payments;
+   nl.minetopia.model.Plot shop=new nl.minetopia.model.Plot("shop",null);
    @BeforeEach void setup() {
       server=mockStatic(Bukkit.class);
       plugin=mock(MinetopiaPlugin.class);
@@ -62,6 +63,10 @@ class PaymentsTest {
       when(inventory.getItemInOffHand()).thenReturn(new ItemStack(Material.AIR));
       server.when(()->Bukkit.getPlayer(id)).thenReturn(buyer);
       server.when(()->Bukkit.getPlayer(merchantId)).thenReturn(seller);
+      var plots=mock(nl.minetopia.plot.Plots.class);
+      when(plugin.plots()).thenReturn(plots);
+      when(plots.at(terminal)).thenReturn(shop);
+      shop.owners.add(merchantId);
       payments=new Payments(plugin);
    }
    @AfterEach void close(){ server.close(); }
@@ -94,13 +99,26 @@ class PaymentsTest {
       assertThrows(IllegalArgumentException.class,this::confirm);
       verifyNoInteractions(store);
    }
-   @Test void requiresPassAndValidTerminal() {
+   @Test void requiresValidTerminal() {
       send();
-      when(inventory.contains(Material.LIME_DYE)).thenReturn(false);
-      assertThrows(IllegalArgumentException.class,this::confirm);
-      when(inventory.contains(Material.LIME_DYE)).thenReturn(true);
+
       when(block.getType()).thenReturn(Material.STONE);
       confirm();
+      verifyNoInteractions(store);
+   }
+   @Test void ordinaryCustomerCanPayMemberWithoutKeyOrPass(){
+      shop.owners.clear();shop.members.add(merchantId);
+      when(inventory.contains(Material.LIME_DYE)).thenReturn(false);
+      send();confirm();verify(store).transfer(from,to,47,1000);
+   }
+   @Test void revokingShopAccessCancelsPendingCharge(){
+      send();shop.owners.clear();confirm();verifyNoInteractions(store);
+   }
+   @Test void noPublicOrStaffOverrideForCollectingPayments(){
+      shop.owners.clear();when(seller.isOp()).thenReturn(true);
+      assertThrows(IllegalArgumentException.class,this::send);
+      when(plugin.plots().at(terminal)).thenReturn(null);
+      assertThrows(IllegalArgumentException.class,this::send);
       verifyNoInteractions(store);
    }
    @Test void rechecksRadius() {
