@@ -36,7 +36,48 @@ public final class Hud {
       }
    }
 
+   record ListText(String header,String footer,String entry){
+      static ListText current(Player p){
+         return new ListText(p.getPlayerListHeader(),p.getPlayerListFooter(),p.getPlayerListName());
+      }
+      void apply(Player p){
+         if(!Objects.equals(p.getPlayerListHeader(),header)||!Objects.equals(p.getPlayerListFooter(),footer))
+            p.setPlayerListHeaderFooter(header,footer);
+         if(!Objects.equals(p.getPlayerListName(),entry))p.setPlayerListName(entry);
+      }
+   }
+   private final Map<UUID,ListText> before=new HashMap<>(),sent=new HashMap<>();
+   private void resetTab(Player p){
+      var old=before.remove(p.getUniqueId());var last=sent.remove(p.getUniqueId());
+      if(old==null || last==null)return;
+      var live=ListText.current(p);
+      new ListText(Objects.equals(live.header,last.header)?old.header:live.header,
+         Objects.equals(live.footer,last.footer)?old.footer:live.footer,
+         Objects.equals(live.entry,last.entry)?old.entry:live.entry).apply(p);
+   }
+   static String upgrades(int n){return n>0?" &a(+"+n+")":"";}
+   private void tab(Player p){
+      var cfg=plugin.getConfig();
+      if(!cfg.getBoolean("scoreboard.tablist-enabled",true) || !plugin.active(p.getWorld())){resetTab(p);return;}
+      var city=plugin.store().cities.get(p.getWorld().getUID());
+      var profile=plugin.profile(p);
+      var color=plugin.cityColor(city);
+      boolean icons=cfg.getBoolean("scoreboard.pack-icons",true);
+      String role=cfg.getBoolean("scoreboard.tablist-show-titles",true) && !profile.selectedPrefix.isBlank()
+         ?" &8· &7"+profile.selectedPrefix:"";
+      long online=Bukkit.getOnlinePlayers().stream().filter(other->other==p||p.canSee(other)).count();
+      var list=new ListText(
+         Style.color("\n  "+color+"&l"+cfg.getString("scoreboard.tablist-title","Minetopia International")+"  \n  "+
+            icon(icons,4,"⌂",color)+" &f"+city.name()+"   &8│   "+color+"Online &f"+online+" &7/ "+Bukkit.getMaxPlayers()+"  \n"),
+         Style.color("\n  "+color+"Ping &f"+p.getPing()+" ms   &8│   "+icon(icons,6,"◆",color)+" &f"+cfg.getString("scoreboard.footer","play.example.net")+"  \n"),
+         Style.color("&8[&f"+plugin.level(profile)+"&8] "+color+p.getName()+role));
+      var id=p.getUniqueId();
+      before.computeIfAbsent(id,key->ListText.current(p));
+      if(!list.equals(sent.get(id))){list.apply(p);sent.put(id,list);}
+   }
+
    public void update(Player p) {
+      tab(p);
       if (this.plugin.active(p.getWorld()) && this.plugin.getConfig().getBoolean("scoreboard.enabled")) {
          Hud.Board state = this.boards.get(p.getUniqueId());
          if (state == null) {
@@ -82,7 +123,7 @@ public final class Hud {
          boolean art=plugin.getConfig().getBoolean("scoreboard.pack-icons",true);
          String[] lines = {
             " ",
-            icon(art,0,"✦",c) + " Level  &f" + plugin.level(profile) + "/" + plugin.getConfig().getInt("services.maximum-level",100),
+            icon(art,0,"✦",c) + " Level  &f" + plugin.level(profile) + "/" + plugin.getConfig().getInt("services.maximum-level",100) + upgrades(plugin.upgrades(profile)),
             icon(art,1,"❤",c) + " Condition  &f" + String.format(Locale.ROOT, "%.1f", profile.fitness) + "/" + (int)plugin.maximumFitness(),
             icon(art,2,"☀",c) + " Temperature  &f" + degrees + "°C",
             "  ",
@@ -120,7 +161,7 @@ public final class Hud {
             }
          }
       } else {
-         this.restore(p);
+         restoreSidebar(p);
       }
    }
 
@@ -141,6 +182,10 @@ public final class Hud {
    }
 
    public void restore(Player p) {
+      resetTab(p);
+      restoreSidebar(p);
+   }
+   private void restoreSidebar(Player p) {
       climate.forget(p);
       Hud.Board b = this.boards.remove(p.getUniqueId());
       if (b != null && p.getScoreboard() == b.board) {

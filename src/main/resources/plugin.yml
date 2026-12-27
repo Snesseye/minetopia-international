@@ -1,11 +1,15 @@
 name: Minetopia
-version: 1.7.2
+version: 1.8.0
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
 author: Minetopia
 softdepend: [WorldEdit, FastAsyncWorldEdit, WorldGuard, Vault, Essentials, EssentialsChat, EssentialsSpawn]
 commands:
+  permit:
+    aliases: [permits]
+    description: Create, sign or inspect a city permit
+    usage: /permit [driving|business|parking|firearms|event|building|sign|check]
   teleporter:
     description: Create or inspect a sign and iron pressure plate teleporter
     permission: minetopia.staff
@@ -39,6 +43,15 @@ commands:
     aliases: [mt]
     description: Minetopia help and administration
 permissions:
+  minetopia.permit.licensing:
+    default: false
+    description: Issue driving and business licences
+  minetopia.permit.police:
+    default: false
+    description: Issue parking and firearms permits
+  minetopia.permit.city:
+    default: false
+    description: Issue event and building permits
   minetopia.staff:
     description: Manage cities, plots, prefixes and cash
     default: op

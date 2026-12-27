@@ -102,13 +102,18 @@ public final class Protection implements Listener {
       }
    }
 
+   private boolean interactionDenied(Player p, Location loc){
+      if(plugin.plots().at(loc)==null && plugin.getConfig().getBoolean("protection.public-controls",true))return false;
+      return denied(p,loc);
+   }
+
    public boolean containerAllowed(Player var1, InventoryHolder var2) {
       if (var2 == var1) return true;
       if (!(var2 instanceof DoubleChest var3)) {
          if (var2 instanceof BlockState var5) {
-            return !this.denied(var1, var5.getLocation());
+            return !interactionDenied(var1,var5.getLocation());
          } else {
-            return var2 instanceof Entity var4 ? !this.denied(var1, var4.getLocation()) : true;
+            return var2 instanceof Entity var4 ? !interactionDenied(var1,var4.getLocation()) : true;
          }
       } else {
          return this.containerAllowed(var1, var3.getLeftSide()) && this.containerAllowed(var1, var3.getRightSide());
@@ -200,9 +205,14 @@ public final class Protection implements Listener {
       if (event.getAction() == Action.LEFT_CLICK_BLOCK && Regrowth.publicPlant(plugin, player, block)) return;
       if (plugin.plots().allowed(player, here)) return;
       boolean street = plugin.plots().at(here) == null;
-      if (street && plugin.getConfig().getBoolean("protection.public-controls", true)
-         && (right || event.getAction() == Action.PHYSICAL) && publicControl(type)) {
-         event.setUseItemInHand(Result.DENY);
+      if(street && plugin.getConfig().getBoolean("protection.public-controls",true)){
+         // Leave vanilla interactions intact. BlockPlace, BlockBreak, bucket and sign events still enforce build rights.
+         if(right && event.getItem()!=null){
+            String tool=event.getItem().getType().name();
+            if(tool.endsWith("_AXE") || tool.endsWith("_HOE") || tool.endsWith("_SHOVEL")
+               || tool.equals("FLINT_AND_STEEL") || tool.equals("FIRE_CHARGE") || tool.equals("BONE_MEAL"))
+               event.setUseItemInHand(Result.DENY);
+         }
          return;
       }
       event.setUseInteractedBlock(Result.DENY);
@@ -226,14 +236,6 @@ public final class Protection implements Listener {
          && e.getEntity() instanceof Player && e.getBlock().getType()==Material.WATER_CAULDRON
          && plugin.active(e.getBlock().getWorld()) && plugin.getConfig().getBoolean("protection.endless-water-bottles",true))
          e.getNewState().setBlockData(e.getBlock().getBlockData());
-   }
-
-   static boolean publicControl(Material type) {
-      String name = type.name();
-      return name.endsWith("_TRAPDOOR") || name.endsWith("_BUTTON") || name.endsWith("_PRESSURE_PLATE")
-         || name.endsWith("_FENCE_GATE") || type == Material.LEVER || type == Material.ENDER_CHEST
-         || type == Material.CRAFTING_TABLE || type == Material.STONECUTTER || type == Material.GRINDSTONE
-         || type == Material.LOOM || type == Material.CARTOGRAPHY_TABLE || type == Material.SMITHING_TABLE;
    }
 
    @EventHandler(
@@ -298,7 +300,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void entityUse(PlayerInteractEntityEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getRightClicked().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getRightClicked().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -308,7 +310,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void entityUseAt(PlayerInteractAtEntityEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getRightClicked().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getRightClicked().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -318,7 +320,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void armor(PlayerArmorStandManipulateEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getRightClicked().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getRightClicked().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -598,7 +600,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void shear(PlayerShearEntityEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getEntity().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getEntity().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -608,7 +610,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void leash(PlayerLeashEntityEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getEntity().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getEntity().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -618,7 +620,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void unleash(PlayerUnleashEntityEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getEntity().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getEntity().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -628,7 +630,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void fish(PlayerFishEvent var1) {
-      if (var1.getCaught() != null && this.denied(var1.getPlayer(), var1.getCaught().getLocation())) {
+      if (var1.getCaught() != null && interactionDenied(var1.getPlayer(), var1.getCaught().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -638,7 +640,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void harvest(PlayerHarvestBlockEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getHarvestedBlock().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getHarvestedBlock().getLocation())) {
          var1.setCancelled(true);
       }
    }
@@ -648,7 +650,7 @@ public final class Protection implements Listener {
       ignoreCancelled = true
    )
    public void lectern(PlayerTakeLecternBookEvent var1) {
-      if (this.denied(var1.getPlayer(), var1.getLectern().getLocation())) {
+      if (interactionDenied(var1.getPlayer(), var1.getLectern().getLocation())) {
          var1.setCancelled(true);
       }
    }

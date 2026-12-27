@@ -1,16 +1,16 @@
-# Minetopia 1.7.2
+# Minetopia 1.8.0
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.7.2) or find both files in [release](release/).
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.8.0) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests. No live server was changed.
 
-**Server version 1.7.2 uses the existing 1.7.0 client overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Server version 1.8.0 requires the 1.8.0 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
 
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.7.2.jar` in that directory. Keep the existing data folder and restart.
-3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.7.2.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.8.0.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.8.0.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
 
@@ -18,15 +18,40 @@ To roll back after players have used the upgrade, stop the server and restore th
 
 ## Install the Java 1.21–26.4 overlay
 
-Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/cd9d452634708263b4851e69ae81d94873ba90c3/Minetopia-1.7.0-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
+Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/2c9a4ac3b818689515e3bfe5e0b2d7a7fa0dad74/Minetopia-1.8.0-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
 
-Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `de737b4e9e001006f70322195dacd37ae4becd51`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
+Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `d93d582dd498de85a70f46ebc92a98fd40b92932`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
 
-The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62242. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef and golden carrot. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward the pack uses Minetopia namespaced item definitions without overriding vanilla item models. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
+The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62242. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef and golden carrot. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward custom items use Minetopia namespaced definitions. The dropper is a deliberate exception across all supported versions. Its block and inventory models are replaced by a 3D trash can, including existing droppers outside cities. Dispensers keep their usual appearance. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
 
 Minecraft's Java 1.21, 26.2 and 26.4 client parsers accepted the pack metadata and model files. This is a client resource-pack compatibility range. The server plugin still targets Spigot 1.21 and Java 21. Mixed-version protocol translation, server runtime compatibility on 26.x and in-game appearance were not tested.
 
 The eight original models and the new gasoline can use a small shared palette. The four vehicle bodies, wheels, tuning parts and associated textures were adapted from the supplied CommunityCraft-car-persoonlijk archive. The overlay includes standard and spoiler versions of each car. The pack also supplies the seven sidebar glyphs, the disposal tray, two government worker skins and original engine sounds. It leaves out world textures and OptiFine rules. Existing ordinary lime dye still checks your own balance, and the pass issued by an ATM or staff gets the card model. New plot wands also receive their own model.
+
+## Government permits
+
+Use **/mt config → Citizens → Permit offices** in the employee’s city. Enter the name of a player who has joined before. Select the office and confirm the appointment. Use the same screen to revoke the appointment. These appointments are local to the city and survive restarts. Staff have access to every office. Permission plugins can also grant server-wide issuing rights independently.
+
+| Office | Templates | Optional permission |
+| --- | --- | --- |
+| Licensing office | Driving licence, business licence | `minetopia.permit.licensing` |
+| Police service | Parking permit, firearms permit | `minetopia.permit.police` or `minetopia.police` |
+| City hall | Event permit, building permit | `minetopia.permit.city` |
+
+1. Open **/permit** or the staff **Permit desk**. Choose an available template and collect the book and quill. Direct commands include `/permit driving`, `/permit business`, `/permit parking`, `/permit firearms`, `/permit event` and `/permit building`.
+2. Open the book. Enter the holder’s player name after **>** on page one. On page two, enter the vehicle class, business, parking zone, licence class, event or plot. Limit this answer to 40 characters. Page three accepts up to 90 characters of conditions, including “None”. Page four accepts 1–365 days, counting the issue date as day one.
+3. Use **Sign** and enter a short title. You can also choose **Done** and run `/permit sign` while holding the completed draft. Only the original issuer with current authority in the original city can sign.
+4. Give the signed book to the holder or use a trade. It shows the department, holder, terms, dates, issuer and serial. Anyone can use `/permit check` with the original in their main hand to check the book’s metadata and expiry. Permits are roleplay documents. They do not change building or gameplay permissions.
+
+Use **Settings → Services → Permits enabled** to control issuing. Revoking a local appointment stops new signatures unless a separate server permission grants access. Already signed documents retain their expiry.
+
+## Tab list and paid upgrades
+
+The tab list shows the city, visible online count, player levels, names in city colors, optional titles, ping and server address. Configure it under **Settings → Scoreboard**. The tab list works independently of the sidebar. Disable **Tablist enabled** if another plugin manages the list.
+
+A green **(+3)** by Level means you can claim three successive upgrades at Level Check. The count takes both eligibility and bank charges into account. Each upgrade changes the funds available for the next one. Earned levels depend on condition, bank savings, titles and property. Existing claimed levels stay saved. Players without a saved level start at 1.
+
+By default, reaching levels 2–5 is free. Reaching level 6 costs $100, level 7 costs $150 and each subsequent upgrade costs $50 more than the last. Use **Settings → Services** to change **First paid level**, **First level price** and **Level price increase**. Set the first paid level to 101 for free upgrades throughout.
 
 ## Trading with another player
 
@@ -185,7 +210,7 @@ Edit **Settings → Cars** or the **cars** section of the YAML file. Starting li
 
 - **HUD** — Seven colored bitmap icons use U+E580 through U+E586. Disable **Settings → Scoreboard → Pack icons** to use simple characters. Labels use the current city's color and values are white. Temperature starts at 4 plus 20 times the local Minecraft temperature in °C. A weighted 7 × 7 sample of nearby surfaces adjusts it for sand, snow, ice, water and heat sources. Daylight, sky exposure and storms also affect it. Disable **Settings → Scoreboard → Local temperature** to keep just the base reading. Spigot can show its default score numbers on the right. The plugin hides them where Paper's number formatting API is available.
 - **Clock** — The action bar refreshes every second with `Date: DD-MM-YYYY     Time: HH:MM`. Daylight also follows the configured time. Disable world sync if a different plugin manages the sun. Other action bar writers can temporarily replace the clock.
-- **Public spaces** — Players can use trapdoors, gates, buttons, plates, levers, personal storage and supported workstations. Public building denials are silent. Private storage and plot devices such as trapdoors require keys. Minetopia ATMs and terminals are public in cities, including inside shops on plots. Other protection plugins can still deny access.
+- **Public spaces** — Players can use public chests, barrels, workstations, doors, controls and entities outside plots when `protection.public-controls` is enabled. Both halves of a double chest must be accessible. Block placement, breaking and destructive edits remain protected. Move any private inventory into a protected plot before rollout. Public building denials are silent. Private storage and plot devices such as trapdoors require keys. Minetopia ATMs and terminals are public in cities, including inside shops on plots. Other protection plugins can still deny access.
 - **Plants** — Short grass, tall grass and leaves in public areas return after 60 seconds by default. They give no drops. Dirt and grass terrain blocks stay protected. Placing a block cancels regrowth even if the player later removes it. The plugin checks occupancy and plot status again before restoring and saves pending jobs on normal shutdown.
 - **Jump boost** — Survival and adventure players gain Jump Boost I at 60% condition and II at 92%. With the default maximum of 250 these are 150 and 230 points. Change both percentages under **Settings → Fitness**. Other active jump effects take priority.
 - **Hydration** — Players may drink plain water once every five minutes. Water adds 0.25 condition and resets the timer. After 10 minutes of active city play without water, survival and adventure players get a reminder and lose 0.1 condition per additional minute. Thirst never damages health. Offline time does not add thirst.
@@ -222,18 +247,22 @@ The mayor wears a navy suit and the level clerk wears a teal uniform. They use l
 
 Staff can open **NPC settings** using the comparator on either service screen. Rename the worker, switch uniforms, change the service or toggle following. Turning following off faces the NPC toward your current position. Change the default 10-block range in **Settings → Services → NPC look distance**. Keep display and interaction entities out of cleanup tools.
 
-- **Level check** — Right-click or punch the NPC. Your starting level is calculated from the original condition, bank, property and title formula on first use in a city. Claim further earned levels one at a time for free. Claimed levels persist when you spend money or your condition drops.
+- **Level check** — Right-click or punch the NPC. Check the quoted cost and bank balance before clicking to claim one level. The bank charge and new level are saved together. Claimed levels persist when you spend money or your condition drops.
 - **Mayor** — Right-click or punch to review your home city. Choose **Register here** to register in the NPC's city. The city staff role and the interactive NPC are separate.
 - **Suitcase** — Hold the custom brown shulker box in the main hand and right-click. Click a stack to transfer it directly between inventories or right-click for one. The 27 slots are stored in the item. Close the menu and drop the case to pass all contents to the next holder. Nested shulker boxes and bundles are blocked. A lost, destroyed or discarded case takes its contents with it.
 - **Trash can** — Right-click a dropper to open **Trash**. **Settings → Services → Trash art** controls the tiled disposal graphic. Click the upper tray with an item on your cursor or shift-click an inventory stack to delete it immediately. Deletion is permanent, including any contents of a discarded suitcase. This is a separate disposal interface. It does not expose the real dropper inventory or automatically erase incoming hopper items.
 
 ## Verification
 
-Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 105 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
+Run `mvn clean package` with JDK 21 to rebuild and execute the tests. The JAR appears in `target`. The 115 automated tests use mocked Bukkit events and temporary on-disk files. The shaded JAR includes Apache HttpClient and HttpCore for image downloads and TwelveMonkeys ImageIO for WebP.
 
 To rebuild the overlay, use Node 24, FFmpeg with libvorbis and Python 3. Run **npm install --prefix pack --no-save pngjs@7**, **node pack/preview.mjs**, **node pack/garage-preview.mjs**, **node pack/hand-preview.mjs** and **python pack/package.py** in order from the project root. The optional vehicle import script accepts the original archive. Converted models are included. Preview images use a separate renderer.
 
 ### Multiplayer checks before rollout
+
+- Assign an issuer, fill and sign a book, trade it and check the original with a second account. Try another draft after revoking the appointment.
+- Open a public chest and a double chest at a plot edge. Test protected block placement and breaking. Check a dropper from several directions and in hand.
+- Check Tab and the green upgrade count. Compare the bank before and after the first paid level. Rejoin to verify both values.
 
 - Walk onto an existing iron teleporter with another player. Check the destination and facing, then create a station, restart, and repeat. Try a blocked landing and a station leading to another plate.
 - Check every car from first person and F5 on level ground. Stop with the rear axle on a curb and the front on a lower road. Reverse, park, reload the chunk and re-enter.

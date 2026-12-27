@@ -116,12 +116,36 @@ class ProtectionTest {
          verify(block).setBlockData(leaves,false);
       }
    }
+   @Test void publicContainerChecksBothHalvesOfABorderChest(){
+      var left=mock(org.bukkit.block.Chest.class);var right=mock(org.bukkit.block.Chest.class);
+      var chest=mock(org.bukkit.block.DoubleChest.class);
+      var second=loc.clone().add(1,0,0);
+      when(left.getLocation()).thenReturn(loc);when(right.getLocation()).thenReturn(second);
+      when(chest.getLeftSide()).thenReturn(left);when(chest.getRightSide()).thenReturn(right);
+      assertTrue(guard.containerAllowed(player,chest));
+      when(plots.at(second)).thenReturn(mock(Plot.class));
+      assertFalse(guard.containerAllowed(player,chest));
+      when(plots.allowed(player,second)).thenReturn(true);
+      assertTrue(guard.containerAllowed(player,chest));
+      plugin.getConfig().set("protection.public-controls",false);
+      assertFalse(guard.containerAllowed(player,left));
+   }
+   @Test void ordinaryStreetUseLeavesBuildProtectionIntact(){
+      var click=click(Material.BARREL);verify(click,never()).setUseInteractedBlock(Result.DENY);
+      var event=new BlockBreakEvent(block,player);guard.breakBlock(event);assertTrue(event.isCancelled());
+      var cash=mock(nl.minetopia.bank.Cash.class);when(plugin.cash()).thenReturn(cash);
+      var place=mock(BlockPlaceEvent.class);
+      when(place.getPlayer()).thenReturn(player);when(place.getBlock()).thenReturn(block);
+      guard.place(place);verify(place).setCancelled(true);
+   }
    @Test void accessAndStorage() {
       for(Material m : new Material[]{Material.OAK_TRAPDOOR,Material.STONE_BUTTON,Material.PURPUR_STAIRS,Material.RED_SANDSTONE_STAIRS})
          verify(click(m),never()).setUseInteractedBlock(Result.DENY);
-      verify(click(Material.CHEST)).setUseInteractedBlock(Result.DENY);
+      for(Material type : new Material[]{Material.CHEST,Material.TRAPPED_CHEST,Material.BARREL,Material.FURNACE,Material.OAK_DOOR,Material.ANVIL})
+         verify(click(type),never()).setUseInteractedBlock(Result.DENY);
       assertTrue(guard.containerAllowed(player,player));
       when(plots.at(loc)).thenReturn(mock(Plot.class));
+      verify(click(Material.CHEST)).setUseInteractedBlock(Result.DENY);
       verify(click(Material.OAK_TRAPDOOR)).setUseInteractedBlock(Result.DENY);
       verify(click(Material.PURPUR_STAIRS),never()).setUseInteractedBlock(Result.DENY);
       when(plots.allowed(player,loc)).thenReturn(true);

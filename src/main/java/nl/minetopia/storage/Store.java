@@ -139,6 +139,7 @@ public final class Store implements AutoCloseable {
                if (p.balance >= 0L && Double.isFinite(p.fitness) && !(p.fitness < 0.0) && !(p.fitness > 10000.0)) {
                   p.city = uuid(y.getString("city"));
                   p.prefixes.addAll(y.getStringList("prefixes"));
+               p.permitOffices.addAll(y.getStringList("permit-offices"));
                   p.selectedPrefix = y.getString("selected-prefix", "");
                   if (!p.prefixes.contains(p.selectedPrefix)) {
                      p.selectedPrefix = "";
@@ -170,6 +171,7 @@ public final class Store implements AutoCloseable {
       y.set("thirst-seconds", p.thirstySeconds);
       y.set("city", p.city == null ? null : p.city.toString());
       y.set("prefixes", new ArrayList<>(p.prefixes));
+      y.set("permit-offices",new ArrayList<>(p.permitOffices));
       y.set("selected-prefix", p.selectedPrefix);
       return y.saveToString();
    }

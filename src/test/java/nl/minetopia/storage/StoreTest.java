@@ -40,6 +40,17 @@ class StoreTest {
       }
    }
 
+   @Test void localPermitAppointmentsPersistUntilRevoked() throws Exception {
+      String role=UUID.randomUUID()+"/police";
+      try(var store=open()){
+         var employee=store.profile(a,"Alex");employee.permitOffices.add(role);store.saveProfile(employee);
+      }
+      try(var store=open()){
+         var employee=store.profile(a,null);assertTrue(employee.permitOffices.remove(role));store.saveProfile(employee);
+      }
+      try(var store=open()){assertTrue(store.profile(a,null).permitOffices.isEmpty());}
+   }
+
    @Test void interruptedTransferReplaysOnce() throws Exception {
       try(var store=open()) {
          var from=store.profile(a,"A");

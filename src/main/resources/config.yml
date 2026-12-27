@@ -35,6 +35,9 @@ plots:
   maximum-owners: 64
   maximum-members: 256
 scoreboard:
+  tablist-enabled: true
+  tablist-title: Minetopia International
+  tablist-show-titles: true
   local-temperature: true
   pack-icons: true
   footer: play.example.net
@@ -92,6 +95,11 @@ services:
   npc-distance: 6
   # Level unlocks use condition, balance, titles and property ownership.
   maximum-level: 100
+  # Price for the destination level. Use 101 for all free upgrades.
+  first-paid-level: 6
+  first-level-price: 100
+  level-price-increase: 50
+  permits-enabled: true
 
 # Display names for newly issued items. The overlay matches model IDs independently.
 items:

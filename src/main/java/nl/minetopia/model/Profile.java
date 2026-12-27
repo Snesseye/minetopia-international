@@ -15,6 +15,7 @@ public final class Profile {
    public long lastDrink;
    public long thirstySeconds;
    public UUID city;
+   public final Set<String> permitOffices = new LinkedHashSet<>();
    public final Set<String> prefixes = new LinkedHashSet<>();
    public String selectedPrefix = "";
    public boolean dirty;

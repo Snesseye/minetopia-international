@@ -17,7 +17,7 @@ catalog=json.loads((root/'pack/interface.json').read_text())
 ids+=['vending','computer_shell']+['ui_'+i for i in catalog['themes']+catalog['icons']]+['tile_'+i for i in catalog['themes']]+['food_'+i for i in catalog['food']]
 materials+=['paper']*(len(ids)-14)+catalog['food']
 source = output / 'universal'
-target = output / 'Minetopia-1.7.0-Overlay-1.21-26.4.zip'
+target = output / 'Minetopia-1.8.0-Overlay-1.21-26.4.zip'
 def data(relative):
     return json.loads((source/relative).read_text(encoding="utf-8-sig"))
 
@@ -71,11 +71,18 @@ for i,ident in enumerate(ids):
     rules=data(name)['overrides']
     assert {'predicate':{'custom_model_data':62101+i},'model':'minetopia:item/'+ident} in rules
     assert rules[-1]['model']=='minetopia:item/base_'+base
+bin_block=assets+'models/block/trashcan.json'
+bin_item=assets+'models/item/trashcan.json'
+blockstate='assets/minecraft/blockstates/dropper.json'
+entries.update({bin_block,bin_item,blockstate,assets+'textures/block/bin.png','assets/minecraft/items/dropper.json','legacy/assets/minecraft/models/item/dropper.json'})
+assert set(data(blockstate)['variants'])=={'facing='+k for k in ['north','east','south','west','up','down']}
+assert data(bin_block)['elements']==data(bin_item)['elements']
+assert all(0<=v<=16 for e in data(bin_item)['elements'] for v in e['from']+e['to'])
 with ZipFile(target,'w',compression=ZIP_DEFLATED,compresslevel=9) as pack:
     for name in sorted(entries):
         pack.writestr(ZipInfo(name,(2026,1,1,0,0,0)),(source/name).read_bytes(),compress_type=ZIP_DEFLATED,compresslevel=9)
 with ZipFile(target) as pack:
     assert pack.testzip() is None
     assert set(pack.namelist()) == entries
-    assert {n for n in entries if n.startswith('assets/minecraft/')}=={'assets/minecraft/font/default.json'}
+    assert {n for n in entries if n.startswith('assets/minecraft/')}=={'assets/minecraft/font/default.json',blockstate,'assets/minecraft/items/dropper.json'}
 print(target.name, len(entries), 'files,', target.stat().st_size, 'bytes')

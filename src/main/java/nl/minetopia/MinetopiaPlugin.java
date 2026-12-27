@@ -72,6 +72,8 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    private Regrowth regrowth;
    private BukkitTask refreshTask, saveTask;
    public Payments payments() { return payments; }
+   private nl.minetopia.ui.Permits permits;
+   public nl.minetopia.ui.Permits permits(){return permits;}
    public StaffMenu staffMenu() { return staffMenu; }
    private volatile boolean chatEnabled;
    private volatile double chatRadius;
@@ -124,11 +126,14 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
             this.getCommand(name).setTabCompleter(commands);
          }
 
+         permits=new nl.minetopia.ui.Permits(this);
+         var desk=Objects.requireNonNull(getCommand("permit"));
+         desk.setExecutor(permits);desk.setTabCompleter(permits);
          var teleporters=new Teleporters(this);
          var station=Objects.requireNonNull(getCommand("teleporter"));
          station.setExecutor(teleporters);station.setTabCompleter(teleporters);
          var pack=new CityPack(this);
-         for (Listener listener : List.of(pack,cuffs,teleporters, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
+         for (Listener listener : List.of(pack,cuffs,permits,teleporters, this, new Protection(this), this.menus, this.fitness, payments, staffMenu, regrowth, guns, luggage, citizens, cars, cars.trunks, boards, security, vending, trading, new nl.minetopia.ui.Wardrobe())) {
             this.getServer().getPluginManager().registerEvents(listener, this);
          }
 
@@ -181,10 +186,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
          .anyMatch(key -> !raw.contains(key) && !key.startsWith("bank.denominations."));
       if (!missing && !raw.contains("boards.max-tiles")) return;
       getConfig().set("boards.max-tiles",null);
-      var backup=file.resolveSibling("config.before-1.7.2.yml");
+      var backup=file.resolveSibling("config.before-1.8.0.yml");
       if (!java.nio.file.Files.exists(backup)) java.nio.file.Files.copy(file,backup);
       nl.minetopia.storage.AtomicFiles.write(file,getConfig().saveToString());
-      getLogger().info("Updated config.yml. Original saved as config.before-1.7.2.yml.");
+      getLogger().info("Updated config.yml. Original saved as config.before-1.8.0.yml.");
    }
 
    private void schedule() {
@@ -223,6 +228,10 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
    private void validateConfig() {
       var cfg = getConfig();
       Guns.validate(cfg);
+      Progression.Plan.from(cfg);
+      String tabTitle=cfg.getString("scoreboard.tablist-title","Minetopia International");
+      if(tabTitle.isBlank() || tabTitle.length()>48 || tabTitle.chars().anyMatch(Character::isISOControl))
+         throw new IllegalArgumentException("Choose a tab list title of 1–48 characters.");
       nl.minetopia.ui.Security.validate(cfg);
       nl.minetopia.ui.Vending.validate(cfg);
       nl.minetopia.ui.Trading.validate(cfg);
@@ -371,10 +380,15 @@ public final class MinetopiaPlugin extends JavaPlugin implements Listener {
 
    public int level(Profile p) {
       if (p.level < 1) {
-         p.level = availableLevel(p);
+         p.level = 1;
          p.dirty = true;
       }
       return p.level;
+   }
+
+   public int upgrades(Profile p){
+      return Progression.Plan.from(getConfig()).count(level(p),40+(p.fitness-40)*210/(maximumFitness()-40),
+         p.balance,p.prefixes.size(),plots.owned(p.id));
    }
 
    public int availableLevel(Profile p) {

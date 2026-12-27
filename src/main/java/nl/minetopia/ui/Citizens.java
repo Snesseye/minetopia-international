@@ -240,6 +240,15 @@ public final class Citizens implements Listener {
          && npc.getLocation().distanceSquared(p.getLocation())<=range*range;
    }
 
+   static void purchase(Profile profile,int available,long price,Runnable save){
+      int old=profile.level;
+      int next=upgrade(old,available);
+      long before=profile.balance;
+      long after=price==0?before:Progression.debit(before,price);
+      profile.balance=after;profile.level=next;
+      try{save.run();}
+      catch(RuntimeException failure){profile.level=old;profile.balance=before;throw failure;}
+   }
    public static int upgrade(int current,int available) {
       if (current>=available) throw new IllegalArgumentException("You have no new level to claim yet.");
       return current+1;
@@ -277,7 +286,10 @@ public final class Citizens implements Listener {
          });
       } else {
          int current=plugin.level(profile), available=plugin.availableLevel(profile);
-         boolean unlocked=current<available;
+         long price=Progression.Plan.from(plugin.getConfig()).price(current+1);
+         boolean earned=current<available;
+         int count=plugin.upgrades(profile);
+         boolean unlocked=count>0;
          int max=plugin.getConfig().getInt("services.maximum-level",100);
          for(int step=1;step<=7;step++){
             boolean reached=step*max<=current*7;
@@ -285,19 +297,24 @@ public final class Citizens implements Listener {
                "&7Milestone  &f"+((step*max+6)/7)),reached?"ui_on":"ui_off"));
          }
          inv.setItem(20,item(Material.EXPERIENCE_BOTTLE,accent+"&lLevel "+current,
-            "&7Earned level  &f"+available,"&7Server maximum  &f"+plugin.getConfig().getInt("services.maximum-level",100)));
+            "&7Ready to claim  &a+"+count,"&7Earned level  &f"+available,"&7Server maximum  &f"+plugin.getConfig().getInt("services.maximum-level",100)));
          inv.setItem(24,item(Material.BOOK,"&fHow to level up","&7Improve condition, save money,","&7earn titles or own property.","",
             accent+"Condition  &f"+String.format(Locale.ROOT,"%.1f",profile.fitness),accent+"Bank  &f"+money(profile.balance),
             accent+"Titles  &f"+profile.prefixes.size(),accent+"Properties  &f"+plugin.plots().owned(p.getUniqueId())));
          ui.button(s,22,item(unlocked?Material.EMERALD_BLOCK:Material.GRAY_CONCRETE,unlocked?"&a&lUpgrade to level "+(current+1):"&7No upgrade available",
-            unlocked?"&fClick to claim your level.":"&7Check the book for ways to progress."),click->{
+            current>=max?"&aMaximum level reached":price==0?"&aFree upgrade":"&7Next level  &f"+money(price),
+            "&7Bank  &f"+money(profile.balance),
+            unlocked?(price==0?"&fClick to claim your level.":"&fClick to pay from your bank."):
+            earned?"&cYou need "+money(price-profile.balance)+" more.":"&7Check the book for ways to progress."),click->{
             if (!valid(p,npc) || !role(npc).equals("level")) {p.closeInventory();return;}
-            int old=plugin.level(profile);
-            profile.level=upgrade(old,plugin.availableLevel(profile));
-            try { plugin.store().saveProfile(profile); } catch(RuntimeException ex) {profile.level=old;throw ex;}
+            if(!unlocked || plugin.level(profile)!=current || Progression.Plan.from(plugin.getConfig()).price(current+1)!=price){
+               open(p,npc);return;
+            }
+            if(plugin.bank().pending(p.getUniqueId()))throw new IllegalArgumentException("Account recovery pending.");
+            purchase(profile,plugin.availableLevel(profile),price,()->plugin.store().saveProfile(profile));
             plugin.refresh(p);
             p.playSound(p.getLocation(),Sound.ENTITY_PLAYER_LEVELUP,0.6f,1.2f);
-            plugin.tell(p,"&aLevel unlocked &8• &f"+profile.level);
+            plugin.tell(p,"&aLevel unlocked &8• &f"+profile.level+(price>0?" &8• &f−"+money(price):""));
             open(p,npc);
          });
       }

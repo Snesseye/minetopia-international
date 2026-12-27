@@ -1,6 +1,6 @@
 // Orthographic model proof. Render the same cuboids and UVs as the overlay.
 import fs from 'node:fs';
-import {png,models,atlas,axles} from './models.mjs';
+import {png,models,atlas,axles,bin} from './models.mjs';
 import {createRequire} from 'node:module';
 const {PNG}=createRequire(import.meta.url)(process.env.PNGJS || 'pngjs');
 const textures={'minetopia:item/palette':{data:atlas,width:128,height:128}};
@@ -78,3 +78,11 @@ render('camera',253,252,25,142,0,19);
 render('computer',777,254,18,153,0,22);
 render('vending',1240,250,13,150,0,13);
 fs.writeFileSync('../target/Minetopia-Security.png',png(w,h,buf));
+
+w=720;h=368;
+buf=Buffer.alloc(w*h*4);zbuf=new Float32Array(w*h).fill(-1e8);
+for(let i=0;i<w*h;i++)buf.set([20,32,47,255],i*4);
+models.trashcan=bin;
+render('trashcan',183,184,15.5,145,0,19);
+render('trashcan',542,184,15.5,-25,0,15);
+fs.writeFileSync('../target/Minetopia-Trash.png',png(w,h,buf));

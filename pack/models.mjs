@@ -605,6 +605,34 @@ models.vending.textures.strip='minetopia:item/chase';
 models.computer_shell={...models.computer,elements:models.computer.elements.filter((e,i)=>i>1 && i<models.computer.elements.length-5)};
 import {interfaceArt} from './interface.mjs';
 interfaceArt(models,extras,png,display);
+// Public litter bin. Separate block and item textures keep each in its own atlas.
+parts=[];
+box('ink',1.3,0,1.3,13.4,1,13.4);
+box('carbon',.92,.88,.92,14.16,9.95,14.16);
+for(const x of [.78,14.27])for(const z of [.78,14.27])box('steel',x,1.05,z,.95,9.5,.95);
+for(const x of [.66,15.08])for(let i=0;i<6;i++)box('graphite',x,1.2,2.1+i*2.08,.26,9,1.23);
+for(const z of [.75,15.04]){
+ for(const x of [2.4,3.8,11.38,12.78])box('graphite',x,1.27,z,.86,8.35,.21);
+ box('verdant',4.82,2.27,z,6.36,6.88,.21);
+}
+box('steel',.54,10,.54,14.92,.68,14.92);
+box('mint',.45,10.68,.45,15.1,.26,15.1);
+box('ink',.85,10.94,2.08,14.3,3.12,11.84);
+for(const x of [.57,13.87])box('graphite',x,10.94,.76,1.56,3.16,14.48);
+for(const z of [1.73,13.92])box('carbon',2.14,11,z,11.72,.49,.35);
+box('graphite',.25,14,.25,15.5,.74,15.5);
+box('steel',.65,14.74,.65,14.7,.64,14.7);
+box('edge',1.38,15.38,1.38,13.24,.62,13.24);
+for(const z of [.58,15.25]){
+ box('mint',5.51,7.15,z,4.98,.59,.17);
+ box('mint',7.08,7.74,z,1.84,.5,.17);
+ box('snow',6,3.43,z,4,.5,.17);
+ for(const x of [6,7.75,9.5])box('snow',x,3.93,z,.5,2.84,.17);
+}
+for(const x of [.43,15.24])box('silver',x,8.34,5.3,.33,.72,5.4);
+device('trashcan',.72,.34,146);
+export const bin=models.trashcan;
+delete models.trashcan;
 const ids=Object.keys(models);
 const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box','lime_dye','blaze_rod','brick',...Array(ids.length-14).fill('paper'),...JSON.parse(fs.readFileSync('interface.json')).food];
 {
@@ -614,9 +642,18 @@ const bases=['iron_hoe','iron_hoe','iron_nugget','snowball','brown_shulker_box',
     fs.writeFileSync(root+file,Buffer.isBuffer(content)?content:JSON.stringify(content,(_,v)=>typeof v==='number'?Math.round(v*10000)/10000:v));
   }
   sounds(put);
+  const variants={};
+  for(const [facing,y] of Object.entries({north:0,east:90,south:180,west:270,up:0,down:180}))
+    variants['facing='+facing]={model:'minetopia:block/trashcan',y};
+  put('assets/minecraft/blockstates/dropper.json',{variants});
+  put('assets/minetopia/textures/block/bin.png',images);
+  put('assets/minetopia/models/block/trashcan.json',{textures:{skin:'minetopia:block/bin',particle:'minetopia:block/bin'},elements:bin.elements});
+  put('assets/minetopia/models/item/trashcan.json',bin);
+  put('assets/minecraft/items/dropper.json',{model:{type:'minecraft:model',model:'minetopia:item/trashcan'}});
+  put('legacy/assets/minecraft/models/item/dropper.json',{parent:'minetopia:item/trashcan'});
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.7.0 • Seasons + Sentinel • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.8.0 • City services • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });

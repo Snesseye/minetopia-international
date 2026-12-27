@@ -59,6 +59,7 @@ public final class StaffMenu implements Listener {
       add(s,24,PAINTING,"Image boards","Select two corners • Paste a direct HTTPS image",()->boards(p));
       add(s,22,PLAYER_HEAD,"Service NPCs","Place or remove a mayor or level guide",() -> npcs(p));
       add(s,39,LEATHER_CHESTPLATE,"Wardrobe","Six seasons • Issue outfits or separates",()->wardrobe(p,0));
+      add(s,40,WRITABLE_BOOK,"Permit desk","Issue official books in this city",()->plugin.permits().menu(p));
       add(s,41,OBSERVER,"Security","Cameras and access computers",()->devices(p));
       add(s,29,BLAZE_ROD,"Item cabinet","Get tools, devices and currency",() -> cabinet(p));
       add(s,31,COMPARATOR,"Settings","Edit server preferences",() -> settings(p));
@@ -195,6 +196,8 @@ public final class StaffMenu implements Listener {
 
    private void citizens(Player p) {
       var s = page(p,"Citizens",() -> home(p));
+      add(s,22,WRITABLE_BOOK,"Permit offices","Assign or revoke a local issuer",()->
+         ask(p,"Enter the employee’s player name",name->offices(p,commands.known(name))));
       String[] actions = {"balance","fitness","mint","grant","revoke"};
       String[] hints = {"Set balance • player amount","Set condition • player 0–"+(int)plugin.maximumFitness()+"","Issue cash • player material count",
          "Grant title • player title","Remove title • player title"};
@@ -212,6 +215,36 @@ public final class StaffMenu implements Listener {
                   } else commands.manage(p,action.equals("grant") || action.equals("revoke") ? "prefix":"mt",action,fields[0],fields[1]);
                },() -> citizens(p));
             }));
+      }
+      ui.show(p,s);
+   }
+
+   private void offices(Player p,OfflinePlayer worker){
+      var id=p.getWorld().getUID();
+      var city=plugin.store().cities.get(id);
+      if(city==null)throw new IllegalArgumentException("Visit the city where this person works first.");
+      var profile=plugin.store().profile(worker.getUniqueId(),worker.getName());
+      var s=page(p,"Permit offices",()->citizens(p));
+      s.getInventory().setItem(13,ui.head(profile.id,"&f"+profile.name,"&7Local appointments in &f"+city.name(),
+         "&7Separate permission grants still apply."));
+      int slot=29;
+      for(var form:List.of(Permits.Form.DRIVING,Permits.Form.PARKING,Permits.Form.EVENT)){
+         String key=Permits.officeKey(id,form.group);
+         boolean assigned=profile.permitOffices.contains(key);
+         var templates=Arrays.stream(Permits.Form.values()).filter(f->f.group.equals(form.group)).map(f->f.title).toList();
+         var icon=Gear.model(item(PAPER,"&f"+form.office(),"&7"+String.join(" • ",templates),
+            assigned?"&aAppointed &7• Click to revoke":"&7Click to appoint"),assigned?"ui_check":form.icon);
+         ui.button(s,slot,icon,c->confirm(p,(assigned?"Revoke ":"Assign ")+form.office(),profile.name+" • "+city.name(),()->{
+            if(!p.getWorld().getUID().equals(id) || profile.permitOffices.contains(key)!=assigned)
+               throw new IllegalArgumentException("Reopen the appointment before making this change.");
+            if(assigned)profile.permitOffices.remove(key);else profile.permitOffices.add(key);
+            try{plugin.store().saveProfile(profile);}
+            catch(RuntimeException failure){
+               if(assigned)profile.permitOffices.add(key);else profile.permitOffices.remove(key);
+               throw failure;
+            }
+         },()->offices(p,worker)));
+         slot+=2;
       }
       ui.show(p,s);
    }
