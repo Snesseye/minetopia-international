@@ -345,6 +345,7 @@ public final class StaffMenu implements Listener {
       add(s,20,IRON_SWORD,"Equipment","Weapons, tools and ammunition",()->equipment(p));
       add(s,22,MINECART,"Vehicle garage","Cars, helicopters, tuning and fuel",()->garage(p));
       add(s,24,LEATHER_CHESTPLATE,"Wardrobe","Browse seasonal collections",()->wardrobe(p,0));
+      add(s,31,CAMPFIRE,"Street items","Vapes and fictional drugs",()->street(p));
       add(s,30,OBSERVER,"Security","Cameras and computers",()->devices(p));
       add(s,40,HONEY_BOTTLE,"Vitamins & colors","Issue training items and color vouchers",()->rewards(p));
       add(s,32,PAINTING,"City guides","Aim at the floor before opening",()->guides(p));
@@ -352,6 +353,14 @@ public final class StaffMenu implements Listener {
    }
    private void issue(Menus.Screen s,int slot,Player p,java.util.function.Supplier<ItemStack> make){
       ui.button(s,slot,make.get(),c->give(p,make.get()));
+   }
+   private void street(Player p){
+      var s=page(p,"Street items",()->cabinet(p));
+      int slot=19;
+      for(var id:List.of("vape_mint","vape_berry","haze","flux")){
+         issue(s,slot,p,()->StreetItems.make(id));slot+=2;
+      }
+      ui.show(p,s);
    }
    private void rewards(Player p){
       var s=page(p,"Vitamins & colors",()->cabinet(p));
@@ -434,6 +443,7 @@ public final class StaffMenu implements Listener {
       issue(s,30,p,Guns::combatKnife);
       issue(s,32,p,()->plugin.guns().kit());
       issue(s,34,p,()->Guns.melee(true));
+      issue(s,40,p,()->StreetItems.make("taser"));
       ui.show(p,s);
    }
    private void currency(Player p){

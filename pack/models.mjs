@@ -768,7 +768,7 @@ for(const [id,base] of Object.entries(extra)){
   put('legacy/assets/minecraft/models/item/dropper.json',{parent:'minetopia:item/trashcan'});
   for(const [path,data] of Object.entries(extras))put(path,data);
   put('pack.mcmeta',{
-    pack:{description:'Minetopia 1.9.3 • City services • Java 1.21–26.4',
+    pack:{description:'Minetopia 1.9.4 • City services • Java 1.21–26.4',
       pack_format:34,supported_formats:[34,104],min_format:34,max_format:104},
     overlays:{entries:[{directory:'legacy',formats:[34,42],min_format:34,max_format:42}]}
   });

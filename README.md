@@ -1,4 +1,4 @@
-# Minetopia 1.9.3
+# Minetopia 1.9.4
 
 I’m OofJoa. I built this open-source city roleplay plugin out of boredom. It’s the Minetopia server I wish I could have played on when I was younger.
 
@@ -6,11 +6,17 @@ The original plugin code is available under the [MIT license](LICENSE). Third-pa
 
 Menus keep the vanilla chest frame and use small colored item icons. Only unused menu slots are hidden. Storage, both trade offers and the nine-slot **Trash** tray keep their normal slots.
 
-[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.9.3) or find both files in [release](release/).
+[Download the server plugin and matching resource pack](https://github.com/Snesseye/minetopia-international/releases/tag/v1.9.4) or find both files in [release](release/).
 
 This upgrade was built from the supplied Minetopia 1.0.1 JAR for Spigot 1.21 and Java 21. The source project includes automated tests.
 
-**Server version 1.9.3 requires the 1.9.3 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+**Server version 1.9.4 requires the 1.9.4 city services overlay.** The moving wheels and car bodies use separate models. Older overlays will show the wrong items. Previous Minetopia service villagers convert to player-shaped service workers when their chunks load. Regular villagers are unaffected. Back up the worlds as well as the plugin before the update.
+
+## New in 1.9.4
+
+- Open **/mt config → Item cabinet → Equipment** for the Taser. Right-click to fire a nonlethal 10-block electrical pulse. It requires `minetopia.police` or staff permission and PvP must be enabled in the world. Solid obstacles block the shot. A hit stops movement and attacks for two seconds. Recharge takes 12 seconds and the target has 15 seconds of protection from repeat hits. Use **Settings → Police** to disable tasers.
+- **Item cabinet → Street items** includes reusable Mint and Berry vapes with colored clouds and brief night vision or slow falling. Haze is a fictional smoke item with slowness and nausea. Flux is a fictional tablet with speed, then weakness. Right-click with the item in your main hand. These items share a cooldown of 12 seconds after vaping or 45 seconds after a drug item. Disable them with `services.street-items`.
+- The server console can place a persistent mayor or level desk with `/city desk <world> <mayor|level> <x> <y> <z>`. Use the coordinates where the worker’s feet should be.
 
 ## New in 1.9.3
 
@@ -28,8 +34,8 @@ The server checks [stable releases](https://github.com/Snesseye/minetopia-intern
 ## Install on a test copy first
 
 1. Stop the server and back up the entire `plugins/Minetopia` folder, world files and original JAR together.
-2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.9.3.jar` in that directory. Keep the existing data folder and restart.
-3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.9.3.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
+2. Move the old Minetopia JAR out of `plugins`. Put only `Minetopia-1.9.4.jar` in that directory. Keep the existing data folder and restart.
+3. Check the console for “Minetopia ready” and confirm your city count and account balances. Existing accounts, plots, cash markers and city registrations remain readable. Profiles now track net cash issued. A vacant plot has two empty access lists. Older releases require an owner, so use the matching world and plugin backups to roll back. When keys are missing or an old board frame limit is present, the plugin backs up the old settings as `config.before-1.9.4.yml` and fills in defaults. The old boards.max-tiles key is removed. Keep the existing config during upgrades. The copy in the download is a reference.
 4. Sign in with `minetopia.staff` and open **/mt config**. In a new installation, select **Cities**, pick a world and give it a name. The HUD, protection, banking and hydration run in registered city worlds.
 5. Under **Settings → Clock**, leave **Timezone** on `SYSTEM` for the server’s local time or enter a zone such as `Europe/Amsterdam`. Under **Scoreboard**, replace `play.example.net` with your address.
 
@@ -37,9 +43,9 @@ To roll back after players have used the upgrade, stop the server and restore th
 
 ## Install the Java 1.21–26.4 overlay
 
-Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/cefc44e87eb23be5935dd0f64b44337fc4e0491f/Minetopia-1.9.3-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
+Minetopia sends the [required overlay](https://raw.githubusercontent.com/Snesseye/minetopia-international-pack/58a36a3ee85c2f359bfd4b510d83b00ed4d0a6d7/Minetopia-1.9.4-Overlay-1.21-26.4.zip) on every join. Set **Server Resource Packs** to **Enabled** or accept the Minecraft prompt. Disable any locally installed Minetopia overlays. No separate entry in `server.properties` is needed. A decline, a loading failure or a timeout after 2,400 server ticks disconnects the player.
 
-Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `cead733c488437c6fece8d3ceb82e6942ecc8f2e`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
+Only the pack ZIP is in the public download repository. The server pins the Git revision and SHA-1 `01a3443db9cb209aebd5dfbb3b21aff8eaa4a29b`. If you change the pack, publish the new ZIP at a client-accessible URL and update both constants in `CityPack.java` before rebuilding the plugin.
 
 The same ZIP supports resource formats 34 through 104. Java 1.21–1.21.3 loads a legacy section for CustomModelData 62101–62292. This section overrides the iron hoe, iron nugget, snowball, brown shulker box, lime dye, blaze rod, brick, paper, apple, bread, cookie, baked potato, cooked beef golden carrot, piston, iron and stone swords and the eight cash block materials. If another pack uses overrides on these items, merge the relevant JSON entries. From Java 1.21.4 onward custom items use Minetopia namespaced definitions. The overlay changes all droppers into trash cans, red sandstone stairs into ATMs and purpur stairs into PIN terminals. This visual change also applies outside registered cities. Only piston and barrier pairs in registered cities get a Lucky Bag machine display. Dispensers keep their usual appearance. See the [1.21.4 item model change](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-4), [pack metadata update](https://feedback.minecraft.net/hc/en-us/articles/39966147272589-Minecraft-Java-Edition-1-21-9-The-Copper-Age) and [26.4 release notes](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4).
 

@@ -1,5 +1,5 @@
 name: Minetopia
-version: 1.9.3
+version: 1.9.4
 main: nl.minetopia.MinetopiaPlugin
 api-version: '1.21'
 description: City living, protected properties and a personal economy.
@@ -80,7 +80,7 @@ permissions:
     description: Manage cities, plots, prefixes and cash
     default: op
   minetopia.police:
-    description: Use official handcuffs in city worlds
+    description: Use official handcuffs and tasers in city worlds
     default: op
   minetopia.bypass:
     description: Bypass Minetopia city and plot access checks

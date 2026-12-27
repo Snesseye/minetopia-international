@@ -109,6 +109,7 @@ lucky-bags:
   min-money: 50
   max-money: 350
 services:
+  street-items: true
   npc-look-distance: 10
   trashcans: true
   suitcases: true
@@ -176,6 +177,7 @@ boards:
 police:
   enabled: true
   permission-required: true
+  taser-enabled: true
   follow-distance: 1.65
   # Zero keeps the escort active until release.
   maximum-seconds: 0

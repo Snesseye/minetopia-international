@@ -53,6 +53,16 @@ public final class Citizens implements Listener {
       staff.closeInventory();
       plugin.tell(staff,"&aPlaced &f"+npc.getCustomName());
    }
+   public boolean desk(Location at,String role){
+      if(!Set.of("level","mayor").contains(role))throw new IllegalArgumentException("Unknown service.");
+      var feet=at.getBlock();
+      if(!feet.getRelative(0,-1,0).getType().isSolid()||!feet.isPassable()||!feet.getRelative(0,1,0).isPassable())
+         throw new IllegalArgumentException("No desk space here.");
+      at.getChunk().getEntities();
+      for(var v:at.getWorld().getNearbyEntities(at,.5,1,.5))
+         if(!role(v).isEmpty())return false;
+      create(at,role);return true;
+   }
    private Interaction create(Location at,String role) {
       var npc=at.getWorld().spawn(at,Interaction.class,v->{
          v.setPersistent(true);

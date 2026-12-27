@@ -12,6 +12,11 @@ class ClockTest {
       assertEquals(ZoneId.systemDefault(),CityClock.zone("SYSTEM"));
       assertThrows(IllegalArgumentException.class,()-> CityClock.zone("Nonsense"));
    }
+   @Test void freshWorldBeforeDawn(){
+      assertEquals(23172,CityClock.nearest(0,0,23172));
+      assertEquals(23172,CityClock.nearest(24003,3,23172));
+      assertEquals(24002,CityClock.nearest(23999,23999,2));
+   }
    @Test void daylight() {
       assertEquals(0,CityClock.ticks(LocalTime.of(6,0)));
       assertEquals(6000,CityClock.ticks(LocalTime.NOON));

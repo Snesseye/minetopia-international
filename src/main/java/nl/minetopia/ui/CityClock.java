@@ -31,6 +31,11 @@ public final class CityClock {
       return (time.toSecondOfDay() * 1000L / 3600 + 18000) % 24000;
    }
 
+   static long nearest(long fullTime,long dayTime,long desired){
+      long candidate=fullTime+Math.floorMod(desired-dayTime+12000,24000)-12000;
+      return candidate<0?candidate+24000:candidate;
+   }
+
    public static void update(MinetopiaPlugin plugin) {
       var config = plugin.getConfig();
       ZonedDateTime now = ZonedDateTime.now(zone(config.getString("clock.timezone", "SYSTEM")));
@@ -39,8 +44,9 @@ public final class CityClock {
          if (world == null) continue;
          if (config.getBoolean("clock.sync-world-time", true)) {
             // Use the nearest day. setTime would skip a full day on each backwards correction.
-            long delta = Math.floorMod(ticks(now.toLocalTime()) - world.getTime() + 12000, 24000) - 12000;
-            if (delta != 0) world.setFullTime(world.getFullTime() + delta);
+            long full=world.getFullTime();
+            long next=nearest(full,world.getTime(),ticks(now.toLocalTime()));
+            if(next!=full) world.setFullTime(next);
          }
          if (config.getBoolean("clock.actionbar", true)) {
             String bar=display(now,plugin.cityColor(city));

@@ -98,5 +98,10 @@
   "vitamin_c": "paper",
   "vitamin_d": "paper",
   "vitamin_e": "paper",
-  "color_voucher": "paper"
+  "color_voucher": "paper",
+  "taser": "paper",
+  "vape_mint": "paper",
+  "vape_berry": "paper",
+  "haze": "paper",
+  "flux": "paper"
 }

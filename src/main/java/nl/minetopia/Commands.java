@@ -145,6 +145,13 @@ public final class Commands implements CommandExecutor, TabCompleter, org.bukkit
    }
 
    private void city(CommandSender sender, String[] a) {
+      if(a.length==6 && a[0].equalsIgnoreCase("desk") && sender instanceof org.bukkit.command.ConsoleCommandSender){
+         var w=Bukkit.getWorld(a[1]);
+         if(w==null || !plugin.active(w))throw new IllegalArgumentException("Unknown city.");
+         var loc=new org.bukkit.Location(w,Integer.parseInt(a[3])+.5,Integer.parseInt(a[4]),Integer.parseInt(a[5])+.5);
+         sender.sendMessage(plugin.citizens().desk(loc,a[2])?"Placed "+a[2]+" desk.":"Desk already present.");
+         return;
+      }
       if(a.length==3 && a[0].equalsIgnoreCase("import") && sender instanceof org.bukkit.command.ConsoleCommandSender){
          if(!Set.of("check","apply").contains(a[2]))throw new IllegalArgumentException("Choose check or apply.");
          var world=Bukkit.getWorld(a[1]);

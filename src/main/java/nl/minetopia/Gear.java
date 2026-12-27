@@ -52,7 +52,7 @@ public final class Gear {
       "wheel_formula_left", "wheel_formula_right", "wheel_charger_left", "wheel_charger_right",
       "wheel_royal_left", "wheel_royal_right", "wheel_gto_left", "wheel_gto_right",
       "vitamin_a", "vitamin_b", "vitamin_c", "vitamin_d",
-      "vitamin_e", "color_voucher");
+      "vitamin_e", "color_voucher", "taser", "vape_mint", "vape_berry", "haze", "flux");
    private static final NamespacedKey KIND = key("gear");
    public static NamespacedKey key(String id) { return new NamespacedKey("minetopia",id); }
    private Gear() {}

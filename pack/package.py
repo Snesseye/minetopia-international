@@ -25,7 +25,7 @@ assert re.findall(r'"([a-z0-9_]+)"',declared)==list(extra)
 ids+=list(extra)
 materials+=list(extra.values())
 source = output / 'universal'
-target = output / 'Minetopia-1.9.3-Overlay-1.21-26.4.zip'
+target = output / 'Minetopia-1.9.4-Overlay-1.21-26.4.zip'
 def data(relative):
     return json.loads((source/relative).read_text(encoding="utf-8-sig"))
 

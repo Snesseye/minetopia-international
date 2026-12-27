@@ -374,5 +374,43 @@ export function expansion(models,box,take,display){
    box('gold',11,4.76,z,2.74,2.74,.16);box('glow',11.61,5.37,z-.03,1.52,1.52,.23);
  }
  models.color_voucher=mesh(take(),1,0,.38,10);
+ // City patrol and nightlife props
+ mid('ink',2.2,2.1,3.8,7.3,2.8);mid('gold',2.4,2.6,3.45,5.9,3);
+ for(let i=0;i<4;i++)mid('graphite',2.2,3.3+i*.93,3.8,.47,3.18);
+ mid('carbon',1,8,12.7,4.2,3.65);mid('gold',1.45,8.52,10,3.42,3.9);
+ mid('ink',11.52,8.44,2.58,3.3,3.93);mid('ink',6,6.2,3.4,.48,.53);
+ mid('ink',9.1,6.3,.46,1.9,.51);mid('ruby',7.23,7,.55,1,.75);
+ for(const y of [8.6,10.8])mid('steel',14,y,1,.62,1.8);
+ for(const z of [5.92,9.95]){
+   box('carbon',3,9,z,5.32,2.3,.15);box('sky',3.24,9.25,z-.03,1.1,1.7,.22);
+   for(let i=0;i<3;i++)box('snow',5+i,9.56,z-.03,.45,1.18,.22);
+ }
+ let stun=mesh(take(),.89);
+ for(let side of ['lefthand','righthand']){
+   stun.display['firstperson_'+side]=display([0,side==='lefthand'?-79:101,-3],[-1.8,3.6,-4.75],.53);
+   stun.display['thirdperson_'+side]=display([68,side==='lefthand'?-90:90,0],[0,3.8,2.7],.52);
+ }
+ models.taser=stun;
+ for(const [id,tone,b] of [['vape_mint','mint','ocean'],['vape_berry','berry','ruby']]){
+   mid('carbon',5.9,1,4.2,11,3.3);mid(tone,5.74,2,4.52,8.86,3.55);
+   mid(b,5.71,2,4.58,2.6,3.61);mid('steel',5.87,10.81,4.26,.57,3.61);
+   mid('ink',6.6,12,2.8,1.7,2.64);mid('graphite',6.75,13.7,2.5,1.07,1.95);
+   for(const z of [6.05,9.77]){
+     box('carbon',7,5.24,z,2,4.7,.21);
+     for(let i=0;i<3;i++)box('glow',7.47,5.67+i*.77,z-.03,1.06,.43,.27);
+     box('silver',7.41,8.35,z-.04,1.18,1.1,.29);
+   }
+   models[id]=mesh(take(),.94,0,.32,23);
+ }
+ mid('snow',2,7,12,1.95,1.95);mid('brass',1,6.94,4,2.07,2.07);
+ mid('gold',4.34,6.89,.45,2.17,2.17);mid('steel',13.5,6.95,1,2.05,2.05);
+ mid('orange',14.52,7.1,.36,1.75,1.75);
+ models.haze=mesh(take(),.94,0,.39);models.haze.display.gui=display([15,12,35],[0,0,0],1.07);
+ mid('graphite',3.5,1.45,9,12.4,1);mid('silver',3.67,1.66,8.66,11.98,1.15);
+ for(let x of [4.57,8.58])for(let y of [2.41,6.18,9.95]){
+    mid('ocean',x,y,2.87,2.8,1.55);mid('sky',x+.31,y+.3,2.22,2.2,1.78);
+    mid('snow',x+.53,y+1.24,1.82,.33,1.92);
+ }
+ models.flux=mesh(take(),1,0,.36,14);
  return blocks;
 }
